@@ -1,19 +1,27 @@
 # iot-data-integrity-protocol
 
-Publishable protocol implementation repository for the *IoT Data Integrity* paper.
+Runnable scaffold for the *IoT Data Integrity* paper lane.
 
-## Scope
-- IoT data integrity pipeline
-- Integrity metadata generation/verification
-- Networked transport validation for constrained nodes
+## Current implementation
+- deterministic record hashing for telemetry payloads
+- chained integrity metadata via `prev_record_hash`
+- validation helper for record chains
+- demo entrypoint showing chained telemetry records
+- pytest coverage for valid chains, tampering, and broken linkage
 
-## Structure
-- `src/` core implementation
-- `scripts/` runnable experiment/validation commands
-- `configs/` deterministic experiment configs
-- `tests/` protocol behavior and integrity tests
-- `results/` sample reproducible outputs
-- `docs/` architecture, threat model, reproducibility notes
+## Layout
+- `src/iot_data_integrity_protocol/` integrity primitives
+- `tests/` chain verification checks
 
-## Status
-Scaffold created. Implementation and tests in progress.
+## Quick start
+```bash
+uv sync --group dev
+uv run pytest -q
+uv run iot-integrity-demo
+```
+
+## Next build targets
+- detached signatures / keyed authenticity layers
+- device enrollment and trust-anchor metadata
+- transport profiles for constrained devices
+- reproducible benchmark and replay fixtures

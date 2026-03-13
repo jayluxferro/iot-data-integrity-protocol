@@ -1,0 +1,22 @@
+[project]
+name = "iot-data-integrity-protocol"
+version = "0.1.0"
+description = "Runnable scaffold for IoT data integrity validation"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = []
+
+[project.scripts]
+iot-integrity-demo = "iot_data_integrity_protocol.demo:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[dependency-groups]
+dev = [
+    "pytest>=8.0",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
