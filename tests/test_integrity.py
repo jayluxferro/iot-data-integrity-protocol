@@ -4,7 +4,9 @@ import pytest
 
 from iot_data_integrity_protocol import (
     apply_enrollment_delta,
+    apply_enrollment_delta_chain,
     build_record,
+    enrollment_delta_hash,
     enroll_device,
     export_enrollment_bundle,
     export_enrollment_delta,
@@ -455,6 +457,113 @@ def test_enrollment_delta_rejects_base_registry_mismatch() -> None:
         apply_enrollment_delta(
             wrong_base_registry,
             delta,
+            delta_signing_key="delta-root-secret",
+        )
+
+
+def test_enrollment_delta_chain_applies_ordered_lineage() -> None:
+    first_registry = {
+        "sensor-01": enroll_device(
+            "sensor-01",
+            key_id="device-root-v1",
+            signing_key=SIGNING_KEYS["sensor-01"],
+            trust_anchor="lab-ca-2026",
+            status="revoked",
+            metadata={"reason": "suspected cloning"},
+        )
+    }
+    delta_one = export_enrollment_delta(
+        DEVICE_REGISTRY,
+        first_registry,
+        delta_signing_key="delta-root-secret",
+        delta_key_id="delta-root-v1",
+        generated_at="2026-03-12T21:00:00Z",
+        sequence_number=1,
+    )
+    second_registry = {
+        **first_registry,
+        "sensor-02": enroll_device(
+            "sensor-02",
+            key_id="device-root-v2",
+            signing_key="lab-secret-02",
+            trust_anchor="lab-ca-2026",
+            metadata={"site": "rack-b1"},
+        ),
+    }
+    delta_two = export_enrollment_delta(
+        first_registry,
+        second_registry,
+        delta_signing_key="delta-root-secret",
+        delta_key_id="delta-root-v1",
+        generated_at="2026-03-12T21:05:00Z",
+        sequence_number=2,
+        previous_delta_hash=enrollment_delta_hash(delta_one),
+    )
+
+    applied_registry = apply_enrollment_delta_chain(
+        DEVICE_REGISTRY,
+        [delta_one, delta_two],
+        delta_signing_key="delta-root-secret",
+    )
+
+    assert sorted(applied_registry) == ["sensor-01", "sensor-02"]
+    assert applied_registry["sensor-01"].status == "revoked"
+    assert applied_registry["sensor-02"].metadata["site"] == "rack-b1"
+    assert delta_two["previous_delta_hash"] == enrollment_delta_hash(delta_one)
+    assert delta_two["delta_hash"] == enrollment_delta_hash(delta_two)
+
+
+def test_enrollment_delta_rejects_unexpected_previous_hash() -> None:
+    updated_registry = {
+        "sensor-01": enroll_device(
+            "sensor-01",
+            key_id="device-root-v1",
+            signing_key=SIGNING_KEYS["sensor-01"],
+            trust_anchor="lab-ca-2026",
+            status="revoked",
+        )
+    }
+    delta = export_enrollment_delta(
+        DEVICE_REGISTRY,
+        updated_registry,
+        delta_signing_key="delta-root-secret",
+        delta_key_id="delta-root-v1",
+        sequence_number=2,
+        previous_delta_hash="wrong-previous-delta",
+    )
+
+    with pytest.raises(ValueError, match="previous hash"):
+        apply_enrollment_delta(
+            DEVICE_REGISTRY,
+            delta,
+            delta_signing_key="delta-root-secret",
+            expected_previous_delta_hash="expected-previous-delta",
+            expected_sequence_number=2,
+        )
+
+
+def test_enrollment_delta_chain_rejects_sequence_gaps() -> None:
+    updated_registry = {
+        "sensor-01": enroll_device(
+            "sensor-01",
+            key_id="device-root-v1",
+            signing_key=SIGNING_KEYS["sensor-01"],
+            trust_anchor="lab-ca-2026",
+            status="revoked",
+        )
+    }
+    delta = export_enrollment_delta(
+        DEVICE_REGISTRY,
+        updated_registry,
+        delta_signing_key="delta-root-secret",
+        delta_key_id="delta-root-v1",
+        sequence_number=3,
+    )
+
+    with pytest.raises(ValueError, match="sequence number"):
+        apply_enrollment_delta_chain(
+            DEVICE_REGISTRY,
+            [delta],
             delta_signing_key="delta-root-secret",
         )
 

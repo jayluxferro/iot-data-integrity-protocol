@@ -20,6 +20,15 @@ def _sha256_hex(text: str) -> str:
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
+def _optional_int(value: Any, *, field_name: str) -> int | None:
+    if value is None:
+        return None
+    try:
+        return int(value)
+    except (TypeError, ValueError) as exc:
+        raise ValueError(f"{field_name} must be an integer when provided") from exc
+
+
 def _parse_timestamp(value: str) -> datetime:
     normalized = value.strip()
     if normalized.endswith("Z"):
@@ -276,6 +285,10 @@ def _canonicalize_delta_payload(delta: dict[str, Any]) -> dict[str, Any]:
         "schema": str(delta.get("schema") or _ENROLLMENT_DELTA_SCHEMA),
         "delta_key_id": str(delta["delta_key_id"]),
         "generated_at": str(delta["generated_at"]),
+        "sequence_number": _optional_int(delta.get("sequence_number"), field_name="sequence_number"),
+        "previous_delta_hash": (
+            None if delta.get("previous_delta_hash") is None else str(delta.get("previous_delta_hash"))
+        ),
         "base_registry_hash": str(delta["base_registry_hash"]),
         "changes": canonical_changes,
         "metadata": dict(delta.get("metadata") or {}),
@@ -398,6 +411,8 @@ def export_enrollment_delta(
     delta_signing_key: str,
     delta_key_id: str,
     generated_at: str | datetime | None = None,
+    sequence_number: int | None = None,
+    previous_delta_hash: str | None = None,
     metadata: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     normalized_generated_at = _format_timestamp(_normalize_reference_time(generated_at) or datetime.now(timezone.utc))
@@ -416,16 +431,23 @@ def export_enrollment_delta(
         "schema": _ENROLLMENT_DELTA_SCHEMA,
         "delta_key_id": delta_key_id,
         "generated_at": normalized_generated_at,
+        "sequence_number": _optional_int(sequence_number, field_name="sequence_number"),
+        "previous_delta_hash": previous_delta_hash,
         "base_registry_hash": _registry_state_hash(base_registry),
         "changes": changes,
         "metadata": dict(metadata or {}),
     }
+    canonical_payload = _canonicalize_delta_payload(payload)
     signature = hmac.new(
         delta_signing_key.encode("utf-8"),
-        _canonical_json(payload).encode("utf-8"),
+        _canonical_json(canonical_payload).encode("utf-8"),
         hashlib.sha256,
     ).hexdigest()
-    return {**payload, "delta_signature": signature}
+    return {
+        **canonical_payload,
+        "delta_signature": signature,
+        "delta_hash": _sha256_hex(_canonical_json(canonical_payload)),
+    }
 
 
 def verify_enrollment_delta(
@@ -460,6 +482,8 @@ def apply_enrollment_delta(
     delta_signing_key: str | None = None,
     require_signature: bool = True,
     allow_base_registry_mismatch: bool = False,
+    expected_previous_delta_hash: str | None = None,
+    expected_sequence_number: int | None = None,
 ) -> dict[str, DeviceEnrollment]:
     if delta.get("schema") != _ENROLLMENT_DELTA_SCHEMA:
         raise ValueError(f"unsupported enrollment delta schema: {delta.get('schema')!r}")
@@ -473,6 +497,10 @@ def apply_enrollment_delta(
     expected_base_hash = _registry_state_hash(device_registry)
     if not allow_base_registry_mismatch and payload["base_registry_hash"] != expected_base_hash:
         raise ValueError("enrollment delta base registry hash does not match the provided registry")
+    if expected_previous_delta_hash != payload.get("previous_delta_hash"):
+        raise ValueError("enrollment delta previous hash does not match the expected lineage")
+    if expected_sequence_number is not None and payload.get("sequence_number") != expected_sequence_number:
+        raise ValueError("enrollment delta sequence number does not match the expected value")
 
     updated_registry = dict(device_registry)
     for change in payload["changes"]:
@@ -490,6 +518,44 @@ def apply_enrollment_delta(
             not_after=entry.get("not_after"),
             metadata=dict(entry.get("metadata") or {}),
         )
+    return updated_registry
+
+
+def enrollment_delta_hash(delta: dict[str, Any]) -> str:
+    payload = _canonicalize_delta_payload(delta)
+    return _sha256_hex(_canonical_json(payload))
+
+
+def apply_enrollment_delta_chain(
+    device_registry: dict[str, DeviceEnrollment],
+    deltas: list[dict[str, Any]],
+    *,
+    delta_signing_key: str | None = None,
+    require_signature: bool = True,
+    allow_base_registry_mismatch: bool = False,
+    require_lineage: bool = True,
+    require_sequence: bool = True,
+    initial_previous_delta_hash: str | None = None,
+    initial_sequence_number: int = 1,
+) -> dict[str, DeviceEnrollment]:
+    updated_registry = dict(device_registry)
+    previous_delta_hash = initial_previous_delta_hash
+    next_sequence_number = initial_sequence_number
+    for delta in deltas:
+        expected_sequence_number = next_sequence_number if require_sequence else None
+        expected_previous_hash = previous_delta_hash if require_lineage else delta.get("previous_delta_hash")
+        updated_registry = apply_enrollment_delta(
+            updated_registry,
+            delta,
+            delta_signing_key=delta_signing_key,
+            require_signature=require_signature,
+            allow_base_registry_mismatch=allow_base_registry_mismatch,
+            expected_previous_delta_hash=expected_previous_hash,
+            expected_sequence_number=expected_sequence_number,
+        )
+        previous_delta_hash = enrollment_delta_hash(delta)
+        if require_sequence:
+            next_sequence_number += 1
     return updated_registry
 
 

@@ -9,6 +9,7 @@ Runnable scaffold for the *IoT Data Integrity* paper lane.
 - device enrollment records with trust-anchor metadata, activation status, and optional validity windows (`not_before` / `not_after`)
 - signed enrollment-bundle export/load helpers so verifier-side device registries can be distributed as deterministic HMAC-protected artifacts
 - signed enrollment-delta export/apply helpers so revocation, key rotation, and device add/remove changes can be distributed incrementally instead of resending the full registry each time
+- optional enrollment-delta sequence numbers plus previous-delta hashes so lab sync jobs can enforce ordered lineage instead of applying detached updates blindly
 - validation helper for record chains, including signature enforcement plus registry-based checks for active enrollment, key rotation mismatches, trusted anchors, enrollment validity windows, and optional timestamp freshness / monotonicity enforcement
 - structured verifier reports via `verify_chain_report(...)` so failures explain exactly which record/check failed
 - demo entrypoint showing signed chained telemetry records backed by a device registry
@@ -103,7 +104,7 @@ The exported bundle is deterministic, signature-protected, and preserves enrollm
 
 ## Signed enrollment deltas
 ```python
-from iot_data_integrity_protocol import apply_enrollment_delta, export_enrollment_delta
+from iot_data_integrity_protocol import apply_enrollment_delta, enrollment_delta_hash, export_enrollment_delta
 
 next_registry = dict(registry)
 next_registry["sensor-01"] = enroll_device(
@@ -121,17 +122,20 @@ delta = export_enrollment_delta(
     next_registry,
     delta_signing_key="delta-root-secret",
     delta_key_id="delta-root-v1",
+    sequence_number=1,
 )
 
 updated_registry = apply_enrollment_delta(
     registry,
     delta,
     delta_signing_key="delta-root-secret",
+    expected_sequence_number=1,
 )
 assert updated_registry["sensor-01"].status == "revoked"
+assert delta["delta_hash"] == enrollment_delta_hash(delta)
 ```
 
-This incremental path is useful for revocation waves, staged key rotation, and lab sync jobs where resending the entire registry each time would be wasteful.
+This incremental path is useful for revocation waves, staged key rotation, and lab sync jobs where resending the entire registry each time would be wasteful. When you ship multiple deltas, `sequence_number` and `previous_delta_hash` let you enforce ordered lineage instead of trusting delivery order alone.
 
 ## Next build targets
 - transport profiles for constrained devices
