@@ -10,7 +10,9 @@ from iot_data_integrity_protocol import (
     enroll_device,
     export_enrollment_bundle,
     export_enrollment_delta,
+    export_verification_fixture,
     load_enrollment_bundle,
+    replay_verification_fixture,
     verify_chain,
     verify_chain_report,
     verify_enrollment_bundle,
@@ -727,3 +729,75 @@ def test_chain_verification_report_succeeds_with_verified_record_count() -> None
     assert report.verified_records == 2
     assert report.issues == ()
     assert report.to_dict() == {"ok": True, "verified_records": 2, "issues": []}
+
+
+def test_export_verification_fixture_round_trip_replays_expected_report() -> None:
+    first = build_record(
+        "sensor-01",
+        "2026-03-12T19:00:00Z",
+        {"temperature": 24.2},
+        signing_key=DEVICE_REGISTRY["sensor-01"].signing_key,
+        key_id=DEVICE_REGISTRY["sensor-01"].key_id,
+    )
+    second = build_record(
+        "sensor-01",
+        "2026-03-12T19:00:30Z",
+        {"temperature": 24.4},
+        prev_record_hash=first.record_hash,
+        signing_key=DEVICE_REGISTRY["sensor-01"].signing_key,
+        key_id=DEVICE_REGISTRY["sensor-01"].key_id,
+    )
+
+    fixture = export_verification_fixture(
+        [first, second],
+        device_registry=DEVICE_REGISTRY,
+        fixture_id="fresh-chain-fixture",
+        generated_at="2026-03-12T19:02:00Z",
+        require_signatures=True,
+        require_registered_devices=True,
+        trusted_anchors={"lab-ca-2026"},
+        require_monotonic_timestamps=True,
+        reference_time="2026-03-12T19:01:00Z",
+        max_record_age_seconds=120,
+        max_future_skew_seconds=5,
+        metadata={"scenario": "fresh-chain"},
+    )
+
+    replay = replay_verification_fixture(fixture)
+
+    assert fixture["schema"] == "iot-verification-fixture/v1"
+    assert fixture["fixture_id"] == "fresh-chain-fixture"
+    assert fixture["metadata"] == {"scenario": "fresh-chain"}
+    assert replay["ok"] is True
+    assert replay["matches_expected_report"] is True
+    assert replay["report"] == fixture["expected_report"]
+    assert replay["verification_policy"]["trusted_anchors"] == ["lab-ca-2026"]
+
+
+def test_replay_verification_fixture_surfaces_expected_report_drift() -> None:
+    record = build_record(
+        "sensor-01",
+        "2026-03-12T19:10:00Z",
+        {"temperature": 24.2},
+        signing_key=DEVICE_REGISTRY["sensor-01"].signing_key,
+        key_id=DEVICE_REGISTRY["sensor-01"].key_id,
+    )
+
+    fixture = export_verification_fixture(
+        [record],
+        device_registry=DEVICE_REGISTRY,
+        fixture_id="stale-record-fixture",
+        generated_at="2026-03-12T19:11:00Z",
+        require_signatures=True,
+        require_registered_devices=True,
+        reference_time="2026-03-12T19:11:00Z",
+        max_record_age_seconds=120,
+    )
+    fixture["expected_report"] = {"ok": False, "verified_records": 0, "issues": []}
+
+    replay = replay_verification_fixture(fixture)
+
+    assert replay["ok"] is True
+    assert replay["matches_expected_report"] is False
+    assert replay["report"] != fixture["expected_report"]
+    assert replay["expected_report"] == fixture["expected_report"]

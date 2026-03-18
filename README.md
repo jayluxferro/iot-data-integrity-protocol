@@ -10,6 +10,7 @@ Runnable scaffold for the *IoT Data Integrity* paper lane.
 - signed enrollment-bundle export/load helpers so verifier-side device registries can be distributed as deterministic HMAC-protected artifacts
 - signed enrollment-delta export/apply helpers so revocation, key rotation, and device add/remove changes can be distributed incrementally instead of resending the full registry each time
 - optional enrollment-delta sequence numbers plus previous-delta hashes so lab sync jobs can enforce ordered lineage instead of applying detached updates blindly
+- reproducible verification-fixture export/replay helpers so manuscript examples and replay-oriented benchmarks can pin an expected verifier report alongside the exact record chain and policy inputs
 - validation helper for record chains, including signature enforcement plus registry-based checks for active enrollment, key rotation mismatches, trusted anchors, enrollment validity windows, and optional timestamp freshness / monotonicity enforcement
 - structured verifier reports via `verify_chain_report(...)` so failures explain exactly which record/check failed
 - demo entrypoint showing signed chained telemetry records backed by a device registry
@@ -137,7 +138,27 @@ assert delta["delta_hash"] == enrollment_delta_hash(delta)
 
 This incremental path is useful for revocation waves, staged key rotation, and lab sync jobs where resending the entire registry each time would be wasteful. When you ship multiple deltas, `sequence_number` and `previous_delta_hash` let you enforce ordered lineage instead of trusting delivery order alone.
 
+## Reproducible verification fixtures
+```python
+from iot_data_integrity_protocol import export_verification_fixture, replay_verification_fixture
+
+fixture = export_verification_fixture(
+    [record],
+    fixture_id="freshness-check-01",
+    device_registry=registry,
+    require_signatures=True,
+    require_registered_devices=True,
+    reference_time="2026-03-12T19:01:00Z",
+    max_record_age_seconds=120,
+)
+
+replay = replay_verification_fixture(fixture)
+assert replay["matches_expected_report"] is True
+```
+
+These fixtures are deterministic JSON artifacts meant for manuscript appendices, regression tests, and replay-oriented benchmark inputs. Honest limitation: they currently preserve verifier-side signing material when you include `signing_keys` or registry entries with shared HMAC secrets, so they are lab artifacts rather than production-safe evidence bundles.
+
 ## Next build targets
 - transport profiles for constrained devices
-- reproducible benchmark and replay fixtures
+- benchmark harnesses built on top of the verification-fixture artifacts
 - asymmetric / PKI-backed enrollment distribution so verifier artifacts do not need to carry shared HMAC secrets

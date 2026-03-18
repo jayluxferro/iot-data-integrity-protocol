@@ -10,6 +10,7 @@ from typing import Any
 
 _ENROLLMENT_BUNDLE_SCHEMA = "iot-enrollment-bundle/v1"
 _ENROLLMENT_DELTA_SCHEMA = "iot-enrollment-delta/v1"
+_VERIFICATION_FIXTURE_SCHEMA = "iot-verification-fixture/v1"
 
 
 def _canonical_json(obj: dict[str, Any]) -> str:
@@ -402,6 +403,150 @@ def load_enrollment_bundle(
             metadata=dict(entry.get("metadata") or {}),
         )
     return registry
+
+
+def _integrity_record_from_dict(payload: dict[str, Any]) -> IntegrityRecord:
+    return IntegrityRecord(
+        device_id=str(payload["device_id"]),
+        timestamp=str(payload["timestamp"]),
+        payload=dict(payload["payload"]),
+        prev_record_hash=(None if payload.get("prev_record_hash") is None else str(payload.get("prev_record_hash"))),
+        record_hash=(None if payload.get("record_hash") is None else str(payload.get("record_hash"))),
+        key_id=(None if payload.get("key_id") is None else str(payload.get("key_id"))),
+        signature=(None if payload.get("signature") is None else str(payload.get("signature"))),
+    )
+
+
+
+def _device_registry_from_payload(devices: list[dict[str, Any]]) -> dict[str, DeviceEnrollment]:
+    registry: dict[str, DeviceEnrollment] = {}
+    for entry in devices:
+        enrollment = enroll_device(
+            str(entry["device_id"]),
+            key_id=str(entry["key_id"]),
+            signing_key=str(entry["signing_key"]),
+            trust_anchor=str(entry["trust_anchor"]),
+            status=str(entry.get("status", "active")),
+            not_before=entry.get("not_before"),
+            not_after=entry.get("not_after"),
+            metadata=dict(entry.get("metadata") or {}),
+        )
+        registry[enrollment.device_id] = enrollment
+    return registry
+
+
+
+def export_verification_fixture(
+    records: list[IntegrityRecord],
+    *,
+    fixture_id: str,
+    generated_at: str | datetime | None = None,
+    signing_keys: dict[str, str] | None = None,
+    require_signatures: bool = False,
+    device_registry: dict[str, DeviceEnrollment] | None = None,
+    require_registered_devices: bool = False,
+    trusted_anchors: set[str] | None = None,
+    require_monotonic_timestamps: bool = False,
+    reference_time: str | datetime | None = None,
+    max_record_age_seconds: int | None = None,
+    max_future_skew_seconds: int | None = None,
+    metadata: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    normalized_generated_at = _format_timestamp(_normalize_reference_time(generated_at) or datetime.now(timezone.utc))
+    assert normalized_generated_at is not None
+    normalized_reference_time = _format_timestamp(_normalize_reference_time(reference_time))
+    report = verify_chain_report(
+        records,
+        signing_keys=signing_keys,
+        require_signatures=require_signatures,
+        device_registry=device_registry,
+        require_registered_devices=require_registered_devices,
+        trusted_anchors=trusted_anchors,
+        require_monotonic_timestamps=require_monotonic_timestamps,
+        reference_time=reference_time,
+        max_record_age_seconds=max_record_age_seconds,
+        max_future_skew_seconds=max_future_skew_seconds,
+    )
+    return {
+        "schema": _VERIFICATION_FIXTURE_SCHEMA,
+        "fixture_id": fixture_id,
+        "generated_at": normalized_generated_at,
+        "records": [record.to_dict() for record in records],
+        "device_registry": None if device_registry is None else _registry_payload(device_registry),
+        "signing_keys": None if signing_keys is None else {device_id: signing_keys[device_id] for device_id in sorted(signing_keys)},
+        "verification_policy": {
+            "require_signatures": require_signatures,
+            "require_registered_devices": require_registered_devices,
+            "trusted_anchors": None if trusted_anchors is None else sorted(trusted_anchors),
+            "require_monotonic_timestamps": require_monotonic_timestamps,
+            "reference_time": normalized_reference_time,
+            "max_record_age_seconds": max_record_age_seconds,
+            "max_future_skew_seconds": max_future_skew_seconds,
+        },
+        "expected_report": report.to_dict(),
+        "metadata": dict(metadata or {}),
+    }
+
+
+
+def replay_verification_fixture(fixture: dict[str, Any]) -> dict[str, Any]:
+    if fixture.get("schema") != _VERIFICATION_FIXTURE_SCHEMA:
+        raise ValueError(f"unsupported verification fixture schema: {fixture.get('schema')!r}")
+    records_payload = fixture.get("records")
+    if not isinstance(records_payload, list):
+        raise ValueError("verification fixture must contain a list of records")
+    policy = dict(fixture.get("verification_policy") or {})
+    records = [_integrity_record_from_dict(dict(entry)) for entry in records_payload]
+    registry_payload = fixture.get("device_registry")
+    device_registry = None
+    if registry_payload is not None:
+        if not isinstance(registry_payload, list):
+            raise ValueError("verification fixture device_registry must be a list when provided")
+        device_registry = _device_registry_from_payload([dict(entry) for entry in registry_payload])
+    signing_keys_payload = fixture.get("signing_keys")
+    signing_keys = None
+    if signing_keys_payload is not None:
+        if not isinstance(signing_keys_payload, dict):
+            raise ValueError("verification fixture signing_keys must be a mapping when provided")
+        signing_keys = {str(device_id): str(key) for device_id, key in signing_keys_payload.items()}
+    trusted_anchors_payload = policy.get("trusted_anchors")
+    trusted_anchors = None
+    if trusted_anchors_payload is not None:
+        if not isinstance(trusted_anchors_payload, list):
+            raise ValueError("verification fixture trusted_anchors must be a list when provided")
+        trusted_anchors = {str(anchor) for anchor in trusted_anchors_payload}
+    report = verify_chain_report(
+        records,
+        signing_keys=signing_keys,
+        require_signatures=bool(policy.get("require_signatures", False)),
+        device_registry=device_registry,
+        require_registered_devices=bool(policy.get("require_registered_devices", False)),
+        trusted_anchors=trusted_anchors,
+        require_monotonic_timestamps=bool(policy.get("require_monotonic_timestamps", False)),
+        reference_time=policy.get("reference_time"),
+        max_record_age_seconds=_optional_int(policy.get("max_record_age_seconds"), field_name="max_record_age_seconds"),
+        max_future_skew_seconds=_optional_int(policy.get("max_future_skew_seconds"), field_name="max_future_skew_seconds"),
+    )
+    actual_report = report.to_dict()
+    expected_report = fixture.get("expected_report")
+    return {
+        "ok": True,
+        "fixture_id": fixture.get("fixture_id"),
+        "generated_at": fixture.get("generated_at"),
+        "verification_policy": {
+            "require_signatures": bool(policy.get("require_signatures", False)),
+            "require_registered_devices": bool(policy.get("require_registered_devices", False)),
+            "trusted_anchors": None if trusted_anchors is None else sorted(trusted_anchors),
+            "require_monotonic_timestamps": bool(policy.get("require_monotonic_timestamps", False)),
+            "reference_time": policy.get("reference_time"),
+            "max_record_age_seconds": _optional_int(policy.get("max_record_age_seconds"), field_name="max_record_age_seconds"),
+            "max_future_skew_seconds": _optional_int(policy.get("max_future_skew_seconds"), field_name="max_future_skew_seconds"),
+        },
+        "report": actual_report,
+        "expected_report": expected_report,
+        "matches_expected_report": actual_report == expected_report,
+    }
+
 
 
 def export_enrollment_delta(
