@@ -9,20 +9,20 @@
 <line x1="120" y1="336.00" x2="724" y2="336.00" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="4 4" />
 <text x="110" y="340.00" text-anchor="end" font-size="12" font-family="Arial, sans-serif" fill="#334155">0</text>
 <line x1="120" y1="265.00" x2="724" y2="265.00" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="4 4" />
-<text x="110" y="269.00" text-anchor="end" font-size="12" font-family="Arial, sans-serif" fill="#334155">11370</text>
+<text x="110" y="269.00" text-anchor="end" font-size="12" font-family="Arial, sans-serif" fill="#334155">11470</text>
 <line x1="120" y1="194.00" x2="724" y2="194.00" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="4 4" />
-<text x="110" y="198.00" text-anchor="end" font-size="12" font-family="Arial, sans-serif" fill="#334155">22740</text>
+<text x="110" y="198.00" text-anchor="end" font-size="12" font-family="Arial, sans-serif" fill="#334155">22940</text>
 <line x1="120" y1="123.00" x2="724" y2="123.00" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="4 4" />
-<text x="110" y="127.00" text-anchor="end" font-size="12" font-family="Arial, sans-serif" fill="#334155">34110</text>
+<text x="110" y="127.00" text-anchor="end" font-size="12" font-family="Arial, sans-serif" fill="#334155">34410</text>
 <line x1="120" y1="52.00" x2="724" y2="52.00" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="4 4" />
-<text x="110" y="56.00" text-anchor="end" font-size="12" font-family="Arial, sans-serif" fill="#334155">45481</text>
-<rect x="242.00" y="118.80" width="58.00" height="217.20" fill="#2563eb" rx="6" ry="6" />
-<text x="271.00" y="110.80" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#0f172a">34783.2</text>
+<text x="110" y="56.00" text-anchor="end" font-size="12" font-family="Arial, sans-serif" fill="#334155">45880</text>
+<rect x="242.00" y="120.16" width="58.00" height="215.84" fill="#2563eb" rx="6" ry="6" />
+<text x="271.00" y="112.16" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#0f172a">34869.6</text>
 <text x="271.00" y="356.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#334155">1</text>
 <text x="271.00" y="372.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#64748b">lab-baseline-freshness-c</text>
 <circle cx="271.00" cy="66.00" r="6" fill="#1d4ed8" stroke="#0f172a" stroke-width="1" />
 <rect x="544.00" y="52.00" width="58.00" height="284.00" fill="#2563eb" rx="6" ry="6" />
-<text x="573.00" y="44.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#0f172a">45480.5</text>
+<text x="573.00" y="44.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#0f172a">45880.3</text>
 <text x="573.00" y="356.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#334155">2</text>
 <text x="573.00" y="372.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#64748b">lab-replay-window-expire</text>
 <circle cx="573.00" cy="66.00" r="6" fill="#1d4ed8" stroke="#0f172a" stroke-width="1" />

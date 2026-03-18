@@ -94,6 +94,65 @@ def _fixture_transport_summary(fixture: dict[str, Any]) -> dict[str, Any] | None
     }
 
 
+def _fixture_policy_summary(fixture: dict[str, Any]) -> dict[str, Any]:
+    policy = fixture.get("verification_policy")
+    if not isinstance(policy, dict):
+        policy = {}
+    trusted_anchors = policy.get("trusted_anchors")
+    active_controls: list[str] = []
+    if bool(policy.get("require_signatures", False)):
+        active_controls.append("signatures")
+    if bool(policy.get("require_registered_devices", False)):
+        active_controls.append("registry")
+    if isinstance(trusted_anchors, list) and trusted_anchors:
+        active_controls.append("anchors")
+    if bool(policy.get("require_monotonic_timestamps", False)):
+        active_controls.append("monotonic")
+    if policy.get("max_record_age_seconds") is not None:
+        active_controls.append("freshness")
+    if policy.get("max_future_skew_seconds") is not None:
+        active_controls.append("future-skew")
+    return {
+        "require_signatures": bool(policy.get("require_signatures", False)),
+        "require_registered_devices": bool(policy.get("require_registered_devices", False)),
+        "trusted_anchor_count": len(trusted_anchors) if isinstance(trusted_anchors, list) else 0,
+        "require_monotonic_timestamps": bool(policy.get("require_monotonic_timestamps", False)),
+        "has_reference_time": policy.get("reference_time") is not None,
+        "has_max_record_age": policy.get("max_record_age_seconds") is not None,
+        "has_max_future_skew": policy.get("max_future_skew_seconds") is not None,
+        "active_control_count": len(active_controls),
+        "active_controls": active_controls,
+    }
+
+
+def _aggregate_policy_coverage(per_fixture: list[dict[str, Any]]) -> dict[str, Any]:
+    control_keys = [
+        ("require_signatures", "signature_enforcement"),
+        ("require_registered_devices", "registry_enforcement"),
+        ("trusted_anchor_count", "trusted_anchor_gating"),
+        ("require_monotonic_timestamps", "monotonic_timestamps"),
+        ("has_max_record_age", "freshness_window"),
+        ("has_max_future_skew", "future_skew_guard"),
+    ]
+    counts: dict[str, int] = {}
+    for field_name, label in control_keys:
+        if field_name == "trusted_anchor_count":
+            counts[label] = sum(
+                1 for item in per_fixture if int((item.get("policy_summary") or {}).get(field_name, 0)) > 0
+            )
+        else:
+            counts[label] = sum(1 for item in per_fixture if bool((item.get("policy_summary") or {}).get(field_name, False)))
+    active_control_counts = [int((item.get("policy_summary") or {}).get("active_control_count", 0)) for item in per_fixture]
+    return {
+        "counts": counts,
+        "active_controls_per_fixture": {
+            "min": min(active_control_counts),
+            "max": max(active_control_counts),
+            "mean": round(mean(active_control_counts), 3),
+        },
+    }
+
+
 _CORPUS_BENCHMARK_SCHEMA = "iot-verification-benchmark-corpus/v1"
 _SVG_WIDTH = 760
 _SVG_HEIGHT = 420
@@ -216,6 +275,7 @@ def benchmark_verification_fixture_corpus(
         )
         summary["fixture_path"] = fixture_path
         summary["fixture_index"] = index
+        summary["policy_summary"] = _fixture_policy_summary(fixture)
         per_fixture.append(summary)
 
     throughputs = [float(item["throughput_iterations_per_second"]) for item in per_fixture]
@@ -224,6 +284,7 @@ def benchmark_verification_fixture_corpus(
     matching_fixtures = sum(1 for item in per_fixture if item["matches_expected_report_count"] == item["iterations"])
     verified_ok_fixtures = sum(1 for item in per_fixture if item["verified_ok_count"] == item["iterations"])
     transport_fixtures = [item["transport_summary"] for item in per_fixture if isinstance(item.get("transport_summary"), dict)]
+    policy_coverage = _aggregate_policy_coverage(per_fixture)
     wire_bytes = [int(item["estimated_wire_bytes_per_iteration"]) for item in transport_fixtures if "estimated_wire_bytes_per_iteration" in item]
     fitting_fixtures = sum(1 for item in transport_fixtures if item.get("fits_max_payload") is True)
     payload_utilization_maxima = [
@@ -292,6 +353,7 @@ def benchmark_verification_fixture_corpus(
                 "max_p95": max(p95_latencies),
                 "min_p95": min(p95_latencies),
             },
+            "policy_coverage": policy_coverage,
             "transport_profiles": {
                 "profile_count": len(transport_fixtures),
                 "payload_fitting_fixtures": fitting_fixtures,
@@ -389,9 +451,17 @@ def render_benchmark_corpus_markdown(summary: dict[str, Any]) -> str:
             "- issue codes observed in corpus: "
             f"{', '.join(summary['aggregate'].get('issue_codes') or ['none'])}"
         ),
+        (
+            "- policy coverage: "
+            f"signatures {summary['aggregate']['policy_coverage']['counts']['signature_enforcement']}/{summary['fixture_count']}, "
+            f"registry {summary['aggregate']['policy_coverage']['counts']['registry_enforcement']}/{summary['fixture_count']}, "
+            f"anchors {summary['aggregate']['policy_coverage']['counts']['trusted_anchor_gating']}/{summary['fixture_count']}, "
+            f"freshness {summary['aggregate']['policy_coverage']['counts']['freshness_window']}/{summary['fixture_count']}, "
+            f"future-skew {summary['aggregate']['policy_coverage']['counts']['future_skew_guard']}/{summary['fixture_count']}"
+        ),
         "",
-        "| fixture | transport | records/iter | ok iters | ok rate % | match iters | match rate % | issue codes | throughput iter/s | latency mean ns | latency p95 ns | est. wire bytes | payload util. max % | payload margin bytes | records over budget | max payload excess bytes | total payload excess bytes | max frags/record | payload fit |",
-        "| --- | --- | ---: | ---: | ---: | ---: | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |",
+        "| fixture | transport | active controls | records/iter | ok iters | ok rate % | match iters | match rate % | issue codes | throughput iter/s | latency mean ns | latency p95 ns | est. wire bytes | payload util. max % | payload margin bytes | records over budget | max payload excess bytes | total payload excess bytes | max frags/record | payload fit |",
+        "| --- | --- | --- | ---: | ---: | ---: | ---: | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |",
     ]
     for fixture in summary["fixtures"]:
         fixture_label = fixture.get("fixture_id") or f"fixture-{fixture['fixture_index']}"
@@ -401,10 +471,13 @@ def render_benchmark_corpus_markdown(summary: dict[str, Any]) -> str:
         profile = transport_summary.get("profile") or {}
         fragmentation = transport_summary.get("fragmentation") or {}
         payload_overrun = transport_summary.get("payload_overrun") or {}
+        policy_summary = fixture.get("policy_summary") or {}
+        active_controls = ", ".join(policy_summary.get("active_controls") or ["none"])
         lines.append(
-            "| {fixture} | {transport} | {records} | {ok_iters} | {ok_rate} | {match_iters} | {match_rate} | {issue_codes} | {throughput} | {mean_latency} | {p95_latency} | {wire_bytes} | {payload_utilization} | {payload_margin} | {records_over_budget} | {payload_excess} | {total_payload_excess} | {max_fragments} | {payload_fit} |".format(
+            "| {fixture} | {transport} | {active_controls} | {records} | {ok_iters} | {ok_rate} | {match_iters} | {match_rate} | {issue_codes} | {throughput} | {mean_latency} | {p95_latency} | {wire_bytes} | {payload_utilization} | {payload_margin} | {records_over_budget} | {payload_excess} | {total_payload_excess} | {max_fragments} | {payload_fit} |".format(
                 fixture=fixture_label,
                 transport=profile.get("name", "n/a"),
+                active_controls=active_controls,
                 records=fixture.get("records_per_iteration") or 0,
                 ok_iters=fixture.get("verified_ok_count") or 0,
                 ok_rate=fixture.get("verified_ok_rate", "n/a"),
@@ -822,11 +895,91 @@ def render_benchmark_outcomes_svg(summary: dict[str, Any]) -> str:
     return "\n".join(pieces)
 
 
+def render_benchmark_policy_svg(summary: dict[str, Any]) -> str:
+    if summary.get("schema") != _CORPUS_BENCHMARK_SCHEMA:
+        raise ValueError(f"unsupported corpus benchmark schema: {summary.get('schema')!r}")
+    fixtures = summary["fixtures"]
+    rows = [
+        ("signature_enforcement", "signatures"),
+        ("registry_enforcement", "registry"),
+        ("trusted_anchor_gating", "anchors"),
+        ("monotonic_timestamps", "monotonic"),
+        ("freshness_window", "freshness"),
+        ("future_skew_guard", "future-skew"),
+    ]
+    counts = summary["aggregate"]["policy_coverage"]["counts"]
+    plot_width, plot_height = _figure_plot_dimensions()
+    cell_width = plot_width / max(len(fixtures), 1)
+    cell_height = plot_height / len(rows)
+    pieces = _svg_header(
+        title="IoT verifier policy coverage by fixture",
+        subtitle=(
+            "Heatmap of which verifier controls are active in each replay fixture; "
+            f"active control count spans {summary['aggregate']['policy_coverage']['active_controls_per_fixture']['min']}.."
+            f"{summary['aggregate']['policy_coverage']['active_controls_per_fixture']['max']} per fixture."
+        ),
+    )
+    for row_index, (count_key, label) in enumerate(rows):
+        y = _PLOT_TOP + row_index * cell_height
+        pieces.append(
+            f'<text x="{_PLOT_LEFT - 10:.2f}" y="{y + cell_height / 2 + 4:.2f}" text-anchor="end" font-size="12" font-family="Arial, sans-serif" fill="#334155">{_escape(label)}</text>'
+        )
+        pieces.append(
+            f'<text x="{_PLOT_LEFT + plot_width + 10:.2f}" y="{y + cell_height / 2 + 4:.2f}" font-size="11" font-family="Arial, sans-serif" fill="#475569">{counts[count_key]}/{summary["fixture_count"]}</text>'
+        )
+        for col_index, fixture in enumerate(fixtures):
+            x = _PLOT_LEFT + col_index * cell_width
+            policy_summary = fixture.get("policy_summary") or {}
+            active = False
+            if count_key == "signature_enforcement":
+                active = bool(policy_summary.get("require_signatures", False))
+            elif count_key == "registry_enforcement":
+                active = bool(policy_summary.get("require_registered_devices", False))
+            elif count_key == "trusted_anchor_gating":
+                active = int(policy_summary.get("trusted_anchor_count", 0)) > 0
+            elif count_key == "monotonic_timestamps":
+                active = bool(policy_summary.get("require_monotonic_timestamps", False))
+            elif count_key == "freshness_window":
+                active = bool(policy_summary.get("has_max_record_age", False))
+            elif count_key == "future_skew_guard":
+                active = bool(policy_summary.get("has_max_future_skew", False))
+            fill = "#1d4ed8" if active else "#e2e8f0"
+            stroke = "#0f172a" if active else "#94a3b8"
+            pieces.append(
+                f'<rect x="{x + 4:.2f}" y="{y + 4:.2f}" width="{max(cell_width - 8, 12):.2f}" height="{max(cell_height - 8, 12):.2f}" fill="{fill}" stroke="{stroke}" stroke-width="1" rx="6" ry="6" />'
+            )
+    for index, fixture in enumerate(fixtures):
+        x = _PLOT_LEFT + index * cell_width + cell_width / 2
+        fixture_label = fixture.get("fixture_id") or f"fixture-{fixture['fixture_index']}"
+        pieces.append(
+            f'<text x="{x:.2f}" y="{_PLOT_TOP + plot_height + 20:.2f}" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#334155">{index + 1}</text>'
+        )
+        pieces.append(
+            f'<text x="{x:.2f}" y="{_PLOT_TOP + plot_height + 36:.2f}" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#64748b">{_escape(fixture_label[:20])}</text>'
+        )
+        pieces.append(
+            f'<text x="{x:.2f}" y="{_PLOT_TOP + plot_height + 52:.2f}" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#475569">{int((fixture.get("policy_summary") or {}).get("active_control_count", 0))} ctrls</text>'
+        )
+    notes_y = _SVG_HEIGHT - 32
+    pieces.extend(
+        [
+            f'<rect x="{_PLOT_LEFT:.2f}" y="{notes_y - 10:.2f}" width="12" height="12" fill="#1d4ed8" rx="2" ry="2" />',
+            f'<text x="{_PLOT_LEFT + 18:.2f}" y="{notes_y:.2f}" font-size="11" font-family="Arial, sans-serif" fill="#334155">control active in fixture policy</text>',
+            f'<rect x="{_PLOT_LEFT + 236:.2f}" y="{notes_y - 10:.2f}" width="12" height="12" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1" rx="2" ry="2" />',
+            f'<text x="{_PLOT_LEFT + 254:.2f}" y="{notes_y:.2f}" font-size="11" font-family="Arial, sans-serif" fill="#334155">control absent from fixture policy</text>',
+            f'<text x="{_SVG_WIDTH / 2:.1f}" y="{_SVG_HEIGHT - 12:.2f}" text-anchor="middle" font-size="12" font-family="Arial, sans-serif" fill="#0f172a">Fixture index / label</text>',
+        ]
+    )
+    pieces.append(_svg_footer())
+    return "\n".join(pieces)
+
+
 def render_benchmark_figure_notes(summary: dict[str, Any]) -> str:
     if summary.get("schema") != _CORPUS_BENCHMARK_SCHEMA:
         raise ValueError(f"unsupported corpus benchmark schema: {summary.get('schema')!r}")
     fixture_labels = [fixture.get("fixture_id") or f"fixture-{fixture['fixture_index']}" for fixture in summary["fixtures"]]
     transport_profiles = summary["aggregate"].get("transport_profiles") or {}
+    policy_coverage = summary["aggregate"].get("policy_coverage") or {}
     wire_bytes = transport_profiles.get("wire_bytes_per_iteration")
     payload_utilization = transport_profiles.get("payload_utilization_max_percent")
     payload_margins = transport_profiles.get("max_payload_margin_bytes")
@@ -849,6 +1002,19 @@ def render_benchmark_figure_notes(summary: dict[str, Any]) -> str:
             (
                 "- Included transport profiles: "
                 f"{', '.join(transport_profiles.get('names') or ['none declared'])}."
+            ),
+            (
+                "- Policy coverage across the current corpus: "
+                f"signature enforcement {policy_coverage.get('counts', {}).get('signature_enforcement', 0)}/{summary['fixture_count']}, "
+                f"registry enforcement {policy_coverage.get('counts', {}).get('registry_enforcement', 0)}/{summary['fixture_count']}, "
+                f"trusted-anchor gating {policy_coverage.get('counts', {}).get('trusted_anchor_gating', 0)}/{summary['fixture_count']}, "
+                f"freshness windows {policy_coverage.get('counts', {}).get('freshness_window', 0)}/{summary['fixture_count']}, "
+                f"future-skew guards {policy_coverage.get('counts', {}).get('future_skew_guard', 0)}/{summary['fixture_count']}."
+            ),
+            (
+                "- Active verifier controls per fixture span "
+                f"{policy_coverage.get('active_controls_per_fixture', {}).get('min', 0)}..{policy_coverage.get('active_controls_per_fixture', {}).get('max', 0)} "
+                "controls, which is still a narrow simulator-only policy matrix rather than a field-validated coverage sweep."
             ),
             (
                 "- Estimated wire cost per iteration spans "
@@ -915,6 +1081,7 @@ def build_benchmark_figure_pack(summary: dict[str, Any]) -> dict[str, str]:
         "throughput-by-fixture.svg": render_benchmark_throughput_svg(summary),
         "transport-budget-by-fixture.svg": render_benchmark_transport_svg(summary),
         "verification-outcomes-by-fixture.svg": render_benchmark_outcomes_svg(summary),
+        "policy-coverage-by-fixture.svg": render_benchmark_policy_svg(summary),
         "figure-notes.md": render_benchmark_figure_notes(summary),
     }
 

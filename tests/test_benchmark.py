@@ -16,6 +16,7 @@ from iot_data_integrity_protocol import (
     render_benchmark_figure_notes,
     render_benchmark_latency_svg,
     render_benchmark_outcomes_svg,
+    render_benchmark_policy_svg,
     render_benchmark_throughput_svg,
     render_benchmark_transport_svg,
 )
@@ -159,8 +160,10 @@ def test_benchmark_verification_fixture_corpus_summarizes_multiple_fixtures() ->
             },
         ),
     ]
+    fixtures[1]["verification_policy"]["require_monotonic_timestamps"] = True
     fixtures[1]["verification_policy"]["reference_time"] = "2026-03-12T19:10:00Z"
     fixtures[1]["verification_policy"]["max_record_age_seconds"] = 120
+    fixtures[1]["verification_policy"]["max_future_skew_seconds"] = 30
     fixtures[1]["expected_report"] = {
         "ok": False,
         "verified_records": 0,
@@ -189,6 +192,16 @@ def test_benchmark_verification_fixture_corpus_summarizes_multiple_fixtures() ->
     assert summary["aggregate"]["verified_ok_fixtures"] == 1
     assert summary["aggregate"]["verified_ok_fixture_rate"] == 50.0
     assert summary["aggregate"]["issue_codes"] == ["stale_timestamp"]
+    assert summary["aggregate"]["policy_coverage"]["counts"] == {
+        "signature_enforcement": 2,
+        "registry_enforcement": 2,
+        "trusted_anchor_gating": 2,
+        "monotonic_timestamps": 1,
+        "freshness_window": 1,
+        "future_skew_guard": 1,
+    }
+    assert summary["aggregate"]["policy_coverage"]["active_controls_per_fixture"]["min"] == 3
+    assert summary["aggregate"]["policy_coverage"]["active_controls_per_fixture"]["max"] == 6
     assert summary["aggregate"]["total_records_per_iteration"] == 2
     assert summary["aggregate"]["throughput_iterations_per_second"]["min"] > 0
     assert summary["aggregate"]["latency_ns"]["max_p95"] >= summary["aggregate"]["latency_ns"]["min_p95"]
@@ -209,6 +222,9 @@ def test_benchmark_verification_fixture_corpus_summarizes_multiple_fixtures() ->
     assert "benchmark-smoke-b" in markdown
     assert "fixtures with verifier-ok outcomes on every iteration" in markdown
     assert "issue codes observed in corpus: stale_timestamp" in markdown
+    assert "policy coverage: signatures 2/2, registry 2/2, anchors 2/2, freshness 1/2, future-skew 1/2" in markdown
+    assert "signatures, registry, anchors" in markdown
+    assert "signatures, registry, anchors, monotonic, freshness, future-skew" in markdown
     assert "records over budget" in markdown
     assert "max payload excess bytes" in markdown
     assert "total payload excess bytes" in markdown
@@ -244,8 +260,10 @@ def test_benchmark_figure_pack_renders_svg_artifacts() -> None:
             },
         ),
     ]
+    fixtures[1]["verification_policy"]["require_monotonic_timestamps"] = True
     fixtures[1]["verification_policy"]["reference_time"] = "2026-03-12T19:10:00Z"
     fixtures[1]["verification_policy"]["max_record_age_seconds"] = 120
+    fixtures[1]["verification_policy"]["max_future_skew_seconds"] = 30
     fixtures[1]["expected_report"] = {
         "ok": False,
         "verified_records": 0,
@@ -274,6 +292,7 @@ def test_benchmark_figure_pack_renders_svg_artifacts() -> None:
     throughput_svg = render_benchmark_throughput_svg(summary)
     transport_svg = render_benchmark_transport_svg(summary)
     outcomes_svg = render_benchmark_outcomes_svg(summary)
+    policy_svg = render_benchmark_policy_svg(summary)
     notes = render_benchmark_figure_notes(summary)
     figure_pack = build_benchmark_figure_pack(summary)
 
@@ -293,8 +312,15 @@ def test_benchmark_figure_pack_renders_svg_artifacts() -> None:
     assert "verifier-ok iteration rate" in outcomes_svg
     assert "expected-report match rate" in outcomes_svg
     assert "issue stale_timestamp" in outcomes_svg
+    assert "<svg" in policy_svg
+    assert "IoT verifier policy coverage by fixture" in policy_svg
+    assert "control active in fixture policy" in policy_svg
+    assert "future-skew" in policy_svg
+    assert "6 ctrls" in policy_svg
     assert "# Figure notes" in notes
     assert "lorawan-uplink" in notes
+    assert "Policy coverage across the current corpus: signature enforcement 2/2, registry enforcement 2/2, trusted-anchor gating 2/2, freshness windows 1/2, future-skew guards 1/2." in notes
+    assert "Active verifier controls per fixture span 3..6 controls" in notes
     assert "Payload-fit coverage" in notes
     assert "Over-budget payload pressure spans" in notes
     assert "cumulative excess bytes per fixture" in notes
@@ -303,7 +329,14 @@ def test_benchmark_figure_pack_renders_svg_artifacts() -> None:
     assert "Corpus-level outcome stability" in notes
     assert "Observed issue codes in the current corpus: stale_timestamp" in notes
     assert "simulator-grade" in notes
-    assert set(figure_pack) == {"latency-by-fixture.svg", "throughput-by-fixture.svg", "transport-budget-by-fixture.svg", "verification-outcomes-by-fixture.svg", "figure-notes.md"}
+    assert set(figure_pack) == {
+        "latency-by-fixture.svg",
+        "throughput-by-fixture.svg",
+        "transport-budget-by-fixture.svg",
+        "verification-outcomes-by-fixture.svg",
+        "policy-coverage-by-fixture.svg",
+        "figure-notes.md",
+    }
 
 
 def test_benchmark_cli_writes_output_file(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
@@ -411,14 +444,17 @@ def test_benchmark_figure_cli_writes_svg_outputs(
     throughput_svg = (output_dir / "throughput-by-fixture.svg").read_text()
     transport_svg = (output_dir / "transport-budget-by-fixture.svg").read_text()
     outcomes_svg = (output_dir / "verification-outcomes-by-fixture.svg").read_text()
+    policy_svg = (output_dir / "policy-coverage-by-fixture.svg").read_text()
     notes = (output_dir / "figure-notes.md").read_text()
 
     assert stdout["summary"] == str(summary_path)
     assert "latency-by-fixture.svg" in stdout["outputs"]
     assert "transport-budget-by-fixture.svg" in stdout["outputs"]
     assert "verification-outcomes-by-fixture.svg" in stdout["outputs"]
+    assert "policy-coverage-by-fixture.svg" in stdout["outputs"]
     assert "IoT verifier latency by benchmark fixture" in latency_svg
     assert "IoT verifier throughput and expected-report stability" in throughput_svg
     assert "IoT transport payload budget utilization" in transport_svg
     assert "IoT verification outcome stability by fixture" in outcomes_svg
+    assert "IoT verifier policy coverage by fixture" in policy_svg
     assert "# Figure notes" in notes

@@ -194,7 +194,8 @@ The current figure pack writes:
 - `throughput-by-fixture.svg` — throughput bars with expected-report agreement markers
 - `transport-budget-by-fixture.svg` — maximum per-record payload utilization against each declared transport ceiling, with per-fixture margin/excess labels for explicit over-budget cases
 - `verification-outcomes-by-fixture.svg` — verifier-ok vs expected-report match rates, with per-fixture issue-code labels from the last replay report
-- `figure-notes.md` — honest manuscript notes on corpus size, declared transport envelopes, explicit over-budget pressure, verifier outcome coverage, simulator-only evidence depth, and remaining gaps
+- `policy-coverage-by-fixture.svg` — verifier-policy heatmap showing which fixtures actually exercise signatures, registry checks, anchors, monotonicity, freshness, and future-skew guards
+- `figure-notes.md` — honest manuscript notes on corpus size, declared transport envelopes, verifier-policy coverage, explicit over-budget pressure, verifier outcome coverage, simulator-only evidence depth, and remaining gaps
 
 Honest limitation: these visuals summarize deterministic replay fixtures, not hardware-in-the-loop or field telemetry evidence.
 
