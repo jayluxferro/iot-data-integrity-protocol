@@ -107,6 +107,8 @@ _BAR_COLORS = {
     "latency_p95": "#7c3aed",
     "ok": "#1d4ed8",
     "expected_mismatch": "#b91c1c",
+    "verified_ok_rate": "#0f766e",
+    "expected_match_rate": "#7c3aed",
 }
 
 
@@ -172,7 +174,10 @@ def benchmark_verification_fixture(
         "verification_policy": verification_policy if isinstance(verification_policy, dict) else None,
         "transport_summary": transport_summary,
         "matches_expected_report_count": matches_expected_report_count,
+        "matches_expected_report_rate": round(matches_expected_report_count / iterations * 100, 3),
         "verified_ok_count": verified_ok_count,
+        "verified_ok_rate": round(verified_ok_count / iterations * 100, 3),
+        "issue_codes": sorted(set(_issue_codes(last_replay))),
         "total_duration_ns": total_duration_ns,
         "throughput_iterations_per_second": round(iterations / (total_duration_ns / 1_000_000_000), 3),
         "latency_ns": {
@@ -262,6 +267,8 @@ def benchmark_verification_fixture_corpus(
         if isinstance(item.get("fragmentation"), dict) and item["fragmentation"].get("estimated_fragments_per_iteration") is not None
     ]
 
+    all_issue_codes = sorted({code for item in per_fixture for code in item.get("issue_codes", [])})
+
     return {
         "schema": _CORPUS_BENCHMARK_SCHEMA,
         "fixture_count": len(per_fixture),
@@ -270,7 +277,10 @@ def benchmark_verification_fixture_corpus(
         "fixtures": per_fixture,
         "aggregate": {
             "matching_fixtures": matching_fixtures,
+            "matching_fixture_rate": round(matching_fixtures / len(per_fixture) * 100, 3),
             "verified_ok_fixtures": verified_ok_fixtures,
+            "verified_ok_fixture_rate": round(verified_ok_fixtures / len(per_fixture) * 100, 3),
+            "issue_codes": all_issue_codes,
             "total_records_per_iteration": sum(item["records_per_iteration"] or 0 for item in per_fixture),
             "throughput_iterations_per_second": {
                 "min": round(min(throughputs), 3),
@@ -367,11 +377,21 @@ def render_benchmark_corpus_markdown(summary: dict[str, Any]) -> str:
         ),
         (
             "- fixtures matching expected reports: "
-            f"{summary['aggregate']['matching_fixtures']}/{summary['fixture_count']}"
+            f"{summary['aggregate']['matching_fixtures']}/{summary['fixture_count']} "
+            f"({summary['aggregate']['matching_fixture_rate']}%)"
+        ),
+        (
+            "- fixtures with verifier-ok outcomes on every iteration: "
+            f"{summary['aggregate']['verified_ok_fixtures']}/{summary['fixture_count']} "
+            f"({summary['aggregate']['verified_ok_fixture_rate']}%)"
+        ),
+        (
+            "- issue codes observed in corpus: "
+            f"{', '.join(summary['aggregate'].get('issue_codes') or ['none'])}"
         ),
         "",
-        "| fixture | transport | records/iter | ok iters | match iters | throughput iter/s | latency mean ns | latency p95 ns | est. wire bytes | payload util. max % | payload margin bytes | records over budget | max payload excess bytes | total payload excess bytes | max frags/record | payload fit |",
-        "| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |",
+        "| fixture | transport | records/iter | ok iters | ok rate % | match iters | match rate % | issue codes | throughput iter/s | latency mean ns | latency p95 ns | est. wire bytes | payload util. max % | payload margin bytes | records over budget | max payload excess bytes | total payload excess bytes | max frags/record | payload fit |",
+        "| --- | --- | ---: | ---: | ---: | ---: | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |",
     ]
     for fixture in summary["fixtures"]:
         fixture_label = fixture.get("fixture_id") or f"fixture-{fixture['fixture_index']}"
@@ -382,12 +402,15 @@ def render_benchmark_corpus_markdown(summary: dict[str, Any]) -> str:
         fragmentation = transport_summary.get("fragmentation") or {}
         payload_overrun = transport_summary.get("payload_overrun") or {}
         lines.append(
-            "| {fixture} | {transport} | {records} | {ok_iters} | {match_iters} | {throughput} | {mean_latency} | {p95_latency} | {wire_bytes} | {payload_utilization} | {payload_margin} | {records_over_budget} | {payload_excess} | {total_payload_excess} | {max_fragments} | {payload_fit} |".format(
+            "| {fixture} | {transport} | {records} | {ok_iters} | {ok_rate} | {match_iters} | {match_rate} | {issue_codes} | {throughput} | {mean_latency} | {p95_latency} | {wire_bytes} | {payload_utilization} | {payload_margin} | {records_over_budget} | {payload_excess} | {total_payload_excess} | {max_fragments} | {payload_fit} |".format(
                 fixture=fixture_label,
                 transport=profile.get("name", "n/a"),
                 records=fixture.get("records_per_iteration") or 0,
                 ok_iters=fixture.get("verified_ok_count") or 0,
+                ok_rate=fixture.get("verified_ok_rate", "n/a"),
                 match_iters=fixture.get("matches_expected_report_count") or 0,
+                match_rate=fixture.get("matches_expected_report_rate", "n/a"),
+                issue_codes=", ".join(fixture.get("issue_codes") or ["none"]),
                 throughput=fixture.get("throughput_iterations_per_second"),
                 mean_latency=fixture["latency_ns"]["mean"],
                 p95_latency=fixture["latency_ns"]["p95"],
@@ -475,6 +498,29 @@ def _svg_header(*, title: str, subtitle: str) -> list[str]:
 
 def _svg_footer() -> str:
     return "</svg>\n"
+
+
+def _issue_codes(entry: dict[str, Any] | None) -> list[str]:
+    payload = entry or {}
+    report = payload.get("report") if isinstance(payload, dict) else None
+    if not isinstance(report, dict) and isinstance(payload, dict):
+        report = payload
+    issues = report.get("issues") or [] if isinstance(report, dict) else []
+    codes = []
+    for issue in issues:
+        if isinstance(issue, dict) and issue.get("code"):
+            codes.append(str(issue["code"]))
+    return codes
+
+
+def _issue_code_label(fixture: dict[str, Any]) -> str:
+    codes = _issue_codes((fixture.get("last_replay") or fixture) if isinstance(fixture, dict) else None)
+    if not codes:
+        return "none"
+    unique_codes = sorted(set(codes))
+    if len(unique_codes) == 1:
+        return unique_codes[0]
+    return ",".join(unique_codes[:2]) + ("+" if len(unique_codes) > 2 else "")
 
 
 def render_benchmark_latency_svg(summary: dict[str, Any]) -> str:
@@ -705,6 +751,77 @@ def render_benchmark_transport_svg(summary: dict[str, Any]) -> str:
     return "\n".join(pieces)
 
 
+def render_benchmark_outcomes_svg(summary: dict[str, Any]) -> str:
+    if summary.get("schema") != _CORPUS_BENCHMARK_SCHEMA:
+        raise ValueError(f"unsupported corpus benchmark schema: {summary.get('schema')!r}")
+    fixtures = summary["fixtures"]
+    plot_width, plot_height = _figure_plot_dimensions()
+    pieces = _svg_header(
+        title="IoT verification outcome stability by fixture",
+        subtitle=(
+            f"Verifier-ok and expected-report agreement rates across {summary['fixture_count']} fixtures; "
+            f"issue labels reflect the last replay report."
+        ),
+    )
+    for grid_index in range(5):
+        fraction = grid_index / 4
+        y = _PLOT_TOP + plot_height - plot_height * fraction
+        tick_value = 100 * fraction
+        pieces.append(
+            f'<line x1="{_PLOT_LEFT}" y1="{y:.2f}" x2="{_PLOT_LEFT + plot_width}" y2="{y:.2f}" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="4 4" />'
+        )
+        pieces.append(
+            f'<text x="{_PLOT_LEFT - 10}" y="{y + 4:.2f}" text-anchor="end" font-size="12" font-family="Arial, sans-serif" fill="#334155">{tick_value:.0f}%</text>'
+        )
+    bar_width = 24.0
+    cluster_width = 64.0
+    for index, fixture in enumerate(fixtures):
+        x = _bar_x(index, len(fixtures), bar_width=bar_width, cluster_width=cluster_width)
+        fixture_label = fixture.get("fixture_id") or f"fixture-{fixture['fixture_index']}"
+        verified_ok_rate = float(fixture.get("verified_ok_rate", 0.0))
+        match_rate = float(fixture.get("matches_expected_report_rate", 0.0))
+        ok_height = _bar_height(verified_ok_rate, 100.0)
+        match_height = _bar_height(match_rate, 100.0)
+        ok_y = _PLOT_TOP + plot_height - ok_height
+        match_x = x + bar_width + 12.0
+        match_y = _PLOT_TOP + plot_height - match_height
+        pieces.append(
+            f'<rect x="{x:.2f}" y="{ok_y:.2f}" width="{bar_width:.2f}" height="{ok_height:.2f}" fill="{_BAR_COLORS["verified_ok_rate"]}" rx="6" ry="6" />'
+        )
+        pieces.append(
+            f'<rect x="{match_x:.2f}" y="{match_y:.2f}" width="{bar_width:.2f}" height="{match_height:.2f}" fill="{_BAR_COLORS["expected_match_rate"]}" rx="6" ry="6" />'
+        )
+        pieces.append(
+            f'<text x="{x + bar_width / 2:.2f}" y="{ok_y - 8:.2f}" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#0f172a">{verified_ok_rate:.1f}</text>'
+        )
+        pieces.append(
+            f'<text x="{match_x + bar_width / 2:.2f}" y="{match_y - 8:.2f}" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#0f172a">{match_rate:.1f}</text>'
+        )
+        center_x = x + cluster_width / 2
+        pieces.append(
+            f'<text x="{center_x:.2f}" y="{_PLOT_TOP + plot_height + 20:.2f}" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#334155">{index + 1}</text>'
+        )
+        pieces.append(
+            f'<text x="{center_x:.2f}" y="{_PLOT_TOP + plot_height + 36:.2f}" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#64748b">{_escape(fixture_label[:24])}</text>'
+        )
+        pieces.append(
+            f'<text x="{center_x:.2f}" y="{_PLOT_TOP + plot_height + 52:.2f}" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#475569">issue {_escape(_issue_code_label(fixture))}</text>'
+        )
+    notes_y = _SVG_HEIGHT - 32
+    pieces.extend(
+        [
+            f'<rect x="{_PLOT_LEFT:.2f}" y="{notes_y - 10:.2f}" width="12" height="12" fill="{_BAR_COLORS["verified_ok_rate"]}" rx="2" ry="2" />',
+            f'<text x="{_PLOT_LEFT + 18:.2f}" y="{notes_y:.2f}" font-size="11" font-family="Arial, sans-serif" fill="#334155">verifier-ok iteration rate</text>',
+            f'<rect x="{_PLOT_LEFT + 220:.2f}" y="{notes_y - 10:.2f}" width="12" height="12" fill="{_BAR_COLORS["expected_match_rate"]}" rx="2" ry="2" />',
+            f'<text x="{_PLOT_LEFT + 238:.2f}" y="{notes_y:.2f}" font-size="11" font-family="Arial, sans-serif" fill="#334155">expected-report match rate</text>',
+            f'<text x="{_SVG_WIDTH / 2:.1f}" y="{_SVG_HEIGHT - 12:.2f}" text-anchor="middle" font-size="12" font-family="Arial, sans-serif" fill="#0f172a">Fixture index / label</text>',
+            f'<text x="26" y="{_SVG_HEIGHT / 2:.1f}" text-anchor="middle" font-size="12" font-family="Arial, sans-serif" fill="#0f172a" transform="rotate(-90 26 {_SVG_HEIGHT / 2:.1f})">Outcome rate (%)</text>',
+        ]
+    )
+    pieces.append(_svg_footer())
+    return "\n".join(pieces)
+
+
 def render_benchmark_figure_notes(summary: dict[str, Any]) -> str:
     if summary.get("schema") != _CORPUS_BENCHMARK_SCHEMA:
         raise ValueError(f"unsupported corpus benchmark schema: {summary.get('schema')!r}")
@@ -775,6 +892,15 @@ def render_benchmark_figure_notes(summary: dict[str, Any]) -> str:
                 "not from hardware-in-the-loop device runs or field telemetry."
             ),
             (
+                "- Corpus-level outcome stability: "
+                f"{summary['aggregate']['verified_ok_fixtures']}/{summary['fixture_count']} fixtures ({summary['aggregate']['verified_ok_fixture_rate']}%) stayed verifier-ok across all iterations, "
+                f"while {summary['aggregate']['matching_fixtures']}/{summary['fixture_count']} fixtures ({summary['aggregate']['matching_fixture_rate']}%) matched their expected report on every iteration."
+            ),
+            (
+                "- Observed issue codes in the current corpus: "
+                f"{', '.join(summary['aggregate'].get('issue_codes') or ['none'])}."
+            ),
+            (
                 "- Expected-report agreement is strong only for the included fixtures; broader claims still need more fixture diversity "
                 "(transport profiles, asymmetric enrollment distribution, and longer chains)."
             ),
@@ -788,6 +914,7 @@ def build_benchmark_figure_pack(summary: dict[str, Any]) -> dict[str, str]:
         "latency-by-fixture.svg": render_benchmark_latency_svg(summary),
         "throughput-by-fixture.svg": render_benchmark_throughput_svg(summary),
         "transport-budget-by-fixture.svg": render_benchmark_transport_svg(summary),
+        "verification-outcomes-by-fixture.svg": render_benchmark_outcomes_svg(summary),
         "figure-notes.md": render_benchmark_figure_notes(summary),
     }
 

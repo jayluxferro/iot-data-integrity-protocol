@@ -5,6 +5,7 @@ from .benchmark import (
     render_benchmark_corpus_markdown,
     render_benchmark_figure_notes,
     render_benchmark_latency_svg,
+    render_benchmark_outcomes_svg,
     render_benchmark_throughput_svg,
     render_benchmark_transport_svg,
 )
@@ -42,6 +43,7 @@ __all__ = [
     "render_benchmark_corpus_markdown",
     "render_benchmark_figure_notes",
     "render_benchmark_latency_svg",
+    "render_benchmark_outcomes_svg",
     "render_benchmark_throughput_svg",
     "render_benchmark_transport_svg",
     "build_record",

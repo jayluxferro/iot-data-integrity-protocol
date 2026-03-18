@@ -1,8 +1,8 @@
 # Figure notes
 
 - Corpus size: 2 fixtures, 250 measured iterations per fixture, 20 warmup iterations.
-- Aggregate throughput spans 35980.107..47550.349 iterations/s.
-- Aggregate p95 replay latency spans 21425..28587 ns.
+- Aggregate throughput spans 34783.233..45480.544 iterations/s.
+- Aggregate p95 replay latency spans 22469..30338 ns.
 - Fixtures in this figure pack: lab-baseline-freshness-chain, lab-replay-window-expired.
 - Included transport profiles: lorawan-uplink, mqtt-qos1.
 - Estimated wire cost per iteration spans 341..728 bytes.
@@ -12,4 +12,6 @@
 - Over-budget payload pressure spans 0..264 excess bytes on the worst record per fixture, 0..264 cumulative excess bytes per fixture, with 0..1 records per fixture exceeding the declared ceiling.
 - Worst-case fragmentation pressure spans 1..6 fragments per record, with 0..1 records per fixture requiring fragmentation.
 - Evidence depth remains simulator-grade: these figures come from deterministic replay fixtures and benchmark loops, not from hardware-in-the-loop device runs or field telemetry.
+- Corpus-level outcome stability: 1/2 fixtures (50.0%) stayed verifier-ok across all iterations, while 2/2 fixtures (100.0%) matched their expected report on every iteration.
+- Observed issue codes in the current corpus: stale_timestamp.
 - Expected-report agreement is strong only for the included fixtures; broader claims still need more fixture diversity (transport profiles, asymmetric enrollment distribution, and longer chains).

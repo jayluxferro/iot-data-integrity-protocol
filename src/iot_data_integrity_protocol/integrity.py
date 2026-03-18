@@ -532,7 +532,7 @@ def replay_verification_fixture(fixture: dict[str, Any]) -> dict[str, Any]:
     actual_report = report.to_dict()
     expected_report = fixture.get("expected_report")
     return {
-        "ok": True,
+        "ok": actual_report.get("ok") is True,
         "fixture_id": fixture.get("fixture_id"),
         "generated_at": fixture.get("generated_at"),
         "verification_policy": {

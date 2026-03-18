@@ -15,6 +15,7 @@ from iot_data_integrity_protocol import (
     render_benchmark_corpus_markdown,
     render_benchmark_figure_notes,
     render_benchmark_latency_svg,
+    render_benchmark_outcomes_svg,
     render_benchmark_throughput_svg,
     render_benchmark_transport_svg,
 )
@@ -78,7 +79,10 @@ def test_benchmark_verification_fixture_reports_latency_stats() -> None:
     assert summary["warmup_iterations"] == 1
     assert summary["records_per_iteration"] == 1
     assert summary["matches_expected_report_count"] == 5
+    assert summary["matches_expected_report_rate"] == 100.0
     assert summary["verified_ok_count"] == 5
+    assert summary["verified_ok_rate"] == 100.0
+    assert summary["issue_codes"] == []
     assert summary["throughput_iterations_per_second"] > 0
     assert summary["last_replay"]["matches_expected_report"] is True
     assert summary["transport_summary"]["profile"]["name"] == "mqtt-qos1"
@@ -102,8 +106,26 @@ def test_benchmark_verification_fixture_tracks_expected_report_mismatches() -> N
     summary = benchmark_verification_fixture(fixture, iterations=3, warmup_iterations=0)
 
     assert summary["matches_expected_report_count"] == 0
+    assert summary["matches_expected_report_rate"] == 0.0
     assert summary["verified_ok_count"] == 3
+    assert summary["verified_ok_rate"] == 100.0
+    assert summary["issue_codes"] == []
     assert summary["last_replay"]["matches_expected_report"] is False
+
+
+def test_benchmark_verification_fixture_surfaces_issue_codes_for_non_ok_replays() -> None:
+    fixture = _fixture()
+    fixture["verification_policy"]["reference_time"] = "2026-03-12T19:10:00Z"
+    fixture["verification_policy"]["max_record_age_seconds"] = 120
+
+    summary = benchmark_verification_fixture(fixture, iterations=2, warmup_iterations=0)
+
+    assert summary["verified_ok_count"] == 0
+    assert summary["verified_ok_rate"] == 0.0
+    assert summary["matches_expected_report_count"] == 0
+    assert summary["issue_codes"] == ["stale_timestamp"]
+    assert summary["last_replay"]["ok"] is False
+    assert summary["last_replay"]["report"]["issues"][0]["code"] == "stale_timestamp"
 
 
 def test_benchmark_verification_fixture_rejects_invalid_iteration_counts() -> None:
@@ -137,13 +159,36 @@ def test_benchmark_verification_fixture_corpus_summarizes_multiple_fixtures() ->
             },
         ),
     ]
+    fixtures[1]["verification_policy"]["reference_time"] = "2026-03-12T19:10:00Z"
+    fixtures[1]["verification_policy"]["max_record_age_seconds"] = 120
+    fixtures[1]["expected_report"] = {
+        "ok": False,
+        "verified_records": 0,
+        "issues": [
+            {
+                "code": "stale_timestamp",
+                "record_index": 0,
+                "device_id": "sensor-01",
+                "message": "Record timestamp falls outside the allowed freshness window.",
+                "details": {
+                    "reference_time": "2026-03-12T19:10:00Z",
+                    "observed_timestamp": "2026-03-12T19:00:00Z",
+                    "max_record_age_seconds": 120,
+                    "age_seconds": 600.0,
+                },
+            }
+        ],
+    }
 
     summary = benchmark_verification_fixture_corpus(fixtures, iterations=4, warmup_iterations=1)
 
     assert summary["schema"] == "iot-verification-benchmark-corpus/v1"
     assert summary["fixture_count"] == 2
     assert summary["aggregate"]["matching_fixtures"] == 2
-    assert summary["aggregate"]["verified_ok_fixtures"] == 2
+    assert summary["aggregate"]["matching_fixture_rate"] == 100.0
+    assert summary["aggregate"]["verified_ok_fixtures"] == 1
+    assert summary["aggregate"]["verified_ok_fixture_rate"] == 50.0
+    assert summary["aggregate"]["issue_codes"] == ["stale_timestamp"]
     assert summary["aggregate"]["total_records_per_iteration"] == 2
     assert summary["aggregate"]["throughput_iterations_per_second"]["min"] > 0
     assert summary["aggregate"]["latency_ns"]["max_p95"] >= summary["aggregate"]["latency_ns"]["min_p95"]
@@ -162,10 +207,13 @@ def test_benchmark_verification_fixture_corpus_summarizes_multiple_fixtures() ->
     assert "benchmark-smoke-a" in markdown
     assert "mqtt-qos1" in markdown
     assert "benchmark-smoke-b" in markdown
+    assert "fixtures with verifier-ok outcomes on every iteration" in markdown
+    assert "issue codes observed in corpus: stale_timestamp" in markdown
     assert "records over budget" in markdown
     assert "max payload excess bytes" in markdown
     assert "total payload excess bytes" in markdown
     assert "max frags/record" in markdown
+    assert "stale_timestamp" in markdown
     assert "| no |" in markdown
 
 
@@ -175,28 +223,49 @@ def test_benchmark_verification_fixture_corpus_rejects_empty_input() -> None:
 
 
 def test_benchmark_figure_pack_renders_svg_artifacts() -> None:
-    summary = benchmark_verification_fixture_corpus(
-        [
-            _fixture(
-                fixture_id="benchmark-smoke-a",
-                temperature=24.2,
-                transport_profile={
-                    "name": "mqtt-qos1",
-                    "max_payload_bytes": 512,
-                    "estimated_overhead_bytes": 18,
+    fixtures = [
+        _fixture(
+            fixture_id="benchmark-smoke-a",
+            temperature=24.2,
+            transport_profile={
+                "name": "mqtt-qos1",
+                "max_payload_bytes": 512,
+                "estimated_overhead_bytes": 18,
+            },
+        ),
+        _fixture(
+            fixture_id="benchmark-smoke-b",
+            temperature=25.1,
+            humidity=47,
+            transport_profile={
+                "name": "lorawan-uplink",
+                "max_payload_bytes": 64,
+                "estimated_overhead_bytes": 13,
+            },
+        ),
+    ]
+    fixtures[1]["verification_policy"]["reference_time"] = "2026-03-12T19:10:00Z"
+    fixtures[1]["verification_policy"]["max_record_age_seconds"] = 120
+    fixtures[1]["expected_report"] = {
+        "ok": False,
+        "verified_records": 0,
+        "issues": [
+            {
+                "code": "stale_timestamp",
+                "record_index": 0,
+                "device_id": "sensor-01",
+                "message": "Record timestamp falls outside the allowed freshness window.",
+                "details": {
+                    "reference_time": "2026-03-12T19:10:00Z",
+                    "observed_timestamp": "2026-03-12T19:00:00Z",
+                    "max_record_age_seconds": 120,
+                    "age_seconds": 600.0,
                 },
-            ),
-            _fixture(
-                fixture_id="benchmark-smoke-b",
-                temperature=25.1,
-                humidity=47,
-                transport_profile={
-                    "name": "lorawan-uplink",
-                    "max_payload_bytes": 64,
-                    "estimated_overhead_bytes": 13,
-                },
-            ),
+            }
         ],
+    }
+    summary = benchmark_verification_fixture_corpus(
+        fixtures,
         iterations=4,
         warmup_iterations=1,
     )
@@ -204,6 +273,7 @@ def test_benchmark_figure_pack_renders_svg_artifacts() -> None:
     latency_svg = render_benchmark_latency_svg(summary)
     throughput_svg = render_benchmark_throughput_svg(summary)
     transport_svg = render_benchmark_transport_svg(summary)
+    outcomes_svg = render_benchmark_outcomes_svg(summary)
     notes = render_benchmark_figure_notes(summary)
     figure_pack = build_benchmark_figure_pack(summary)
 
@@ -218,6 +288,11 @@ def test_benchmark_figure_pack_renders_svg_artifacts() -> None:
     assert "100% budget line" in transport_svg
     assert "over 1 rec /" in transport_svg
     assert "frags" in transport_svg
+    assert "<svg" in outcomes_svg
+    assert "IoT verification outcome stability by fixture" in outcomes_svg
+    assert "verifier-ok iteration rate" in outcomes_svg
+    assert "expected-report match rate" in outcomes_svg
+    assert "issue stale_timestamp" in outcomes_svg
     assert "# Figure notes" in notes
     assert "lorawan-uplink" in notes
     assert "Payload-fit coverage" in notes
@@ -225,8 +300,10 @@ def test_benchmark_figure_pack_renders_svg_artifacts() -> None:
     assert "cumulative excess bytes per fixture" in notes
     assert "Worst-case fragmentation pressure spans" in notes
     assert "Maximum per-record payload utilization spans" in notes
+    assert "Corpus-level outcome stability" in notes
+    assert "Observed issue codes in the current corpus: stale_timestamp" in notes
     assert "simulator-grade" in notes
-    assert set(figure_pack) == {"latency-by-fixture.svg", "throughput-by-fixture.svg", "transport-budget-by-fixture.svg", "figure-notes.md"}
+    assert set(figure_pack) == {"latency-by-fixture.svg", "throughput-by-fixture.svg", "transport-budget-by-fixture.svg", "verification-outcomes-by-fixture.svg", "figure-notes.md"}
 
 
 def test_benchmark_cli_writes_output_file(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
@@ -333,12 +410,15 @@ def test_benchmark_figure_cli_writes_svg_outputs(
     latency_svg = (output_dir / "latency-by-fixture.svg").read_text()
     throughput_svg = (output_dir / "throughput-by-fixture.svg").read_text()
     transport_svg = (output_dir / "transport-budget-by-fixture.svg").read_text()
+    outcomes_svg = (output_dir / "verification-outcomes-by-fixture.svg").read_text()
     notes = (output_dir / "figure-notes.md").read_text()
 
     assert stdout["summary"] == str(summary_path)
     assert "latency-by-fixture.svg" in stdout["outputs"]
     assert "transport-budget-by-fixture.svg" in stdout["outputs"]
+    assert "verification-outcomes-by-fixture.svg" in stdout["outputs"]
     assert "IoT verifier latency by benchmark fixture" in latency_svg
     assert "IoT verifier throughput and expected-report stability" in throughput_svg
     assert "IoT transport payload budget utilization" in transport_svg
+    assert "IoT verification outcome stability by fixture" in outcomes_svg
     assert "# Figure notes" in notes

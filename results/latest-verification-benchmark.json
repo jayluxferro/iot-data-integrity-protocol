@@ -1,5 +1,6 @@
 {
   "fixture_id": "lab-baseline-freshness-chain",
+  "issue_codes": [],
   "iterations": 250,
   "last_replay": {
     "expected_report": {
@@ -29,17 +30,18 @@
     }
   },
   "latency_ns": {
-    "max": 30402,
-    "mean": 26691.512,
-    "median": 26600.0,
-    "min": 25165,
-    "p95": 27943
+    "max": 32165,
+    "mean": 28212.716,
+    "median": 28142.5,
+    "min": 26680,
+    "p95": 29357
   },
   "matches_expected_report_count": 250,
+  "matches_expected_report_rate": 100.0,
   "records_per_iteration": 2,
   "schema": "iot-verification-benchmark/v1",
-  "throughput_iterations_per_second": 36952.162,
-  "total_duration_ns": 6765504,
+  "throughput_iterations_per_second": 35006.19,
+  "total_duration_ns": 7141594,
   "transport_summary": {
     "estimated_wire_bytes_per_iteration": 728,
     "fits_max_payload": true,
@@ -87,5 +89,6 @@
     ]
   },
   "verified_ok_count": 250,
+  "verified_ok_rate": 100.0,
   "warmup_iterations": 20
 }

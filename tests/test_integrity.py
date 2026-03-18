@@ -802,3 +802,31 @@ def test_replay_verification_fixture_surfaces_expected_report_drift() -> None:
     assert replay["matches_expected_report"] is False
     assert replay["report"] != fixture["expected_report"]
     assert replay["expected_report"] == fixture["expected_report"]
+
+
+def test_replay_verification_fixture_ok_tracks_actual_report_status() -> None:
+    record = build_record(
+        "sensor-01",
+        "2026-03-12T19:00:00Z",
+        {"temperature": 24.2},
+        signing_key=DEVICE_REGISTRY["sensor-01"].signing_key,
+        key_id=DEVICE_REGISTRY["sensor-01"].key_id,
+    )
+
+    fixture = export_verification_fixture(
+        [record],
+        device_registry=DEVICE_REGISTRY,
+        fixture_id="stale-record-non-ok-fixture",
+        generated_at="2026-03-12T19:11:00Z",
+        require_signatures=True,
+        require_registered_devices=True,
+        reference_time="2026-03-12T19:11:00Z",
+        max_record_age_seconds=120,
+    )
+
+    replay = replay_verification_fixture(fixture)
+
+    assert replay["ok"] is False
+    assert replay["matches_expected_report"] is True
+    assert replay["report"]["ok"] is False
+    assert replay["report"]["issues"][0]["code"] == "stale_timestamp"
