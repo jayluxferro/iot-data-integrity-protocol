@@ -192,6 +192,7 @@ uv run iot-integrity-manuscript \
 The current figure pack writes:
 - `latency-by-fixture.svg` — mean and p95 replay latency bars for each fixture
 - `throughput-by-fixture.svg` — throughput bars with expected-report agreement markers
+- `transport-budget-by-fixture.svg` — maximum per-record payload utilization against each declared transport ceiling, including explicit over-budget cases
 - `figure-notes.md` — honest manuscript notes on corpus size, declared transport envelopes, simulator-only evidence depth, and remaining gaps
 
 Honest limitation: these visuals summarize deterministic replay fixtures, not hardware-in-the-loop or field telemetry evidence.

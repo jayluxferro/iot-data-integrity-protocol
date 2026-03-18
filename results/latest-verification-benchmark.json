@@ -1,6 +1,6 @@
 {
   "fixture_id": "lab-baseline-freshness-chain",
-  "iterations": 250,
+  "iterations": 100,
   "last_replay": {
     "expected_report": {
       "issues": [],
@@ -29,17 +29,40 @@
     }
   },
   "latency_ns": {
-    "max": 34411,
-    "mean": 27042.764,
-    "median": 26951.5,
-    "min": 25447,
-    "p95": 28204
+    "max": 37946,
+    "mean": 27244.33,
+    "median": 26916.0,
+    "min": 25806,
+    "p95": 29603
   },
-  "matches_expected_report_count": 250,
+  "matches_expected_report_count": 100,
   "records_per_iteration": 2,
   "schema": "iot-verification-benchmark/v1",
-  "throughput_iterations_per_second": 36476.712,
-  "total_duration_ns": 6853688,
+  "throughput_iterations_per_second": 36182.5,
+  "total_duration_ns": 2763767,
+  "transport_summary": {
+    "estimated_wire_bytes_per_iteration": 728,
+    "fits_max_payload": true,
+    "max_payload_margin_bytes": 135,
+    "payload_utilization": {
+      "max_percent": 73.633,
+      "mean_percent": 67.578,
+      "min_percent": 61.523
+    },
+    "profile": {
+      "estimated_overhead_bytes": 18,
+      "max_payload_bytes": 512,
+      "name": "mqtt-qos1",
+      "notes": "Lab baseline transport envelope for buffered broker uplink."
+    },
+    "record_bytes": {
+      "max": 377,
+      "mean": 346,
+      "min": 315,
+      "total": 692
+    },
+    "records": 2
+  },
   "verification_policy": {
     "max_future_skew_seconds": 5,
     "max_record_age_seconds": 120,
@@ -51,6 +74,6 @@
       "lab-ca-2026"
     ]
   },
-  "verified_ok_count": 250,
-  "warmup_iterations": 20
+  "verified_ok_count": 100,
+  "warmup_iterations": 5
 }

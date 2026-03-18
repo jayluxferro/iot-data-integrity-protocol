@@ -43,6 +43,17 @@ def _fixture_transport_summary(fixture: dict[str, Any]) -> dict[str, Any] | None
     except (TypeError, ValueError):
         normalized_overhead_bytes = 0
 
+    payload_utilization = None
+    max_payload_margin_bytes = None
+    if normalized_max_payload_bytes is not None and normalized_max_payload_bytes > 0:
+        utilization_samples = [size / normalized_max_payload_bytes * 100 for size in record_sizes]
+        payload_utilization = {
+            "min_percent": round(min(utilization_samples), 3),
+            "max_percent": round(max(utilization_samples), 3),
+            "mean_percent": round(mean(utilization_samples), 3),
+        }
+        max_payload_margin_bytes = normalized_max_payload_bytes - max(record_sizes)
+
     return {
         "profile": dict(profile),
         "records": len(record_sizes),
@@ -58,6 +69,8 @@ def _fixture_transport_summary(fixture: dict[str, Any]) -> dict[str, Any] | None
             if normalized_max_payload_bytes is None
             else all(size <= normalized_max_payload_bytes for size in record_sizes)
         ),
+        "payload_utilization": payload_utilization,
+        "max_payload_margin_bytes": max_payload_margin_bytes,
     }
 
 
@@ -188,6 +201,16 @@ def benchmark_verification_fixture_corpus(
     transport_fixtures = [item["transport_summary"] for item in per_fixture if isinstance(item.get("transport_summary"), dict)]
     wire_bytes = [int(item["estimated_wire_bytes_per_iteration"]) for item in transport_fixtures if "estimated_wire_bytes_per_iteration" in item]
     fitting_fixtures = sum(1 for item in transport_fixtures if item.get("fits_max_payload") is True)
+    payload_utilization_maxima = [
+        float(item["payload_utilization"]["max_percent"])
+        for item in transport_fixtures
+        if isinstance(item.get("payload_utilization"), dict) and "max_percent" in item["payload_utilization"]
+    ]
+    payload_margins = [
+        int(item["max_payload_margin_bytes"])
+        for item in transport_fixtures
+        if item.get("max_payload_margin_bytes") is not None
+    ]
 
     return {
         "schema": _CORPUS_BENCHMARK_SCHEMA,
@@ -216,6 +239,16 @@ def benchmark_verification_fixture_corpus(
                     "min": min(wire_bytes),
                     "max": max(wire_bytes),
                     "mean": round(mean(wire_bytes), 3),
+                },
+                "payload_utilization_max_percent": None if not payload_utilization_maxima else {
+                    "min": round(min(payload_utilization_maxima), 3),
+                    "max": round(max(payload_utilization_maxima), 3),
+                    "mean": round(mean(payload_utilization_maxima), 3),
+                },
+                "max_payload_margin_bytes": None if not payload_margins else {
+                    "min": min(payload_margins),
+                    "max": max(payload_margins),
+                    "mean": round(mean(payload_margins), 3),
                 },
                 "names": sorted({
                     str(item.get("profile", {}).get("name"))
@@ -253,8 +286,8 @@ def render_benchmark_corpus_markdown(summary: dict[str, Any]) -> str:
             f"{summary['aggregate']['matching_fixtures']}/{summary['fixture_count']}"
         ),
         "",
-        "| fixture | transport | records/iter | ok iters | match iters | throughput iter/s | latency mean ns | latency p95 ns | est. wire bytes | payload fit |",
-        "| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |",
+        "| fixture | transport | records/iter | ok iters | match iters | throughput iter/s | latency mean ns | latency p95 ns | est. wire bytes | payload util. max % | payload margin bytes | payload fit |",
+        "| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |",
     ]
     for fixture in summary["fixtures"]:
         fixture_label = fixture.get("fixture_id") or f"fixture-{fixture['fixture_index']}"
@@ -263,7 +296,7 @@ def render_benchmark_corpus_markdown(summary: dict[str, Any]) -> str:
         transport_summary = fixture.get("transport_summary") or {}
         profile = transport_summary.get("profile") or {}
         lines.append(
-            "| {fixture} | {transport} | {records} | {ok_iters} | {match_iters} | {throughput} | {mean_latency} | {p95_latency} | {wire_bytes} | {payload_fit} |".format(
+            "| {fixture} | {transport} | {records} | {ok_iters} | {match_iters} | {throughput} | {mean_latency} | {p95_latency} | {wire_bytes} | {payload_utilization} | {payload_margin} | {payload_fit} |".format(
                 fixture=fixture_label,
                 transport=profile.get("name", "n/a"),
                 records=fixture.get("records_per_iteration") or 0,
@@ -273,6 +306,12 @@ def render_benchmark_corpus_markdown(summary: dict[str, Any]) -> str:
                 mean_latency=fixture["latency_ns"]["mean"],
                 p95_latency=fixture["latency_ns"]["p95"],
                 wire_bytes=transport_summary.get("estimated_wire_bytes_per_iteration", "n/a"),
+                payload_utilization=(
+                    transport_summary.get("payload_utilization", {}).get("max_percent", "n/a")
+                    if isinstance(transport_summary.get("payload_utilization"), dict)
+                    else "n/a"
+                ),
+                payload_margin=transport_summary.get("max_payload_margin_bytes", "n/a"),
                 payload_fit=(
                     "yes" if transport_summary.get("fits_max_payload") is True
                     else "no" if transport_summary.get("fits_max_payload") is False
@@ -466,12 +505,94 @@ def render_benchmark_throughput_svg(summary: dict[str, Any]) -> str:
     return "\n".join(pieces)
 
 
+def render_benchmark_transport_svg(summary: dict[str, Any]) -> str:
+    if summary.get("schema") != _CORPUS_BENCHMARK_SCHEMA:
+        raise ValueError(f"unsupported corpus benchmark schema: {summary.get('schema')!r}")
+    fixtures = summary["fixtures"]
+    utilization_values = []
+    for fixture in fixtures:
+        transport_summary = fixture.get("transport_summary") or {}
+        payload_utilization = transport_summary.get("payload_utilization") or {}
+        max_percent = payload_utilization.get("max_percent")
+        if max_percent is not None:
+            utilization_values.append(float(max_percent))
+    max_utilization = max(utilization_values) if utilization_values else 100.0
+    max_utilization = max(max_utilization, 100.0)
+    plot_width, plot_height = _figure_plot_dimensions()
+    pieces = _svg_header(
+        title="IoT transport payload budget utilization",
+        subtitle=(
+            "Maximum per-record payload utilization against declared transport ceilings; "
+            "bars above 100% exceed the stated budget."
+        ),
+    )
+    for grid_index in range(5):
+        fraction = grid_index / 4
+        y = _PLOT_TOP + plot_height - plot_height * fraction
+        tick_value = max_utilization * fraction
+        pieces.append(
+            f'<line x1="{_PLOT_LEFT}" y1="{y:.2f}" x2="{_PLOT_LEFT + plot_width}" y2="{y:.2f}" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="4 4" />'
+        )
+        pieces.append(
+            f'<text x="{_PLOT_LEFT - 10}" y="{y + 4:.2f}" text-anchor="end" font-size="12" font-family="Arial, sans-serif" fill="#334155">{tick_value:.0f}%</text>'
+        )
+    budget_y = _PLOT_TOP + plot_height - _bar_height(100.0, max_utilization)
+    pieces.append(
+        f'<line x1="{_PLOT_LEFT}" y1="{budget_y:.2f}" x2="{_PLOT_LEFT + plot_width}" y2="{budget_y:.2f}" stroke="#b91c1c" stroke-width="2" stroke-dasharray="6 4" />'
+    )
+    bar_width = 58.0
+    cluster_width = bar_width
+    for index, fixture in enumerate(fixtures):
+        x = _bar_x(index, len(fixtures), bar_width=bar_width, cluster_width=cluster_width)
+        fixture_label = fixture.get("fixture_id") or f"fixture-{fixture['fixture_index']}"
+        transport_summary = fixture.get("transport_summary") or {}
+        payload_utilization = transport_summary.get("payload_utilization") or {}
+        utilization = float(payload_utilization.get("max_percent", 0.0))
+        height = _bar_height(utilization, max_utilization)
+        y = _PLOT_TOP + plot_height - height
+        fill = _BAR_COLORS["ok"] if transport_summary.get("fits_max_payload") is True else _BAR_COLORS["expected_mismatch"]
+        pieces.append(
+            f'<rect x="{x:.2f}" y="{y:.2f}" width="{bar_width:.2f}" height="{height:.2f}" fill="{fill}" rx="6" ry="6" />'
+        )
+        pieces.append(
+            f'<text x="{x + bar_width / 2:.2f}" y="{y - 8:.2f}" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#0f172a">{utilization:.1f}%</text>'
+        )
+        pieces.append(
+            f'<text x="{x + bar_width / 2:.2f}" y="{_PLOT_TOP + plot_height + 20:.2f}" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#334155">{index + 1}</text>'
+        )
+        pieces.append(
+            f'<text x="{x + bar_width / 2:.2f}" y="{_PLOT_TOP + plot_height + 36:.2f}" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#64748b">{_escape(fixture_label[:24])}</text>'
+        )
+        margin = transport_summary.get("max_payload_margin_bytes")
+        if margin is not None:
+            pieces.append(
+                f'<text x="{x + bar_width / 2:.2f}" y="{_PLOT_TOP + plot_height + 52:.2f}" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#475569">margin {margin} B</text>'
+            )
+    notes_y = _SVG_HEIGHT - 32
+    pieces.extend(
+        [
+            f'<rect x="{_PLOT_LEFT:.2f}" y="{notes_y - 10:.2f}" width="12" height="12" fill="{_BAR_COLORS["ok"]}" rx="2" ry="2" />',
+            f'<text x="{_PLOT_LEFT + 18:.2f}" y="{notes_y:.2f}" font-size="11" font-family="Arial, sans-serif" fill="#334155">fits declared payload ceiling</text>',
+            f'<rect x="{_PLOT_LEFT + 212:.2f}" y="{notes_y - 10:.2f}" width="12" height="12" fill="{_BAR_COLORS["expected_mismatch"]}" rx="2" ry="2" />',
+            f'<text x="{_PLOT_LEFT + 230:.2f}" y="{notes_y:.2f}" font-size="11" font-family="Arial, sans-serif" fill="#334155">exceeds declared payload ceiling</text>',
+            f'<line x1="{_PLOT_LEFT + 482:.2f}" y1="{notes_y - 4:.2f}" x2="{_PLOT_LEFT + 514:.2f}" y2="{notes_y - 4:.2f}" stroke="#b91c1c" stroke-width="2" stroke-dasharray="6 4" />',
+            f'<text x="{_PLOT_LEFT + 522:.2f}" y="{notes_y:.2f}" font-size="11" font-family="Arial, sans-serif" fill="#334155">100% budget line</text>',
+            f'<text x="{_SVG_WIDTH / 2:.1f}" y="{_SVG_HEIGHT - 12:.2f}" text-anchor="middle" font-size="12" font-family="Arial, sans-serif" fill="#0f172a">Fixture index / label</text>',
+            f'<text x="26" y="{_SVG_HEIGHT / 2:.1f}" text-anchor="middle" font-size="12" font-family="Arial, sans-serif" fill="#0f172a" transform="rotate(-90 26 {_SVG_HEIGHT / 2:.1f})">Max payload utilization (%)</text>',
+        ]
+    )
+    pieces.append(_svg_footer())
+    return "\n".join(pieces)
+
+
 def render_benchmark_figure_notes(summary: dict[str, Any]) -> str:
     if summary.get("schema") != _CORPUS_BENCHMARK_SCHEMA:
         raise ValueError(f"unsupported corpus benchmark schema: {summary.get('schema')!r}")
     fixture_labels = [fixture.get("fixture_id") or f"fixture-{fixture['fixture_index']}" for fixture in summary["fixtures"]]
     transport_profiles = summary["aggregate"].get("transport_profiles") or {}
     wire_bytes = transport_profiles.get("wire_bytes_per_iteration")
+    payload_utilization = transport_profiles.get("payload_utilization_max_percent")
+    payload_margins = transport_profiles.get("max_payload_margin_bytes")
     return "\n".join(
         [
             "# Figure notes",
@@ -497,6 +618,18 @@ def render_benchmark_figure_notes(summary: dict[str, Any]) -> str:
                 else "- Estimated wire cost per iteration is unavailable because no transport profiles were declared."
             ),
             (
+                "- Maximum per-record payload utilization spans "
+                f"{payload_utilization['min']}..{payload_utilization['max']}% of the declared transport ceiling."
+                if payload_utilization
+                else "- Maximum per-record payload utilization is unavailable because no payload ceilings were declared."
+            ),
+            (
+                "- Worst-case payload margin spans "
+                f"{payload_margins['min']}..{payload_margins['max']} bytes relative to declared per-record ceilings."
+                if payload_margins
+                else "- Payload margin evidence is unavailable because no payload ceilings were declared."
+            ),
+            (
                 "- Payload-fit coverage: "
                 f"{transport_profiles.get('payload_fitting_fixtures', 0)}/{transport_profiles.get('profile_count', 0)} transport-profiled fixtures fit within their declared per-record payload ceilings."
             ),
@@ -517,6 +650,7 @@ def build_benchmark_figure_pack(summary: dict[str, Any]) -> dict[str, str]:
     return {
         "latency-by-fixture.svg": render_benchmark_latency_svg(summary),
         "throughput-by-fixture.svg": render_benchmark_throughput_svg(summary),
+        "transport-budget-by-fixture.svg": render_benchmark_transport_svg(summary),
         "figure-notes.md": render_benchmark_figure_notes(summary),
     }
 

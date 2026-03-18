@@ -16,6 +16,7 @@ from iot_data_integrity_protocol import (
     render_benchmark_figure_notes,
     render_benchmark_latency_svg,
     render_benchmark_throughput_svg,
+    render_benchmark_transport_svg,
 )
 from iot_data_integrity_protocol.benchmark import main, main_corpus, main_figures
 
@@ -82,6 +83,8 @@ def test_benchmark_verification_fixture_reports_latency_stats() -> None:
     assert summary["last_replay"]["matches_expected_report"] is True
     assert summary["transport_summary"]["profile"]["name"] == "mqtt-qos1"
     assert summary["transport_summary"]["fits_max_payload"] is True
+    assert summary["transport_summary"]["payload_utilization"]["max_percent"] > 0
+    assert summary["transport_summary"]["max_payload_margin_bytes"] >= 0
     assert summary["latency_ns"]["min"] > 0
     assert summary["latency_ns"]["min"] <= summary["latency_ns"]["median"] <= summary["latency_ns"]["max"]
     assert summary["latency_ns"]["p95"] >= summary["latency_ns"]["median"]
@@ -141,6 +144,8 @@ def test_benchmark_verification_fixture_corpus_summarizes_multiple_fixtures() ->
     assert summary["aggregate"]["latency_ns"]["max_p95"] >= summary["aggregate"]["latency_ns"]["min_p95"]
     assert summary["aggregate"]["transport_profiles"]["profile_count"] == 2
     assert summary["aggregate"]["transport_profiles"]["payload_fitting_fixtures"] == 1
+    assert summary["aggregate"]["transport_profiles"]["payload_utilization_max_percent"]["max"] > 100
+    assert summary["aggregate"]["transport_profiles"]["max_payload_margin_bytes"]["min"] < 0
     assert [fixture["fixture_id"] for fixture in summary["fixtures"]] == ["benchmark-smoke-a", "benchmark-smoke-b"]
 
     markdown = render_benchmark_corpus_markdown(summary)
@@ -185,6 +190,7 @@ def test_benchmark_figure_pack_renders_svg_artifacts() -> None:
 
     latency_svg = render_benchmark_latency_svg(summary)
     throughput_svg = render_benchmark_throughput_svg(summary)
+    transport_svg = render_benchmark_transport_svg(summary)
     notes = render_benchmark_figure_notes(summary)
     figure_pack = build_benchmark_figure_pack(summary)
 
@@ -194,11 +200,15 @@ def test_benchmark_figure_pack_renders_svg_artifacts() -> None:
     assert "<svg" in throughput_svg
     assert "IoT verifier throughput and expected-report stability" in throughput_svg
     assert "all iterations matched expected report" in throughput_svg
+    assert "<svg" in transport_svg
+    assert "IoT transport payload budget utilization" in transport_svg
+    assert "100% budget line" in transport_svg
     assert "# Figure notes" in notes
     assert "lorawan-uplink" in notes
     assert "Payload-fit coverage" in notes
+    assert "Maximum per-record payload utilization spans" in notes
     assert "simulator-grade" in notes
-    assert set(figure_pack) == {"latency-by-fixture.svg", "throughput-by-fixture.svg", "figure-notes.md"}
+    assert set(figure_pack) == {"latency-by-fixture.svg", "throughput-by-fixture.svg", "transport-budget-by-fixture.svg", "figure-notes.md"}
 
 
 def test_benchmark_cli_writes_output_file(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
@@ -304,10 +314,13 @@ def test_benchmark_figure_cli_writes_svg_outputs(
 
     latency_svg = (output_dir / "latency-by-fixture.svg").read_text()
     throughput_svg = (output_dir / "throughput-by-fixture.svg").read_text()
+    transport_svg = (output_dir / "transport-budget-by-fixture.svg").read_text()
     notes = (output_dir / "figure-notes.md").read_text()
 
     assert stdout["summary"] == str(summary_path)
     assert "latency-by-fixture.svg" in stdout["outputs"]
+    assert "transport-budget-by-fixture.svg" in stdout["outputs"]
     assert "IoT verifier latency by benchmark fixture" in latency_svg
     assert "IoT verifier throughput and expected-report stability" in throughput_svg
+    assert "IoT transport payload budget utilization" in transport_svg
     assert "# Figure notes" in notes

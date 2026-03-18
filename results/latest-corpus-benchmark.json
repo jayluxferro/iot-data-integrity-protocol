@@ -1,23 +1,33 @@
 {
   "aggregate": {
     "latency_ns": {
-      "max_p95": 28081,
-      "mean_of_means": 23628.36,
-      "min_p95": 21264
+      "max_p95": 29165,
+      "mean_of_means": 24270.612,
+      "min_p95": 21886
     },
     "matching_fixtures": 2,
     "throughput_iterations_per_second": {
-      "max": 47995.055,
-      "mean": 42360.1,
-      "min": 36725.145
+      "max": 47111.375,
+      "mean": 41321.085,
+      "min": 35530.795
     },
     "total_records_per_iteration": 3,
     "transport_profiles": {
+      "max_payload_margin_bytes": {
+        "max": 135,
+        "mean": -64.5,
+        "min": -264
+      },
       "names": [
         "lorawan-uplink",
         "mqtt-qos1"
       ],
       "payload_fitting_fixtures": 1,
+      "payload_utilization_max_percent": {
+        "max": 512.5,
+        "mean": 293.067,
+        "min": 73.633
+      },
       "profile_count": 2,
       "wire_bytes_per_iteration": {
         "max": 728,
@@ -62,20 +72,26 @@
         }
       },
       "latency_ns": {
-        "max": 31024,
-        "mean": 26874.7,
-        "median": 26756.0,
-        "min": 25374,
-        "p95": 28081
+        "max": 33821,
+        "mean": 27762.564,
+        "median": 27663.5,
+        "min": 26407,
+        "p95": 29165
       },
       "matches_expected_report_count": 250,
       "records_per_iteration": 2,
       "schema": "iot-verification-benchmark/v1",
-      "throughput_iterations_per_second": 36725.145,
-      "total_duration_ns": 6807325,
+      "throughput_iterations_per_second": 35530.795,
+      "total_duration_ns": 7036150,
       "transport_summary": {
         "estimated_wire_bytes_per_iteration": 728,
         "fits_max_payload": true,
+        "max_payload_margin_bytes": 135,
+        "payload_utilization": {
+          "max_percent": 73.633,
+          "mean_percent": 67.578,
+          "min_percent": 61.523
+        },
         "profile": {
           "estimated_overhead_bytes": 18,
           "max_payload_bytes": 512,
@@ -163,20 +179,26 @@
         }
       },
       "latency_ns": {
-        "max": 28109,
-        "mean": 20382.02,
-        "median": 20303.5,
-        "min": 18889,
-        "p95": 21264
+        "max": 25202,
+        "mean": 20778.66,
+        "median": 20680.5,
+        "min": 19434,
+        "p95": 21886
       },
       "matches_expected_report_count": 250,
       "records_per_iteration": 1,
       "schema": "iot-verification-benchmark/v1",
-      "throughput_iterations_per_second": 47995.055,
-      "total_duration_ns": 5208870,
+      "throughput_iterations_per_second": 47111.375,
+      "total_duration_ns": 5306574,
       "transport_summary": {
         "estimated_wire_bytes_per_iteration": 341,
         "fits_max_payload": false,
+        "max_payload_margin_bytes": -264,
+        "payload_utilization": {
+          "max_percent": 512.5,
+          "mean_percent": 512.5,
+          "min_percent": 512.5
+        },
         "profile": {
           "estimated_overhead_bytes": 13,
           "max_payload_bytes": 64,

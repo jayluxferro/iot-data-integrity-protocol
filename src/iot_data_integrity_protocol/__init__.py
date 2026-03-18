@@ -6,6 +6,7 @@ from .benchmark import (
     render_benchmark_figure_notes,
     render_benchmark_latency_svg,
     render_benchmark_throughput_svg,
+    render_benchmark_transport_svg,
 )
 from .integrity import (
     ChainVerificationReport,
@@ -42,6 +43,7 @@ __all__ = [
     "render_benchmark_figure_notes",
     "render_benchmark_latency_svg",
     "render_benchmark_throughput_svg",
+    "render_benchmark_transport_svg",
     "build_record",
     "enrollment_delta_hash",
     "enroll_device",
