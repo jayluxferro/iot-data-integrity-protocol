@@ -1,60 +1,62 @@
 {
   "aggregate": {
     "issue_codes": [
+      "future_timestamp",
       "stale_timestamp"
     ],
     "latency_ns": {
-      "max_p95": 29669,
-      "mean_of_means": 24824.81,
-      "min_p95": 22331
+      "max_p95": 28372,
+      "mean_of_means": 23178.621,
+      "min_p95": 21722
     },
     "matching_fixture_rate": 100.0,
-    "matching_fixtures": 2,
+    "matching_fixtures": 3,
     "policy_coverage": {
       "active_controls_per_fixture": {
         "max": 6,
-        "mean": 5.5,
+        "mean": 5.667,
         "min": 5
       },
       "counts": {
-        "freshness_window": 2,
-        "future_skew_guard": 1,
-        "monotonic_timestamps": 2,
-        "registry_enforcement": 2,
-        "signature_enforcement": 2,
-        "trusted_anchor_gating": 2
+        "freshness_window": 3,
+        "future_skew_guard": 2,
+        "monotonic_timestamps": 3,
+        "registry_enforcement": 3,
+        "signature_enforcement": 3,
+        "trusted_anchor_gating": 3
       }
     },
     "throughput_iterations_per_second": {
-      "max": 45880.256,
-      "mean": 40374.921,
-      "min": 34869.585
+      "max": 47349.749,
+      "mean": 42985.865,
+      "min": 35982.67
     },
-    "total_records_per_iteration": 3,
+    "total_records_per_iteration": 4,
     "transport_profiles": {
       "fragmentation": {
         "estimated_fragments_per_iteration": {
           "max": 6,
-          "mean": 4,
+          "mean": 3.667,
           "min": 2
         },
         "max_fragments_per_record": {
           "max": 6,
-          "mean": 3.5,
+          "mean": 3.333,
           "min": 1
         },
         "records_requiring_fragmentation": {
           "max": 1,
-          "mean": 0.5,
+          "mean": 0.667,
           "min": 0
         }
       },
       "max_payload_margin_bytes": {
         "max": 135,
-        "mean": -64.5,
+        "mean": -109.667,
         "min": -264
       },
       "names": [
+        "ble-gateway-fragmented",
         "lorawan-uplink",
         "mqtt-qos1"
       ],
@@ -62,36 +64,36 @@
       "payload_overrun": {
         "max_excess_bytes": {
           "max": 264,
-          "mean": 132,
+          "mean": 154.667,
           "min": 0
         },
         "records_over_budget": {
           "max": 1,
-          "mean": 0.5,
+          "mean": 0.667,
           "min": 0
         },
         "total_excess_bytes": {
           "max": 264,
-          "mean": 132,
+          "mean": 154.667,
           "min": 0
         }
       },
       "payload_utilization_max_percent": {
         "max": 512.5,
-        "mean": 293.067,
+        "mean": 280.794,
         "min": 73.633
       },
-      "profile_count": 2,
+      "profile_count": 3,
       "wire_bytes_per_iteration": {
         "max": 728,
-        "mean": 534.5,
-        "min": 341
+        "mean": 469.333,
+        "min": 339
       }
     },
-    "verified_ok_fixture_rate": 50.0,
+    "verified_ok_fixture_rate": 33.333,
     "verified_ok_fixtures": 1
   },
-  "fixture_count": 2,
+  "fixture_count": 3,
   "fixtures": [
     {
       "fixture_id": "lab-baseline-freshness-chain",
@@ -127,11 +129,11 @@
         }
       },
       "latency_ns": {
-        "max": 38628,
-        "mean": 28329.388,
-        "median": 28167.0,
-        "min": 26789,
-        "p95": 29669
+        "max": 31385,
+        "mean": 27416.136,
+        "median": 27363.0,
+        "min": 25965,
+        "p95": 28372
       },
       "matches_expected_report_count": 250,
       "matches_expected_report_rate": 100.0,
@@ -155,8 +157,8 @@
       },
       "records_per_iteration": 2,
       "schema": "iot-verification-benchmark/v1",
-      "throughput_iterations_per_second": 34869.585,
-      "total_duration_ns": 7169572,
+      "throughput_iterations_per_second": 35982.67,
+      "total_duration_ns": 6947789,
       "transport_summary": {
         "estimated_wire_bytes_per_iteration": 728,
         "fits_max_payload": true,
@@ -269,11 +271,11 @@
         }
       },
       "latency_ns": {
-        "max": 24678,
-        "mean": 21320.232,
-        "median": 21276.5,
-        "min": 19868,
-        "p95": 22331
+        "max": 23604,
+        "mean": 20677.116,
+        "median": 20616.5,
+        "min": 19453,
+        "p95": 21722
       },
       "matches_expected_report_count": 250,
       "matches_expected_report_rate": 100.0,
@@ -296,8 +298,8 @@
       },
       "records_per_iteration": 1,
       "schema": "iot-verification-benchmark/v1",
-      "throughput_iterations_per_second": 45880.256,
-      "total_duration_ns": 5448967,
+      "throughput_iterations_per_second": 47349.749,
+      "total_duration_ns": 5279859,
       "transport_summary": {
         "estimated_wire_bytes_per_iteration": 341,
         "fits_max_payload": false,
@@ -335,6 +337,148 @@
       },
       "verification_policy": {
         "max_future_skew_seconds": null,
+        "max_record_age_seconds": 120,
+        "reference_time": "2026-03-12T19:01:00Z",
+        "require_monotonic_timestamps": true,
+        "require_registered_devices": true,
+        "require_signatures": true,
+        "trusted_anchors": [
+          "lab-ca-2026"
+        ]
+      },
+      "verified_ok_count": 0,
+      "verified_ok_rate": 0.0,
+      "warmup_iterations": 20
+    },
+    {
+      "fixture_id": "lab-future-skew-rejected",
+      "fixture_index": 2,
+      "fixture_path": "results/future-skew-fixture.json",
+      "issue_codes": [
+        "future_timestamp"
+      ],
+      "iterations": 250,
+      "last_replay": {
+        "expected_report": {
+          "issues": [
+            {
+              "code": "future_timestamp",
+              "details": {
+                "future_seconds": 20.0,
+                "max_future_skew_seconds": 5,
+                "observed_timestamp": "2026-03-12T19:01:20Z",
+                "reference_time": "2026-03-12T19:01:00Z"
+              },
+              "device_id": "sensor-01",
+              "message": "Record timestamp exceeds the allowed future clock skew.",
+              "record_index": 0
+            }
+          ],
+          "ok": false,
+          "verified_records": 0
+        },
+        "fixture_id": "lab-future-skew-rejected",
+        "generated_at": "2026-03-18T18:45:00Z",
+        "matches_expected_report": true,
+        "ok": false,
+        "report": {
+          "issues": [
+            {
+              "code": "future_timestamp",
+              "details": {
+                "future_seconds": 20.0,
+                "max_future_skew_seconds": 5,
+                "observed_timestamp": "2026-03-12T19:01:20Z",
+                "reference_time": "2026-03-12T19:01:00Z"
+              },
+              "device_id": "sensor-01",
+              "message": "Record timestamp exceeds the allowed future clock skew.",
+              "record_index": 0
+            }
+          ],
+          "ok": false,
+          "verified_records": 0
+        },
+        "verification_policy": {
+          "max_future_skew_seconds": 5,
+          "max_record_age_seconds": 120,
+          "reference_time": "2026-03-12T19:01:00Z",
+          "require_monotonic_timestamps": true,
+          "require_registered_devices": true,
+          "require_signatures": true,
+          "trusted_anchors": [
+            "lab-ca-2026"
+          ]
+        }
+      },
+      "latency_ns": {
+        "max": 24068,
+        "mean": 21442.612,
+        "median": 21350.0,
+        "min": 20454,
+        "p95": 22321
+      },
+      "matches_expected_report_count": 250,
+      "matches_expected_report_rate": 100.0,
+      "policy_summary": {
+        "active_control_count": 6,
+        "active_controls": [
+          "signatures",
+          "registry",
+          "anchors",
+          "monotonic",
+          "freshness",
+          "future-skew"
+        ],
+        "has_max_future_skew": true,
+        "has_max_record_age": true,
+        "has_reference_time": true,
+        "require_monotonic_timestamps": true,
+        "require_registered_devices": true,
+        "require_signatures": true,
+        "trusted_anchor_count": 1
+      },
+      "records_per_iteration": 1,
+      "schema": "iot-verification-benchmark/v1",
+      "throughput_iterations_per_second": 45625.175,
+      "total_duration_ns": 5479431,
+      "transport_summary": {
+        "estimated_wire_bytes_per_iteration": 339,
+        "fits_max_payload": false,
+        "fragmentation": {
+          "estimated_fragments_per_iteration": 3,
+          "max_fragments_per_record": 3,
+          "mean_fragments_per_record": 3,
+          "records_requiring_fragmentation": 1
+        },
+        "max_payload_margin_bytes": -200,
+        "payload_overrun": {
+          "max_excess_bytes": 200,
+          "mean_excess_bytes": 200,
+          "records_over_budget": 1,
+          "total_excess_bytes": 200
+        },
+        "payload_utilization": {
+          "max_percent": 256.25,
+          "mean_percent": 256.25,
+          "min_percent": 256.25
+        },
+        "profile": {
+          "estimated_overhead_bytes": 11,
+          "max_payload_bytes": 128,
+          "name": "ble-gateway-fragmented",
+          "notes": "Gateway relay envelope used to surface future-skew failures under a mid-sized local-link budget."
+        },
+        "record_bytes": {
+          "max": 328,
+          "mean": 328,
+          "min": 328,
+          "total": 328
+        },
+        "records": 1
+      },
+      "verification_policy": {
+        "max_future_skew_seconds": 5,
         "max_record_age_seconds": 120,
         "reference_time": "2026-03-12T19:01:00Z",
         "require_monotonic_timestamps": true,

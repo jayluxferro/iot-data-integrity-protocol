@@ -171,14 +171,15 @@ When you have more than one fixture, the corpus runner emits both machine-readab
 ```bash
 uv run iot-integrity-benchmark-corpus \
   results/latest-verification-fixture.json \
-  fixtures/replay-window.json \
+  results/replay-window-fixture.json \
+  results/future-skew-fixture.json \
   --iterations 250 \
   --warmup-iterations 20 \
   --output results/latest-corpus-benchmark.json \
   --markdown-output results/latest-corpus-benchmark.md
 ```
 
-This is useful for showing how different verifier policies, record-chain shapes, or declared transport envelopes affect replay latency without manually stitching together per-fixture runs. The corpus summary now also reports verifier-ok coverage, expected-report match rates, and observed issue codes alongside fragmentation pressure (`max frags/record`) plus explicit payload overrun evidence (`records over budget`, `max payload excess bytes`, and `total payload excess bytes`) so constrained-link failures are visible as positive over-budget counts and cumulative pressure, not only as a negative margin.
+This is useful for showing how different verifier policies, record-chain shapes, or declared transport envelopes affect replay latency without manually stitching together per-fixture runs. The current checked-in corpus now spans three deterministic fixtures: one verifier-ok baseline plus explicit stale-timestamp and future-timestamp rejection cases. The corpus summary now also reports verifier-ok coverage, expected-report match rates, and observed issue codes alongside fragmentation pressure (`max frags/record`) plus explicit payload overrun evidence (`records over budget`, `max payload excess bytes`, and `total payload excess bytes`) so constrained-link failures are visible as positive over-budget counts and cumulative pressure, not only as a negative margin.
 
 ## Manuscript-ready figure pack
 `iot-integrity-manuscript` converts a corpus benchmark JSON artifact into deterministic SVGs plus figure notes:

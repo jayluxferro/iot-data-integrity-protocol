@@ -17,18 +17,24 @@
 <line x1="120" y1="52.00" x2="724" y2="52.00" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="4 4" />
 <text x="110" y="56.00" text-anchor="end" font-size="12" font-family="Arial, sans-serif" fill="#334155">512%</text>
 <line x1="120" y1="280.59" x2="724" y2="280.59" stroke="#b91c1c" stroke-width="2" stroke-dasharray="6 4" />
-<rect x="242.00" y="295.20" width="58.00" height="40.80" fill="#1d4ed8" rx="6" ry="6" />
-<text x="271.00" y="287.20" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#0f172a">73.6%</text>
-<text x="271.00" y="356.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#334155">1</text>
-<text x="271.00" y="372.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#64748b">lab-baseline-freshness-c</text>
-<text x="271.00" y="388.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#475569">margin 135 B</text>
-<text x="271.00" y="402.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#475569">max frags 1</text>
-<rect x="544.00" y="52.00" width="58.00" height="284.00" fill="#b91c1c" rx="6" ry="6" />
-<text x="573.00" y="44.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#0f172a">512.5%</text>
-<text x="573.00" y="356.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#334155">2</text>
-<text x="573.00" y="372.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#64748b">lab-replay-window-expire</text>
-<text x="573.00" y="388.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#475569">excess 264 B</text>
-<text x="573.00" y="402.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#475569">over 1 rec / 264 B · frags 6</text>
+<rect x="191.67" y="295.20" width="58.00" height="40.80" fill="#1d4ed8" rx="6" ry="6" />
+<text x="220.67" y="287.20" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#0f172a">73.6%</text>
+<text x="220.67" y="356.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#334155">1</text>
+<text x="220.67" y="372.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#64748b">lab-baseline-freshness-c</text>
+<text x="220.67" y="388.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#475569">margin 135 B</text>
+<text x="220.67" y="402.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#475569">max frags 1</text>
+<rect x="393.00" y="52.00" width="58.00" height="284.00" fill="#b91c1c" rx="6" ry="6" />
+<text x="422.00" y="44.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#0f172a">512.5%</text>
+<text x="422.00" y="356.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#334155">2</text>
+<text x="422.00" y="372.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#64748b">lab-replay-window-expire</text>
+<text x="422.00" y="388.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#475569">excess 264 B</text>
+<text x="422.00" y="402.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#475569">over 1 rec / 264 B · frags 6</text>
+<rect x="594.33" y="194.00" width="58.00" height="142.00" fill="#b91c1c" rx="6" ry="6" />
+<text x="623.33" y="186.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#0f172a">256.2%</text>
+<text x="623.33" y="356.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#334155">3</text>
+<text x="623.33" y="372.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#64748b">lab-future-skew-rejected</text>
+<text x="623.33" y="388.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#475569">excess 200 B</text>
+<text x="623.33" y="402.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#475569">over 1 rec / 200 B · frags 3</text>
 <rect x="120.00" y="378.00" width="12" height="12" fill="#1d4ed8" rx="2" ry="2" />
 <text x="138.00" y="388.00" font-size="11" font-family="Arial, sans-serif" fill="#334155">fits declared payload ceiling</text>
 <rect x="332.00" y="378.00" width="12" height="12" fill="#b91c1c" rx="2" ry="2" />

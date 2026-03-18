@@ -1,0 +1,74 @@
+{
+  "device_registry": [
+    {
+      "device_id": "sensor-01",
+      "key_id": "device-root-v1",
+      "metadata": {
+        "profile": "future-skew-window",
+        "site": "rack-c1"
+      },
+      "not_after": null,
+      "not_before": null,
+      "signing_key": "lab-secret-01",
+      "status": "active",
+      "trust_anchor": "lab-ca-2026"
+    }
+  ],
+  "expected_report": {
+    "issues": [
+      {
+        "code": "future_timestamp",
+        "details": {
+          "future_seconds": 20.0,
+          "max_future_skew_seconds": 5,
+          "observed_timestamp": "2026-03-12T19:01:20Z",
+          "reference_time": "2026-03-12T19:01:00Z"
+        },
+        "device_id": "sensor-01",
+        "message": "Record timestamp exceeds the allowed future clock skew.",
+        "record_index": 0
+      }
+    ],
+    "ok": false,
+    "verified_records": 0
+  },
+  "fixture_id": "lab-future-skew-rejected",
+  "generated_at": "2026-03-18T18:45:00Z",
+  "metadata": {
+    "scenario": "future-skew-rejected"
+  },
+  "records": [
+    {
+      "device_id": "sensor-01",
+      "key_id": "device-root-v1",
+      "payload": {
+        "humidity": 46,
+        "sequence": 7,
+        "temperature": 24.6
+      },
+      "prev_record_hash": null,
+      "record_hash": "0b8b341b57a077a9d99f135bda5a506d44bced1c1c64e4f398e8cb177921e498",
+      "signature": "4c71c51c5b25503f390d1d613dbafc2c699863a7938b896f0e686614fb113d54",
+      "timestamp": "2026-03-12T19:01:20Z"
+    }
+  ],
+  "schema": "iot-verification-fixture/v1",
+  "signing_keys": null,
+  "transport_profile": {
+    "estimated_overhead_bytes": 11,
+    "max_payload_bytes": 128,
+    "name": "ble-gateway-fragmented",
+    "notes": "Gateway relay envelope used to surface future-skew failures under a mid-sized local-link budget."
+  },
+  "verification_policy": {
+    "max_future_skew_seconds": 5,
+    "max_record_age_seconds": 120,
+    "reference_time": "2026-03-12T19:01:00Z",
+    "require_monotonic_timestamps": true,
+    "require_registered_devices": true,
+    "require_signatures": true,
+    "trusted_anchors": [
+      "lab-ca-2026"
+    ]
+  }
+}
