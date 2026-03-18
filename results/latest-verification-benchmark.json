@@ -1,6 +1,6 @@
 {
   "fixture_id": "lab-baseline-freshness-chain",
-  "iterations": 250,
+  "iterations": 100,
   "last_replay": {
     "expected_report": {
       "issues": [],
@@ -29,17 +29,17 @@
     }
   },
   "latency_ns": {
-    "max": 30351,
-    "mean": 27454.472,
-    "median": 27348.5,
-    "min": 25903,
-    "p95": 28752
+    "max": 37476,
+    "mean": 27348.43,
+    "median": 26924.0,
+    "min": 25666,
+    "p95": 30095
   },
-  "matches_expected_report_count": 250,
+  "matches_expected_report_count": 100,
   "records_per_iteration": 2,
   "schema": "iot-verification-benchmark/v1",
-  "throughput_iterations_per_second": 35945.074,
-  "total_duration_ns": 6955056,
+  "throughput_iterations_per_second": 36037.387,
+  "total_duration_ns": 2774896,
   "transport_summary": {
     "estimated_wire_bytes_per_iteration": 728,
     "fits_max_payload": true,
@@ -50,6 +50,12 @@
       "records_requiring_fragmentation": 0
     },
     "max_payload_margin_bytes": 135,
+    "payload_overrun": {
+      "max_excess_bytes": 0,
+      "mean_excess_bytes": 0.0,
+      "records_over_budget": 0,
+      "total_excess_bytes": 0
+    },
     "payload_utilization": {
       "max_percent": 73.633,
       "mean_percent": 67.578,
@@ -80,6 +86,6 @@
       "lab-ca-2026"
     ]
   },
-  "verified_ok_count": 250,
-  "warmup_iterations": 20
+  "verified_ok_count": 100,
+  "warmup_iterations": 5
 }

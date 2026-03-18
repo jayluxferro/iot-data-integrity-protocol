@@ -85,6 +85,8 @@ def test_benchmark_verification_fixture_reports_latency_stats() -> None:
     assert summary["transport_summary"]["fits_max_payload"] is True
     assert summary["transport_summary"]["payload_utilization"]["max_percent"] > 0
     assert summary["transport_summary"]["max_payload_margin_bytes"] >= 0
+    assert summary["transport_summary"]["payload_overrun"]["records_over_budget"] == 0
+    assert summary["transport_summary"]["payload_overrun"]["max_excess_bytes"] == 0
     assert summary["transport_summary"]["fragmentation"]["records_requiring_fragmentation"] == 0
     assert summary["transport_summary"]["fragmentation"]["max_fragments_per_record"] == 1
     assert summary["transport_summary"]["fragmentation"]["estimated_fragments_per_iteration"] == 1
@@ -149,6 +151,8 @@ def test_benchmark_verification_fixture_corpus_summarizes_multiple_fixtures() ->
     assert summary["aggregate"]["transport_profiles"]["payload_fitting_fixtures"] == 1
     assert summary["aggregate"]["transport_profiles"]["payload_utilization_max_percent"]["max"] > 100
     assert summary["aggregate"]["transport_profiles"]["max_payload_margin_bytes"]["min"] < 0
+    assert summary["aggregate"]["transport_profiles"]["payload_overrun"]["records_over_budget"]["max"] == 1
+    assert summary["aggregate"]["transport_profiles"]["payload_overrun"]["max_excess_bytes"]["max"] > 0
     assert summary["aggregate"]["transport_profiles"]["fragmentation"]["max_fragments_per_record"]["max"] > 1
     assert summary["aggregate"]["transport_profiles"]["fragmentation"]["records_requiring_fragmentation"]["max"] == 1
     assert [fixture["fixture_id"] for fixture in summary["fixtures"]] == ["benchmark-smoke-a", "benchmark-smoke-b"]
@@ -158,6 +162,7 @@ def test_benchmark_verification_fixture_corpus_summarizes_multiple_fixtures() ->
     assert "benchmark-smoke-a" in markdown
     assert "mqtt-qos1" in markdown
     assert "benchmark-smoke-b" in markdown
+    assert "max payload excess bytes" in markdown
     assert "max frags/record" in markdown
     assert "| no |" in markdown
 
@@ -213,6 +218,7 @@ def test_benchmark_figure_pack_renders_svg_artifacts() -> None:
     assert "# Figure notes" in notes
     assert "lorawan-uplink" in notes
     assert "Payload-fit coverage" in notes
+    assert "Over-budget payload pressure spans" in notes
     assert "Worst-case fragmentation pressure spans" in notes
     assert "Maximum per-record payload utilization spans" in notes
     assert "simulator-grade" in notes

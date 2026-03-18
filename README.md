@@ -178,7 +178,7 @@ uv run iot-integrity-benchmark-corpus \
   --markdown-output results/latest-corpus-benchmark.md
 ```
 
-This is useful for showing how different verifier policies, record-chain shapes, or declared transport envelopes affect replay latency without manually stitching together per-fixture runs. The corpus summary now also reports fragmentation pressure (`max frags/record`) so over-budget constrained-link cases are explicit instead of only appearing as a negative margin.
+This is useful for showing how different verifier policies, record-chain shapes, or declared transport envelopes affect replay latency without manually stitching together per-fixture runs. The corpus summary now also reports fragmentation pressure (`max frags/record`) plus explicit payload overrun evidence (`max payload excess bytes` and `records_over_budget`) so constrained-link failures are visible as positive over-budget counts, not only as a negative margin.
 
 ## Manuscript-ready figure pack
 `iot-integrity-manuscript` converts a corpus benchmark JSON artifact into deterministic SVGs plus figure notes:
@@ -192,8 +192,8 @@ uv run iot-integrity-manuscript \
 The current figure pack writes:
 - `latency-by-fixture.svg` — mean and p95 replay latency bars for each fixture
 - `throughput-by-fixture.svg` — throughput bars with expected-report agreement markers
-- `transport-budget-by-fixture.svg` — maximum per-record payload utilization against each declared transport ceiling, including explicit over-budget cases
-- `figure-notes.md` — honest manuscript notes on corpus size, declared transport envelopes, simulator-only evidence depth, and remaining gaps
+- `transport-budget-by-fixture.svg` — maximum per-record payload utilization against each declared transport ceiling, with per-fixture margin/excess labels for explicit over-budget cases
+- `figure-notes.md` — honest manuscript notes on corpus size, declared transport envelopes, explicit over-budget pressure, simulator-only evidence depth, and remaining gaps
 
 Honest limitation: these visuals summarize deterministic replay fixtures, not hardware-in-the-loop or field telemetry evidence.
 
