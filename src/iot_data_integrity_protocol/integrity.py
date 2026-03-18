@@ -37,6 +37,38 @@ class DeviceEnrollment:
         }
 
 
+@dataclass(frozen=True, slots=True)
+class VerificationIssue:
+    code: str
+    record_index: int
+    device_id: str
+    message: str
+    details: dict[str, Any] = field(default_factory=dict)
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "code": self.code,
+            "record_index": self.record_index,
+            "device_id": self.device_id,
+            "message": self.message,
+            "details": dict(self.details),
+        }
+
+
+@dataclass(frozen=True, slots=True)
+class ChainVerificationReport:
+    ok: bool
+    issues: tuple[VerificationIssue, ...] = ()
+    verified_records: int = 0
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "ok": self.ok,
+            "verified_records": self.verified_records,
+            "issues": [issue.to_dict() for issue in self.issues],
+        }
+
+
 @dataclass(slots=True)
 class IntegrityRecord:
     device_id: str
@@ -148,28 +180,180 @@ def verify_chain(
     require_registered_devices: bool = False,
     trusted_anchors: set[str] | None = None,
 ) -> bool:
+    return verify_chain_report(
+        records,
+        signing_keys=signing_keys,
+        require_signatures=require_signatures,
+        device_registry=device_registry,
+        require_registered_devices=require_registered_devices,
+        trusted_anchors=trusted_anchors,
+    ).ok
+
+
+def verify_chain_report(
+    records: list[IntegrityRecord],
+    signing_keys: dict[str, str] | None = None,
+    require_signatures: bool = False,
+    device_registry: dict[str, DeviceEnrollment] | None = None,
+    require_registered_devices: bool = False,
+    trusted_anchors: set[str] | None = None,
+) -> ChainVerificationReport:
     previous_hash: str | None = None
-    for record in records:
+    for record_index, record in enumerate(records):
         enrollment = None
         signing_key = None
         if device_registry is not None:
             enrollment = device_registry.get(record.device_id)
             if enrollment is None:
                 if require_registered_devices:
-                    return False
+                    return ChainVerificationReport(
+                        ok=False,
+                        verified_records=record_index,
+                        issues=(
+                            VerificationIssue(
+                                code="unknown_device",
+                                record_index=record_index,
+                                device_id=record.device_id,
+                                message="Record device is not present in the device registry.",
+                            ),
+                        ),
+                    )
             else:
                 if not enrollment.is_active():
-                    return False
+                    return ChainVerificationReport(
+                        ok=False,
+                        verified_records=record_index,
+                        issues=(
+                            VerificationIssue(
+                                code="inactive_device",
+                                record_index=record_index,
+                                device_id=record.device_id,
+                                message="Device enrollment is not active.",
+                                details={"status": enrollment.status},
+                            ),
+                        ),
+                    )
                 if record.key_id != enrollment.key_id:
-                    return False
+                    return ChainVerificationReport(
+                        ok=False,
+                        verified_records=record_index,
+                        issues=(
+                            VerificationIssue(
+                                code="key_id_mismatch",
+                                record_index=record_index,
+                                device_id=record.device_id,
+                                message="Record key_id does not match the enrolled device key.",
+                                details={"expected_key_id": enrollment.key_id, "observed_key_id": record.key_id},
+                            ),
+                        ),
+                    )
                 if trusted_anchors is not None and enrollment.trust_anchor not in trusted_anchors:
-                    return False
+                    return ChainVerificationReport(
+                        ok=False,
+                        verified_records=record_index,
+                        issues=(
+                            VerificationIssue(
+                                code="untrusted_anchor",
+                                record_index=record_index,
+                                device_id=record.device_id,
+                                message="Device enrollment trust anchor is not in the trusted anchor set.",
+                                details={
+                                    "trust_anchor": enrollment.trust_anchor,
+                                    "trusted_anchors": sorted(trusted_anchors),
+                                },
+                            ),
+                        ),
+                    )
                 signing_key = enrollment.signing_key
         if signing_key is None and signing_keys is not None:
             signing_key = signing_keys.get(record.device_id)
-        if not record.verify(signing_key=signing_key, require_signature=require_signatures):
-            return False
+        if require_signatures and not record.signature:
+            return ChainVerificationReport(
+                ok=False,
+                verified_records=record_index,
+                issues=(
+                    VerificationIssue(
+                        code="missing_signature",
+                        record_index=record_index,
+                        device_id=record.device_id,
+                        message="Record signature is required but missing.",
+                    ),
+                ),
+            )
+        if record.signature and signing_key is None:
+            return ChainVerificationReport(
+                ok=False,
+                verified_records=record_index,
+                issues=(
+                    VerificationIssue(
+                        code="missing_signing_key",
+                        record_index=record_index,
+                        device_id=record.device_id,
+                        message="No signing key is available to validate the record signature.",
+                    ),
+                ),
+            )
+        if not record.record_hash:
+            return ChainVerificationReport(
+                ok=False,
+                verified_records=record_index,
+                issues=(
+                    VerificationIssue(
+                        code="missing_record_hash",
+                        record_index=record_index,
+                        device_id=record.device_id,
+                        message="Record hash is missing.",
+                    ),
+                ),
+            )
+        expected_record_hash = _sha256_hex(_canonical_json(record.core_fields()))
+        if record.record_hash != expected_record_hash:
+            return ChainVerificationReport(
+                ok=False,
+                verified_records=record_index,
+                issues=(
+                    VerificationIssue(
+                        code="record_hash_mismatch",
+                        record_index=record_index,
+                        device_id=record.device_id,
+                        message="Record payload does not match the recorded hash.",
+                        details={"expected_record_hash": expected_record_hash, "observed_record_hash": record.record_hash},
+                    ),
+                ),
+            )
+        if record.signature and signing_key is not None:
+            expected_signature = hmac.new(
+                signing_key.encode("utf-8"),
+                _canonical_json(record.signature_fields()).encode("utf-8"),
+                hashlib.sha256,
+            ).hexdigest()
+            if not hmac.compare_digest(record.signature, expected_signature):
+                return ChainVerificationReport(
+                    ok=False,
+                    verified_records=record_index,
+                    issues=(
+                        VerificationIssue(
+                            code="signature_mismatch",
+                            record_index=record_index,
+                            device_id=record.device_id,
+                            message="Record signature does not match the expected HMAC.",
+                            details={"key_id": record.key_id},
+                        ),
+                    ),
+                )
         if record.prev_record_hash != previous_hash:
-            return False
+            return ChainVerificationReport(
+                ok=False,
+                verified_records=record_index,
+                issues=(
+                    VerificationIssue(
+                        code="broken_linkage",
+                        record_index=record_index,
+                        device_id=record.device_id,
+                        message="Record prev_record_hash does not match the prior record hash.",
+                        details={"expected_prev_record_hash": previous_hash, "observed_prev_record_hash": record.prev_record_hash},
+                    ),
+                ),
+            )
         previous_hash = record.record_hash
-    return True
+    return ChainVerificationReport(ok=True, verified_records=len(records))

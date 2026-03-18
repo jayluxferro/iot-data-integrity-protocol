@@ -8,8 +8,9 @@ Runnable scaffold for the *IoT Data Integrity* paper lane.
 - optional HMAC-SHA256 authenticity layer with `key_id` + detached `signature`
 - device enrollment records with trust-anchor metadata and activation status
 - validation helper for record chains, including signature enforcement plus registry-based checks for active enrollment, key rotation mismatches, and trusted anchors
+- structured verifier reports via `verify_chain_report(...)` so failures explain exactly which record/check failed
 - demo entrypoint showing signed chained telemetry records backed by a device registry
-- pytest coverage for valid chains, signature enforcement, tampering, broken linkage, enrollment mismatch, revoked devices, and trust-anchor gating
+- pytest coverage for valid chains, signature enforcement, tampering, broken linkage, enrollment mismatch, revoked devices, trust-anchor gating, and verifier-report output
 
 ## Layout
 - `src/iot_data_integrity_protocol/` integrity primitives
@@ -24,7 +25,7 @@ uv run iot-integrity-demo
 
 ## Registry-backed usage
 ```python
-from iot_data_integrity_protocol import build_record, enroll_device, verify_chain
+from iot_data_integrity_protocol import build_record, enroll_device, verify_chain, verify_chain_report
 
 registry = {
     "sensor-01": enroll_device(
@@ -51,10 +52,25 @@ assert verify_chain(
     require_registered_devices=True,
     trusted_anchors={"lab-ca-2026"},
 )
+
+report = verify_chain_report(
+    [record],
+    device_registry=registry,
+    require_signatures=True,
+    require_registered_devices=True,
+    trusted_anchors={"lab-ca-2026"},
+)
+assert report.to_dict() == {"ok": True, "verified_records": 1, "issues": []}
 ```
+
+## Why the verifier report matters
+`verify_chain(...)` remains the boolean gate for constrained integrations, while `verify_chain_report(...)` gives the manuscript/demo lane a reproducible artifact for debugging and audit trails. Each issue includes:
+- `code` — machine-friendly failure identifier like `unknown_device` or `broken_linkage`
+- `record_index` — which record in the chain failed
+- `device_id` — impacted device identity
+- `message` + `details` — human-readable explanation and structured fields for logs/UI
 
 ## Next build targets
 - transport profiles for constrained devices
 - reproducible benchmark and replay fixtures
 - enrollment bundle signing / revocation-list distribution
-- verifier reports that explain exactly which chain or enrollment check failed

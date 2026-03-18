@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from iot_data_integrity_protocol import build_record, enroll_device, verify_chain
+from iot_data_integrity_protocol import build_record, enroll_device, verify_chain, verify_chain_report
 
 
 SIGNING_KEYS = {"sensor-01": "lab-secret-01"}
@@ -188,3 +188,86 @@ def test_chain_verification_rejects_untrusted_anchor() -> None:
         require_registered_devices=True,
         trusted_anchors={"other-ca"},
     ) is False
+
+
+def test_chain_verification_report_explains_registry_failure() -> None:
+    record = build_record(
+        "sensor-99",
+        "2026-03-12T19:00:00Z",
+        {"temperature": 24.2},
+        signing_key="lab-secret-99",
+        key_id="device-root-v9",
+    )
+
+    report = verify_chain_report(
+        [record],
+        require_signatures=True,
+        device_registry=DEVICE_REGISTRY,
+        require_registered_devices=True,
+    )
+
+    assert report.ok is False
+    assert report.verified_records == 0
+    assert report.issues[0].code == "unknown_device"
+    assert "device registry" in report.issues[0].message.lower()
+
+
+def test_chain_verification_report_explains_broken_linkage() -> None:
+    first = build_record(
+        "sensor-01",
+        "2026-03-12T19:00:00Z",
+        {"temperature": 24.2},
+        signing_key=SIGNING_KEYS["sensor-01"],
+        key_id="device-root-v1",
+    )
+    second = build_record(
+        "sensor-01",
+        "2026-03-12T19:01:00Z",
+        {"temperature": 24.4},
+        prev_record_hash="wrong-hash",
+        signing_key=SIGNING_KEYS["sensor-01"],
+        key_id="device-root-v1",
+    )
+
+    report = verify_chain_report(
+        [first, second],
+        signing_keys=SIGNING_KEYS,
+        require_signatures=True,
+    )
+
+    assert report.ok is False
+    assert report.verified_records == 1
+    assert report.issues[0].code == "broken_linkage"
+    assert report.issues[0].details["expected_prev_record_hash"] == first.record_hash
+    assert report.issues[0].details["observed_prev_record_hash"] == "wrong-hash"
+
+
+def test_chain_verification_report_succeeds_with_verified_record_count() -> None:
+    first = build_record(
+        "sensor-01",
+        "2026-03-12T19:00:00Z",
+        {"temperature": 24.2},
+        signing_key=DEVICE_REGISTRY["sensor-01"].signing_key,
+        key_id=DEVICE_REGISTRY["sensor-01"].key_id,
+    )
+    second = build_record(
+        "sensor-01",
+        "2026-03-12T19:01:00Z",
+        {"temperature": 24.4},
+        prev_record_hash=first.record_hash,
+        signing_key=DEVICE_REGISTRY["sensor-01"].signing_key,
+        key_id=DEVICE_REGISTRY["sensor-01"].key_id,
+    )
+
+    report = verify_chain_report(
+        [first, second],
+        device_registry=DEVICE_REGISTRY,
+        require_signatures=True,
+        require_registered_devices=True,
+        trusted_anchors={"lab-ca-2026"},
+    )
+
+    assert report.ok is True
+    assert report.verified_records == 2
+    assert report.issues == ()
+    assert report.to_dict() == {"ok": True, "verified_records": 2, "issues": []}

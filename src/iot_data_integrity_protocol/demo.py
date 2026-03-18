@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import json
 
-from .integrity import build_record, enroll_device, verify_chain
+from .integrity import build_record, enroll_device, verify_chain, verify_chain_report
 
 
 DEVICE_REGISTRY = {
@@ -34,13 +34,19 @@ def main() -> None:
         key_id=enrollment.key_id,
     )
     chain = [first, second]
+    report = verify_chain_report(
+        chain,
+        device_registry=DEVICE_REGISTRY,
+        require_signatures=True,
+        require_registered_devices=True,
+        trusted_anchors={"lab-ca-2026"},
+    )
+
     print(json.dumps({"device_enrollment": enrollment.to_dict()}, sort_keys=True))
     for record in chain:
         print(json.dumps(record.to_dict(), sort_keys=True))
-    print(
-        "chain_valid="
-        f"{verify_chain(chain, device_registry=DEVICE_REGISTRY, require_signatures=True, trusted_anchors={'lab-ca-2026'})}"
-    )
+    print(f"chain_valid={verify_chain(chain, device_registry=DEVICE_REGISTRY, require_signatures=True, trusted_anchors={'lab-ca-2026'})}")
+    print(json.dumps({"verification_report": report.to_dict()}, sort_keys=True))
 
 
 if __name__ == "__main__":
