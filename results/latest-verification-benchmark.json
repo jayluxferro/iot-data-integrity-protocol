@@ -1,0 +1,56 @@
+{
+  "fixture_id": "lab-baseline-freshness-chain",
+  "iterations": 250,
+  "last_replay": {
+    "expected_report": {
+      "issues": [],
+      "ok": true,
+      "verified_records": 2
+    },
+    "fixture_id": "lab-baseline-freshness-chain",
+    "generated_at": "2026-03-18T15:10:00Z",
+    "matches_expected_report": true,
+    "ok": true,
+    "report": {
+      "issues": [],
+      "ok": true,
+      "verified_records": 2
+    },
+    "verification_policy": {
+      "max_future_skew_seconds": 5,
+      "max_record_age_seconds": 120,
+      "reference_time": "2026-03-12T19:01:00Z",
+      "require_monotonic_timestamps": true,
+      "require_registered_devices": true,
+      "require_signatures": true,
+      "trusted_anchors": [
+        "lab-ca-2026"
+      ]
+    }
+  },
+  "latency_ns": {
+    "max": 30724,
+    "mean": 27522.632,
+    "median": 27442.0,
+    "min": 26124,
+    "p95": 28824
+  },
+  "matches_expected_report_count": 250,
+  "records_per_iteration": 2,
+  "schema": "iot-verification-benchmark/v1",
+  "throughput_iterations_per_second": 35859.728,
+  "total_duration_ns": 6971609,
+  "verification_policy": {
+    "max_future_skew_seconds": 5,
+    "max_record_age_seconds": 120,
+    "reference_time": "2026-03-12T19:01:00Z",
+    "require_monotonic_timestamps": true,
+    "require_registered_devices": true,
+    "require_signatures": true,
+    "trusted_anchors": [
+      "lab-ca-2026"
+    ]
+  },
+  "verified_ok_count": 250,
+  "warmup_iterations": 20
+}

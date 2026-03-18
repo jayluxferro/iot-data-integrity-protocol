@@ -1,0 +1,66 @@
+{
+  "device_registry": [
+    {
+      "device_id": "sensor-01",
+      "key_id": "device-root-v1",
+      "metadata": {
+        "profile": "lab-baseline",
+        "site": "rack-a3"
+      },
+      "not_after": null,
+      "not_before": null,
+      "signing_key": "lab-secret-01",
+      "status": "active",
+      "trust_anchor": "lab-ca-2026"
+    }
+  ],
+  "expected_report": {
+    "issues": [],
+    "ok": true,
+    "verified_records": 2
+  },
+  "fixture_id": "lab-baseline-freshness-chain",
+  "generated_at": "2026-03-18T15:10:00Z",
+  "metadata": {
+    "scenario": "baseline-two-record-chain"
+  },
+  "records": [
+    {
+      "device_id": "sensor-01",
+      "key_id": "device-root-v1",
+      "payload": {
+        "humidity": 48,
+        "temperature": 24.2
+      },
+      "prev_record_hash": null,
+      "record_hash": "df22be01c37cdb2451d24494f60b16ac390922606f396a29e7792d31431c290f",
+      "signature": "0b9064df9d9201dbf114f397f915085439cae8df4ef68211b4657466d3e101e8",
+      "timestamp": "2026-03-12T19:00:00Z"
+    },
+    {
+      "device_id": "sensor-01",
+      "key_id": "device-root-v1",
+      "payload": {
+        "humidity": 47,
+        "temperature": 24.4
+      },
+      "prev_record_hash": "df22be01c37cdb2451d24494f60b16ac390922606f396a29e7792d31431c290f",
+      "record_hash": "b70c6b9da23ee9892c900e303786dcc39c9cd6fb5dadf888fb21c30250b580c5",
+      "signature": "1644aa945f2098f395c3f167652720b94211b27d0aca76d4a576f05e0a70d51d",
+      "timestamp": "2026-03-12T19:00:30Z"
+    }
+  ],
+  "schema": "iot-verification-fixture/v1",
+  "signing_keys": null,
+  "verification_policy": {
+    "max_future_skew_seconds": 5,
+    "max_record_age_seconds": 120,
+    "reference_time": "2026-03-12T19:01:00Z",
+    "require_monotonic_timestamps": true,
+    "require_registered_devices": true,
+    "require_signatures": true,
+    "trusted_anchors": [
+      "lab-ca-2026"
+    ]
+  }
+}

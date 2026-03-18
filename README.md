@@ -160,5 +160,5 @@ These fixtures are deterministic JSON artifacts meant for manuscript appendices,
 
 ## Next build targets
 - transport profiles for constrained devices
-- benchmark harnesses built on top of the verification-fixture artifacts
+- multi-fixture benchmark corpora and figure/table exporters for the manuscript lane
 - asymmetric / PKI-backed enrollment distribution so verifier artifacts do not need to carry shared HMAC secrets
