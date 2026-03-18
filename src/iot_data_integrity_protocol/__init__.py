@@ -1,7 +1,11 @@
 from .benchmark import (
     benchmark_verification_fixture,
     benchmark_verification_fixture_corpus,
+    build_benchmark_figure_pack,
     render_benchmark_corpus_markdown,
+    render_benchmark_figure_notes,
+    render_benchmark_latency_svg,
+    render_benchmark_throughput_svg,
 )
 from .integrity import (
     ChainVerificationReport,
@@ -33,7 +37,11 @@ __all__ = [
     "apply_enrollment_delta_chain",
     "benchmark_verification_fixture",
     "benchmark_verification_fixture_corpus",
+    "build_benchmark_figure_pack",
     "render_benchmark_corpus_markdown",
+    "render_benchmark_figure_notes",
+    "render_benchmark_latency_svg",
+    "render_benchmark_throughput_svg",
     "build_record",
     "enrollment_delta_hash",
     "enroll_device",

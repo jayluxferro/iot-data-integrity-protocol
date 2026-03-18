@@ -8,12 +8,16 @@ import pytest
 from iot_data_integrity_protocol import (
     benchmark_verification_fixture,
     benchmark_verification_fixture_corpus,
+    build_benchmark_figure_pack,
     build_record,
     enroll_device,
     export_verification_fixture,
     render_benchmark_corpus_markdown,
+    render_benchmark_figure_notes,
+    render_benchmark_latency_svg,
+    render_benchmark_throughput_svg,
 )
-from iot_data_integrity_protocol.benchmark import main, main_corpus
+from iot_data_integrity_protocol.benchmark import main, main_corpus, main_figures
 
 
 def _fixture(*, fixture_id: str = "benchmark-smoke", temperature: float = 24.2, humidity: int | None = None) -> dict:
@@ -112,6 +116,32 @@ def test_benchmark_verification_fixture_corpus_rejects_empty_input() -> None:
         benchmark_verification_fixture_corpus([], iterations=2, warmup_iterations=0)
 
 
+def test_benchmark_figure_pack_renders_svg_artifacts() -> None:
+    summary = benchmark_verification_fixture_corpus(
+        [
+            _fixture(fixture_id="benchmark-smoke-a", temperature=24.2),
+            _fixture(fixture_id="benchmark-smoke-b", temperature=25.1, humidity=47),
+        ],
+        iterations=4,
+        warmup_iterations=1,
+    )
+
+    latency_svg = render_benchmark_latency_svg(summary)
+    throughput_svg = render_benchmark_throughput_svg(summary)
+    notes = render_benchmark_figure_notes(summary)
+    figure_pack = build_benchmark_figure_pack(summary)
+
+    assert "<svg" in latency_svg
+    assert "IoT verifier latency by benchmark fixture" in latency_svg
+    assert "benchmark-smoke-a" in latency_svg
+    assert "<svg" in throughput_svg
+    assert "IoT verifier throughput and expected-report stability" in throughput_svg
+    assert "all iterations matched expected report" in throughput_svg
+    assert "# Figure notes" in notes
+    assert "simulator-grade" in notes
+    assert set(figure_pack) == {"latency-by-fixture.svg", "throughput-by-fixture.svg", "figure-notes.md"}
+
+
 def test_benchmark_cli_writes_output_file(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
     fixture_path = tmp_path / "fixture.json"
     output_path = tmp_path / "benchmark.json"
@@ -181,3 +211,44 @@ def test_benchmark_corpus_cli_writes_json_and_markdown_outputs(
     assert written["aggregate"]["matching_fixtures"] == 2
     assert "# IoT verification benchmark corpus" in markdown
     assert "benchmark-smoke-a" in markdown_block
+
+
+def test_benchmark_figure_cli_writes_svg_outputs(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    summary = benchmark_verification_fixture_corpus(
+        [
+            _fixture(fixture_id="benchmark-smoke-a", temperature=24.2),
+            _fixture(fixture_id="benchmark-smoke-b", temperature=25.7),
+        ],
+        iterations=3,
+        warmup_iterations=1,
+    )
+    summary_path = tmp_path / "corpus.json"
+    output_dir = tmp_path / "figures"
+    summary_path.write_text(json.dumps(summary, sort_keys=True, indent=2))
+
+    monkeypatch.setattr(
+        "sys.argv",
+        [
+            "iot-integrity-manuscript",
+            str(summary_path),
+            "--output-dir",
+            str(output_dir),
+        ],
+    )
+
+    main_figures()
+    stdout = json.loads(capsys.readouterr().out)
+
+    latency_svg = (output_dir / "latency-by-fixture.svg").read_text()
+    throughput_svg = (output_dir / "throughput-by-fixture.svg").read_text()
+    notes = (output_dir / "figure-notes.md").read_text()
+
+    assert stdout["summary"] == str(summary_path)
+    assert "latency-by-fixture.svg" in stdout["outputs"]
+    assert "IoT verifier latency by benchmark fixture" in latency_svg
+    assert "IoT verifier throughput and expected-report stability" in throughput_svg
+    assert "# Figure notes" in notes

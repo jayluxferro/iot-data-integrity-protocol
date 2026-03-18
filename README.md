@@ -26,6 +26,7 @@ uv sync --group dev
 uv run pytest -q
 uv run iot-integrity-demo
 uv run iot-integrity-benchmark results/latest-verification-fixture.json --output results/latest-verification-benchmark.json
+uv run iot-integrity-manuscript results/latest-corpus-benchmark.json --output-dir results/latest-corpus-figures
 ```
 
 ## Registry-backed usage
@@ -174,7 +175,23 @@ uv run iot-integrity-benchmark-corpus \
 
 This is useful for showing how different verifier policies or record-chain shapes affect replay latency without manually stitching together per-fixture runs.
 
+## Manuscript-ready figure pack
+`iot-integrity-manuscript` converts a corpus benchmark JSON artifact into deterministic SVGs plus figure notes:
+
+```bash
+uv run iot-integrity-manuscript \
+  results/latest-corpus-benchmark.json \
+  --output-dir results/latest-corpus-figures
+```
+
+The current figure pack writes:
+- `latency-by-fixture.svg` — mean and p95 replay latency bars for each fixture
+- `throughput-by-fixture.svg` — throughput bars with expected-report agreement markers
+- `figure-notes.md` — honest manuscript notes on corpus size, simulator-only evidence depth, and remaining gaps
+
+Honest limitation: these visuals summarize deterministic replay fixtures, not hardware-in-the-loop or field telemetry evidence.
+
 ## Next build targets
 - transport profiles for constrained devices
-- manuscript-ready figure exporters layered on top of the new corpus benchmark summaries
 - asymmetric / PKI-backed enrollment distribution so verifier artifacts do not need to carry shared HMAC secrets
+- broader corpus diversity (longer chains, transport variants, and hardware-timed validation) to strengthen manuscript claims beyond simulator-grade replay data
