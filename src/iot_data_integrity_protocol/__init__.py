@@ -1,3 +1,3 @@
-from .integrity import IntegrityRecord, build_record, verify_chain
+from .integrity import DeviceEnrollment, IntegrityRecord, build_record, enroll_device, verify_chain
 
-__all__ = ["IntegrityRecord", "build_record", "verify_chain"]
+__all__ = ["DeviceEnrollment", "IntegrityRecord", "build_record", "enroll_device", "verify_chain"]
