@@ -7,7 +7,7 @@ Runnable scaffold for the *IoT Data Integrity* paper lane.
 - chained integrity metadata via `prev_record_hash`
 - optional HMAC-SHA256 authenticity layer with `key_id` + detached `signature`
 - device enrollment records with trust-anchor metadata and activation status
-- validation helper for record chains, including signature enforcement plus registry-based checks for active enrollment, key rotation mismatches, and trusted anchors
+- validation helper for record chains, including signature enforcement plus registry-based checks for active enrollment, key rotation mismatches, trusted anchors, and optional timestamp freshness / monotonicity enforcement
 - structured verifier reports via `verify_chain_report(...)` so failures explain exactly which record/check failed
 - demo entrypoint showing signed chained telemetry records backed by a device registry
 - pytest coverage for valid chains, signature enforcement, tampering, broken linkage, enrollment mismatch, revoked devices, trust-anchor gating, and verifier-report output
@@ -62,6 +62,14 @@ report = verify_chain_report(
 )
 assert report.to_dict() == {"ok": True, "verified_records": 1, "issues": []}
 ```
+
+## Freshness / replay guard options
+`verify_chain(...)` and `verify_chain_report(...)` now support optional timestamp policy checks for replay-oriented deployments:
+- `require_monotonic_timestamps=True` enforces strictly increasing record timestamps across the chain
+- `reference_time=...` + `max_record_age_seconds=...` rejects stale telemetry outside the accepted freshness window
+- `reference_time=...` + `max_future_skew_seconds=...` rejects records that are too far ahead of verifier time
+
+These checks are off by default so existing integrations remain compatible.
 
 ## Why the verifier report matters
 `verify_chain(...)` remains the boolean gate for constrained integrations, while `verify_chain_report(...)` gives the manuscript/demo lane a reproducible artifact for debugging and audit trails. Each issue includes:

@@ -59,6 +59,110 @@ def test_chain_verification_rejects_broken_linkage() -> None:
     assert verify_chain([first, second]) is False
 
 
+def test_chain_verification_accepts_monotonic_fresh_timestamps() -> None:
+    first = build_record(
+        "sensor-01",
+        "2026-03-12T19:00:00Z",
+        {"temperature": 24.2},
+        signing_key=DEVICE_REGISTRY["sensor-01"].signing_key,
+        key_id=DEVICE_REGISTRY["sensor-01"].key_id,
+    )
+    second = build_record(
+        "sensor-01",
+        "2026-03-12T19:00:30Z",
+        {"temperature": 24.4},
+        prev_record_hash=first.record_hash,
+        signing_key=DEVICE_REGISTRY["sensor-01"].signing_key,
+        key_id=DEVICE_REGISTRY["sensor-01"].key_id,
+    )
+
+    assert verify_chain(
+        [first, second],
+        device_registry=DEVICE_REGISTRY,
+        require_signatures=True,
+        require_registered_devices=True,
+        require_monotonic_timestamps=True,
+        reference_time="2026-03-12T19:01:00Z",
+        max_record_age_seconds=120,
+        max_future_skew_seconds=5,
+    ) is True
+
+
+def test_chain_verification_rejects_non_monotonic_timestamps() -> None:
+    first = build_record(
+        "sensor-01",
+        "2026-03-12T19:01:00Z",
+        {"temperature": 24.2},
+        signing_key=DEVICE_REGISTRY["sensor-01"].signing_key,
+        key_id=DEVICE_REGISTRY["sensor-01"].key_id,
+    )
+    second = build_record(
+        "sensor-01",
+        "2026-03-12T19:00:30Z",
+        {"temperature": 24.4},
+        prev_record_hash=first.record_hash,
+        signing_key=DEVICE_REGISTRY["sensor-01"].signing_key,
+        key_id=DEVICE_REGISTRY["sensor-01"].key_id,
+    )
+
+    report = verify_chain_report(
+        [first, second],
+        device_registry=DEVICE_REGISTRY,
+        require_signatures=True,
+        require_registered_devices=True,
+        require_monotonic_timestamps=True,
+    )
+
+    assert report.ok is False
+    assert report.issues[0].code == "non_monotonic_timestamp"
+
+
+def test_chain_verification_rejects_stale_record_against_freshness_window() -> None:
+    record = build_record(
+        "sensor-01",
+        "2026-03-12T19:00:00Z",
+        {"temperature": 24.2},
+        signing_key=DEVICE_REGISTRY["sensor-01"].signing_key,
+        key_id=DEVICE_REGISTRY["sensor-01"].key_id,
+    )
+
+    report = verify_chain_report(
+        [record],
+        device_registry=DEVICE_REGISTRY,
+        require_signatures=True,
+        require_registered_devices=True,
+        reference_time="2026-03-12T19:10:00Z",
+        max_record_age_seconds=60,
+    )
+
+    assert report.ok is False
+    assert report.issues[0].code == "stale_timestamp"
+    assert report.issues[0].details["max_record_age_seconds"] == 60
+
+
+def test_chain_verification_rejects_future_timestamp_beyond_clock_skew() -> None:
+    record = build_record(
+        "sensor-01",
+        "2026-03-12T19:02:00Z",
+        {"temperature": 24.2},
+        signing_key=DEVICE_REGISTRY["sensor-01"].signing_key,
+        key_id=DEVICE_REGISTRY["sensor-01"].key_id,
+    )
+
+    report = verify_chain_report(
+        [record],
+        device_registry=DEVICE_REGISTRY,
+        require_signatures=True,
+        require_registered_devices=True,
+        reference_time="2026-03-12T19:01:00Z",
+        max_future_skew_seconds=10,
+    )
+
+    assert report.ok is False
+    assert report.issues[0].code == "future_timestamp"
+    assert report.issues[0].details["max_future_skew_seconds"] == 10
+
+
 def test_chain_verification_accepts_signed_records_with_known_keys() -> None:
     first = build_record(
         "sensor-01",

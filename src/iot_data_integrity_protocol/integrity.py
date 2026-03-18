@@ -3,6 +3,7 @@ from __future__ import annotations
 import hashlib
 import hmac
 import json
+from datetime import datetime, timezone
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -13,6 +14,26 @@ def _canonical_json(obj: dict[str, Any]) -> str:
 
 def _sha256_hex(text: str) -> str:
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def _parse_timestamp(value: str) -> datetime:
+    normalized = value.strip()
+    if normalized.endswith("Z"):
+        normalized = f"{normalized[:-1]}+00:00"
+    parsed = datetime.fromisoformat(normalized)
+    if parsed.tzinfo is None:
+        return parsed.replace(tzinfo=timezone.utc)
+    return parsed.astimezone(timezone.utc)
+
+
+def _normalize_reference_time(value: str | datetime | None) -> datetime | None:
+    if value is None:
+        return None
+    if isinstance(value, datetime):
+        if value.tzinfo is None:
+            return value.replace(tzinfo=timezone.utc)
+        return value.astimezone(timezone.utc)
+    return _parse_timestamp(value)
 
 
 @dataclass(frozen=True, slots=True)
@@ -179,6 +200,10 @@ def verify_chain(
     device_registry: dict[str, DeviceEnrollment] | None = None,
     require_registered_devices: bool = False,
     trusted_anchors: set[str] | None = None,
+    require_monotonic_timestamps: bool = False,
+    reference_time: str | datetime | None = None,
+    max_record_age_seconds: int | None = None,
+    max_future_skew_seconds: int | None = None,
 ) -> bool:
     return verify_chain_report(
         records,
@@ -187,6 +212,10 @@ def verify_chain(
         device_registry=device_registry,
         require_registered_devices=require_registered_devices,
         trusted_anchors=trusted_anchors,
+        require_monotonic_timestamps=require_monotonic_timestamps,
+        reference_time=reference_time,
+        max_record_age_seconds=max_record_age_seconds,
+        max_future_skew_seconds=max_future_skew_seconds,
     ).ok
 
 
@@ -197,8 +226,14 @@ def verify_chain_report(
     device_registry: dict[str, DeviceEnrollment] | None = None,
     require_registered_devices: bool = False,
     trusted_anchors: set[str] | None = None,
+    require_monotonic_timestamps: bool = False,
+    reference_time: str | datetime | None = None,
+    max_record_age_seconds: int | None = None,
+    max_future_skew_seconds: int | None = None,
 ) -> ChainVerificationReport:
     previous_hash: str | None = None
+    previous_timestamp: datetime | None = None
+    normalized_reference_time = _normalize_reference_time(reference_time)
     for record_index, record in enumerate(records):
         enrollment = None
         signing_key = None
@@ -355,5 +390,81 @@ def verify_chain_report(
                     ),
                 ),
             )
+        try:
+            parsed_timestamp = _parse_timestamp(record.timestamp)
+        except ValueError:
+            return ChainVerificationReport(
+                ok=False,
+                verified_records=record_index,
+                issues=(
+                    VerificationIssue(
+                        code="invalid_timestamp",
+                        record_index=record_index,
+                        device_id=record.device_id,
+                        message="Record timestamp is not a valid ISO-8601 value.",
+                        details={"timestamp": record.timestamp},
+                    ),
+                ),
+            )
+        if require_monotonic_timestamps and previous_timestamp is not None and parsed_timestamp <= previous_timestamp:
+            return ChainVerificationReport(
+                ok=False,
+                verified_records=record_index,
+                issues=(
+                    VerificationIssue(
+                        code="non_monotonic_timestamp",
+                        record_index=record_index,
+                        device_id=record.device_id,
+                        message="Record timestamp must be strictly newer than the prior record.",
+                        details={
+                            "previous_timestamp": previous_timestamp.isoformat().replace("+00:00", "Z"),
+                            "observed_timestamp": parsed_timestamp.isoformat().replace("+00:00", "Z"),
+                        },
+                    ),
+                ),
+            )
+        if normalized_reference_time is not None and max_record_age_seconds is not None:
+            age_seconds = (normalized_reference_time - parsed_timestamp).total_seconds()
+            if age_seconds > max_record_age_seconds:
+                return ChainVerificationReport(
+                    ok=False,
+                    verified_records=record_index,
+                    issues=(
+                        VerificationIssue(
+                            code="stale_timestamp",
+                            record_index=record_index,
+                            device_id=record.device_id,
+                            message="Record timestamp falls outside the allowed freshness window.",
+                            details={
+                                "reference_time": normalized_reference_time.isoformat().replace("+00:00", "Z"),
+                                "observed_timestamp": parsed_timestamp.isoformat().replace("+00:00", "Z"),
+                                "age_seconds": age_seconds,
+                                "max_record_age_seconds": max_record_age_seconds,
+                            },
+                        ),
+                    ),
+                )
+        if normalized_reference_time is not None and max_future_skew_seconds is not None:
+            future_seconds = (parsed_timestamp - normalized_reference_time).total_seconds()
+            if future_seconds > max_future_skew_seconds:
+                return ChainVerificationReport(
+                    ok=False,
+                    verified_records=record_index,
+                    issues=(
+                        VerificationIssue(
+                            code="future_timestamp",
+                            record_index=record_index,
+                            device_id=record.device_id,
+                            message="Record timestamp exceeds the allowed future clock skew.",
+                            details={
+                                "reference_time": normalized_reference_time.isoformat().replace("+00:00", "Z"),
+                                "observed_timestamp": parsed_timestamp.isoformat().replace("+00:00", "Z"),
+                                "future_seconds": future_seconds,
+                                "max_future_skew_seconds": max_future_skew_seconds,
+                            },
+                        ),
+                    ),
+                )
         previous_hash = record.record_hash
+        previous_timestamp = parsed_timestamp
     return ChainVerificationReport(ok=True, verified_records=len(records))
