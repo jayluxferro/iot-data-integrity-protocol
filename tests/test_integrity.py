@@ -163,6 +163,69 @@ def test_chain_verification_rejects_future_timestamp_beyond_clock_skew() -> None
     assert report.issues[0].details["max_future_skew_seconds"] == 10
 
 
+def test_chain_verification_rejects_records_before_enrollment_validity_window() -> None:
+    windowed_registry = {
+        "sensor-01": enroll_device(
+            "sensor-01",
+            key_id="device-root-v1",
+            signing_key=SIGNING_KEYS["sensor-01"],
+            trust_anchor="lab-ca-2026",
+            not_before="2026-03-12T19:05:00Z",
+        )
+    }
+    record = build_record(
+        "sensor-01",
+        "2026-03-12T19:04:59Z",
+        {"temperature": 24.2},
+        signing_key=SIGNING_KEYS["sensor-01"],
+        key_id="device-root-v1",
+    )
+
+    report = verify_chain_report(
+        [record],
+        device_registry=windowed_registry,
+        require_signatures=True,
+        require_registered_devices=True,
+        trusted_anchors={"lab-ca-2026"},
+    )
+
+    assert report.ok is False
+    assert report.issues[0].code == "device_enrollment_not_yet_valid"
+    assert report.issues[0].details["not_before"] == "2026-03-12T19:05:00Z"
+
+
+
+def test_chain_verification_rejects_records_after_enrollment_expiry() -> None:
+    windowed_registry = {
+        "sensor-01": enroll_device(
+            "sensor-01",
+            key_id="device-root-v1",
+            signing_key=SIGNING_KEYS["sensor-01"],
+            trust_anchor="lab-ca-2026",
+            not_after="2026-03-12T19:05:00Z",
+        )
+    }
+    record = build_record(
+        "sensor-01",
+        "2026-03-12T19:05:01Z",
+        {"temperature": 24.2},
+        signing_key=SIGNING_KEYS["sensor-01"],
+        key_id="device-root-v1",
+    )
+
+    report = verify_chain_report(
+        [record],
+        device_registry=windowed_registry,
+        require_signatures=True,
+        require_registered_devices=True,
+        trusted_anchors={"lab-ca-2026"},
+    )
+
+    assert report.ok is False
+    assert report.issues[0].code == "device_enrollment_expired"
+    assert report.issues[0].details["not_after"] == "2026-03-12T19:05:00Z"
+
+
 def test_chain_verification_accepts_signed_records_with_known_keys() -> None:
     first = build_record(
         "sensor-01",

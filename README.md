@@ -6,8 +6,8 @@ Runnable scaffold for the *IoT Data Integrity* paper lane.
 - deterministic record hashing for telemetry payloads
 - chained integrity metadata via `prev_record_hash`
 - optional HMAC-SHA256 authenticity layer with `key_id` + detached `signature`
-- device enrollment records with trust-anchor metadata and activation status
-- validation helper for record chains, including signature enforcement plus registry-based checks for active enrollment, key rotation mismatches, trusted anchors, and optional timestamp freshness / monotonicity enforcement
+- device enrollment records with trust-anchor metadata, activation status, and optional validity windows (`not_before` / `not_after`)
+- validation helper for record chains, including signature enforcement plus registry-based checks for active enrollment, key rotation mismatches, trusted anchors, enrollment validity windows, and optional timestamp freshness / monotonicity enforcement
 - structured verifier reports via `verify_chain_report(...)` so failures explain exactly which record/check failed
 - demo entrypoint showing signed chained telemetry records backed by a device registry
 - pytest coverage for valid chains, signature enforcement, tampering, broken linkage, enrollment mismatch, revoked devices, trust-anchor gating, and verifier-report output
@@ -33,6 +33,8 @@ registry = {
         key_id="device-root-v1",
         signing_key="lab-secret-01",
         trust_anchor="lab-ca-2026",
+        not_before="2026-03-12T18:55:00Z",
+        not_after="2026-03-12T20:00:00Z",
         metadata={"site": "rack-a3"},
     )
 }
@@ -68,6 +70,7 @@ assert report.to_dict() == {"ok": True, "verified_records": 1, "issues": []}
 - `require_monotonic_timestamps=True` enforces strictly increasing record timestamps across the chain
 - `reference_time=...` + `max_record_age_seconds=...` rejects stale telemetry outside the accepted freshness window
 - `reference_time=...` + `max_future_skew_seconds=...` rejects records that are too far ahead of verifier time
+- registry enrollments can also pin `not_before` / `not_after` windows so signed records are rejected if their timestamps fall outside the device credential validity interval
 
 These checks are off by default so existing integrations remain compatible.
 

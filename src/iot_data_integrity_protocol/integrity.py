@@ -36,6 +36,12 @@ def _normalize_reference_time(value: str | datetime | None) -> datetime | None:
     return _parse_timestamp(value)
 
 
+def _format_timestamp(value: datetime | None) -> str | None:
+    if value is None:
+        return None
+    return value.astimezone(timezone.utc).isoformat().replace("+00:00", "Z")
+
+
 @dataclass(frozen=True, slots=True)
 class DeviceEnrollment:
     device_id: str
@@ -43,6 +49,8 @@ class DeviceEnrollment:
     signing_key: str
     trust_anchor: str
     status: str = "active"
+    not_before: str | None = None
+    not_after: str | None = None
     metadata: dict[str, Any] = field(default_factory=dict)
 
     def is_active(self) -> bool:
@@ -54,6 +62,8 @@ class DeviceEnrollment:
             "key_id": self.key_id,
             "trust_anchor": self.trust_anchor,
             "status": self.status,
+            "not_before": self.not_before,
+            "not_after": self.not_after,
             "metadata": dict(self.metadata),
         }
 
@@ -164,14 +174,20 @@ def enroll_device(
     signing_key: str,
     trust_anchor: str,
     status: str = "active",
+    not_before: str | datetime | None = None,
+    not_after: str | datetime | None = None,
     metadata: dict[str, Any] | None = None,
 ) -> DeviceEnrollment:
+    normalized_not_before = _format_timestamp(_normalize_reference_time(not_before))
+    normalized_not_after = _format_timestamp(_normalize_reference_time(not_after))
     return DeviceEnrollment(
         device_id=device_id,
         key_id=key_id,
         signing_key=signing_key,
         trust_anchor=trust_anchor,
         status=status,
+        not_before=normalized_not_before,
+        not_after=normalized_not_after,
         metadata=dict(metadata or {}),
     )
 
@@ -406,6 +422,44 @@ def verify_chain_report(
                     ),
                 ),
             )
+        if enrollment is not None and enrollment.not_before is not None:
+            not_before = _parse_timestamp(enrollment.not_before)
+            if parsed_timestamp < not_before:
+                return ChainVerificationReport(
+                    ok=False,
+                    verified_records=record_index,
+                    issues=(
+                        VerificationIssue(
+                            code="device_enrollment_not_yet_valid",
+                            record_index=record_index,
+                            device_id=record.device_id,
+                            message="Record timestamp predates the device enrollment validity window.",
+                            details={
+                                "not_before": enrollment.not_before,
+                                "observed_timestamp": _format_timestamp(parsed_timestamp),
+                            },
+                        ),
+                    ),
+                )
+        if enrollment is not None and enrollment.not_after is not None:
+            not_after = _parse_timestamp(enrollment.not_after)
+            if parsed_timestamp > not_after:
+                return ChainVerificationReport(
+                    ok=False,
+                    verified_records=record_index,
+                    issues=(
+                        VerificationIssue(
+                            code="device_enrollment_expired",
+                            record_index=record_index,
+                            device_id=record.device_id,
+                            message="Record timestamp exceeds the device enrollment validity window.",
+                            details={
+                                "not_after": enrollment.not_after,
+                                "observed_timestamp": _format_timestamp(parsed_timestamp),
+                            },
+                        ),
+                    ),
+                )
         if require_monotonic_timestamps and previous_timestamp is not None and parsed_timestamp <= previous_timestamp:
             return ChainVerificationReport(
                 ok=False,
