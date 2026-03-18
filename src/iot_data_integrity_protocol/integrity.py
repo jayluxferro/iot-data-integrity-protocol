@@ -8,6 +8,9 @@ from dataclasses import dataclass, field
 from typing import Any
 
 
+_ENROLLMENT_BUNDLE_SCHEMA = "iot-enrollment-bundle/v1"
+
+
 def _canonical_json(obj: dict[str, Any]) -> str:
     return json.dumps(obj, sort_keys=True, separators=(",", ":"))
 
@@ -207,6 +210,128 @@ def build_record(
         prev_record_hash=prev_record_hash,
         key_id=key_id,
     ).finalize(signing_key=signing_key)
+
+
+def _enrollment_bundle_device_payload(enrollment: DeviceEnrollment) -> dict[str, Any]:
+    return {
+        "device_id": enrollment.device_id,
+        "key_id": enrollment.key_id,
+        "signing_key": enrollment.signing_key,
+        "trust_anchor": enrollment.trust_anchor,
+        "status": enrollment.status,
+        "not_before": enrollment.not_before,
+        "not_after": enrollment.not_after,
+        "metadata": dict(enrollment.metadata),
+    }
+
+
+def _canonicalize_bundle_payload(bundle: dict[str, Any]) -> dict[str, Any]:
+    devices = bundle.get("devices")
+    if not isinstance(devices, list):
+        raise ValueError("enrollment bundle must contain a list of devices")
+    canonical_devices: list[dict[str, Any]] = []
+    for entry in devices:
+        if not isinstance(entry, dict):
+            raise ValueError("enrollment bundle device entries must be dictionaries")
+        canonical_devices.append(
+            {
+                "device_id": str(entry["device_id"]),
+                "key_id": str(entry["key_id"]),
+                "signing_key": str(entry["signing_key"]),
+                "trust_anchor": str(entry["trust_anchor"]),
+                "status": str(entry.get("status", "active")),
+                "not_before": entry.get("not_before"),
+                "not_after": entry.get("not_after"),
+                "metadata": dict(entry.get("metadata") or {}),
+            }
+        )
+    canonical_devices.sort(key=lambda entry: entry["device_id"])
+    return {
+        "schema": str(bundle.get("schema") or _ENROLLMENT_BUNDLE_SCHEMA),
+        "bundle_key_id": str(bundle["bundle_key_id"]),
+        "generated_at": str(bundle["generated_at"]),
+        "devices": canonical_devices,
+        "metadata": dict(bundle.get("metadata") or {}),
+    }
+
+
+def export_enrollment_bundle(
+    device_registry: dict[str, DeviceEnrollment],
+    *,
+    bundle_signing_key: str,
+    bundle_key_id: str,
+    generated_at: str | datetime | None = None,
+    metadata: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    normalized_generated_at = _format_timestamp(_normalize_reference_time(generated_at) or datetime.now(timezone.utc))
+    assert normalized_generated_at is not None
+    payload = {
+        "schema": _ENROLLMENT_BUNDLE_SCHEMA,
+        "bundle_key_id": bundle_key_id,
+        "generated_at": normalized_generated_at,
+        "devices": [_enrollment_bundle_device_payload(device_registry[device_id]) for device_id in sorted(device_registry)],
+        "metadata": dict(metadata or {}),
+    }
+    signature = hmac.new(
+        bundle_signing_key.encode("utf-8"),
+        _canonical_json(payload).encode("utf-8"),
+        hashlib.sha256,
+    ).hexdigest()
+    return {**payload, "bundle_signature": signature}
+
+
+def verify_enrollment_bundle(
+    bundle: dict[str, Any],
+    *,
+    bundle_signing_key: str,
+    require_signature: bool = True,
+) -> bool:
+    if bundle.get("schema") != _ENROLLMENT_BUNDLE_SCHEMA:
+        return False
+    signature = bundle.get("bundle_signature")
+    if require_signature and not signature:
+        return False
+    try:
+        payload = _canonicalize_bundle_payload(bundle)
+    except (KeyError, TypeError, ValueError):
+        return False
+    expected_signature = hmac.new(
+        bundle_signing_key.encode("utf-8"),
+        _canonical_json(payload).encode("utf-8"),
+        hashlib.sha256,
+    ).hexdigest()
+    if signature is None:
+        return True
+    return hmac.compare_digest(str(signature), expected_signature)
+
+
+def load_enrollment_bundle(
+    bundle: dict[str, Any],
+    *,
+    bundle_signing_key: str | None = None,
+    require_signature: bool = True,
+) -> dict[str, DeviceEnrollment]:
+    if bundle.get("schema") != _ENROLLMENT_BUNDLE_SCHEMA:
+        raise ValueError(f"unsupported enrollment bundle schema: {bundle.get('schema')!r}")
+    if require_signature:
+        if bundle_signing_key is None:
+            raise ValueError("bundle_signing_key is required when require_signature=True")
+        if not verify_enrollment_bundle(bundle, bundle_signing_key=bundle_signing_key, require_signature=True):
+            raise ValueError("enrollment bundle signature verification failed")
+    payload = _canonicalize_bundle_payload(bundle)
+    registry: dict[str, DeviceEnrollment] = {}
+    for entry in payload["devices"]:
+        registry[entry["device_id"]] = enroll_device(
+            entry["device_id"],
+            key_id=entry["key_id"],
+            signing_key=entry["signing_key"],
+            trust_anchor=entry["trust_anchor"],
+            status=entry["status"],
+            not_before=entry.get("not_before"),
+            not_after=entry.get("not_after"),
+            metadata=dict(entry.get("metadata") or {}),
+        )
+    return registry
 
 
 def verify_chain(

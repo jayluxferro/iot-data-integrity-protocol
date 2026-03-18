@@ -7,6 +7,7 @@ Runnable scaffold for the *IoT Data Integrity* paper lane.
 - chained integrity metadata via `prev_record_hash`
 - optional HMAC-SHA256 authenticity layer with `key_id` + detached `signature`
 - device enrollment records with trust-anchor metadata, activation status, and optional validity windows (`not_before` / `not_after`)
+- signed enrollment-bundle export/load helpers so verifier-side device registries can be distributed as deterministic HMAC-protected artifacts
 - validation helper for record chains, including signature enforcement plus registry-based checks for active enrollment, key rotation mismatches, trusted anchors, enrollment validity windows, and optional timestamp freshness / monotonicity enforcement
 - structured verifier reports via `verify_chain_report(...)` so failures explain exactly which record/check failed
 - demo entrypoint showing signed chained telemetry records backed by a device registry
@@ -81,7 +82,25 @@ These checks are off by default so existing integrations remain compatible.
 - `device_id` — impacted device identity
 - `message` + `details` — human-readable explanation and structured fields for logs/UI
 
+## Signed enrollment bundles
+> Honest limitation: this scaffold still uses HMAC/shared-secret verification, so exported bundles contain verifier-side signing secrets. That is acceptable for a lab-side distribution artifact, but not a device-facing production PKI design.
+
+```python
+from iot_data_integrity_protocol import export_enrollment_bundle, load_enrollment_bundle
+
+bundle = export_enrollment_bundle(
+    registry,
+    bundle_signing_key="bundle-root-secret",
+    bundle_key_id="bundle-root-v1",
+)
+
+reloaded_registry = load_enrollment_bundle(bundle, bundle_signing_key="bundle-root-secret")
+assert reloaded_registry["sensor-01"].trust_anchor == registry["sensor-01"].trust_anchor
+```
+
+The exported bundle is deterministic, signature-protected, and preserves enrollment status (including revoked devices) plus optional validity windows.
+
 ## Next build targets
 - transport profiles for constrained devices
 - reproducible benchmark and replay fixtures
-- enrollment bundle signing / revocation-list distribution
+- revocation-list delta distribution beyond full-registry bundle export

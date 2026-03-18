@@ -1,6 +1,16 @@
 from __future__ import annotations
 
-from iot_data_integrity_protocol import build_record, enroll_device, verify_chain, verify_chain_report
+import pytest
+
+from iot_data_integrity_protocol import (
+    build_record,
+    enroll_device,
+    export_enrollment_bundle,
+    load_enrollment_bundle,
+    verify_chain,
+    verify_chain_report,
+    verify_enrollment_bundle,
+)
 
 
 SIGNING_KEYS = {"sensor-01": "lab-secret-01"}
@@ -277,6 +287,60 @@ def test_chain_verification_accepts_registry_backed_enrollment() -> None:
         require_registered_devices=True,
         trusted_anchors={"lab-ca-2026"},
     ) is True
+
+
+def test_enrollment_bundle_round_trip_preserves_registry_state() -> None:
+    bundle = export_enrollment_bundle(
+        DEVICE_REGISTRY,
+        bundle_signing_key="bundle-root-secret",
+        bundle_key_id="bundle-root-v1",
+        generated_at="2026-03-12T20:00:00Z",
+        metadata={"lab": "sperix"},
+    )
+
+    assert verify_enrollment_bundle(bundle, bundle_signing_key="bundle-root-secret") is True
+
+    reloaded_registry = load_enrollment_bundle(bundle, bundle_signing_key="bundle-root-secret")
+
+    assert reloaded_registry["sensor-01"].to_dict() == DEVICE_REGISTRY["sensor-01"].to_dict()
+    assert reloaded_registry["sensor-01"].signing_key == DEVICE_REGISTRY["sensor-01"].signing_key
+
+
+def test_enrollment_bundle_detects_tampering() -> None:
+    bundle = export_enrollment_bundle(
+        DEVICE_REGISTRY,
+        bundle_signing_key="bundle-root-secret",
+        bundle_key_id="bundle-root-v1",
+        generated_at="2026-03-12T20:00:00Z",
+    )
+    bundle["devices"][0]["trust_anchor"] = "evil-ca"
+
+    assert verify_enrollment_bundle(bundle, bundle_signing_key="bundle-root-secret") is False
+    with pytest.raises(ValueError, match="signature verification failed"):
+        load_enrollment_bundle(bundle, bundle_signing_key="bundle-root-secret")
+
+
+def test_enrollment_bundle_preserves_revoked_status() -> None:
+    revoked_registry = {
+        "sensor-01": enroll_device(
+            "sensor-01",
+            key_id="device-root-v1",
+            signing_key=SIGNING_KEYS["sensor-01"],
+            trust_anchor="lab-ca-2026",
+            status="revoked",
+            metadata={"reason": "compromised"},
+        )
+    }
+    bundle = export_enrollment_bundle(
+        revoked_registry,
+        bundle_signing_key="bundle-root-secret",
+        bundle_key_id="bundle-root-v1",
+    )
+
+    reloaded_registry = load_enrollment_bundle(bundle, bundle_signing_key="bundle-root-secret")
+
+    assert reloaded_registry["sensor-01"].status == "revoked"
+    assert reloaded_registry["sensor-01"].metadata["reason"] == "compromised"
 
 
 def test_chain_verification_rejects_unknown_device_when_registry_required() -> None:
