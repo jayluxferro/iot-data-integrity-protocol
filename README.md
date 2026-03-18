@@ -25,6 +25,7 @@ Runnable scaffold for the *IoT Data Integrity* paper lane.
 uv sync --group dev
 uv run pytest -q
 uv run iot-integrity-demo
+uv run iot-integrity-benchmark results/latest-verification-fixture.json --output results/latest-verification-benchmark.json
 ```
 
 ## Registry-backed usage
@@ -158,7 +159,22 @@ assert replay["matches_expected_report"] is True
 
 These fixtures are deterministic JSON artifacts meant for manuscript appendices, regression tests, and replay-oriented benchmark inputs. Honest limitation: they currently preserve verifier-side signing material when you include `signing_keys` or registry entries with shared HMAC secrets, so they are lab artifacts rather than production-safe evidence bundles.
 
+## Benchmark corpus summaries
+When you have more than one fixture, the corpus runner emits both machine-readable JSON and a markdown table that can drop directly into paper notes:
+
+```bash
+uv run iot-integrity-benchmark-corpus \
+  results/latest-verification-fixture.json \
+  fixtures/replay-window.json \
+  --iterations 250 \
+  --warmup-iterations 20 \
+  --output results/latest-corpus-benchmark.json \
+  --markdown-output results/latest-corpus-benchmark.md
+```
+
+This is useful for showing how different verifier policies or record-chain shapes affect replay latency without manually stitching together per-fixture runs.
+
 ## Next build targets
 - transport profiles for constrained devices
-- multi-fixture benchmark corpora and figure/table exporters for the manuscript lane
+- manuscript-ready figure exporters layered on top of the new corpus benchmark summaries
 - asymmetric / PKI-backed enrollment distribution so verifier artifacts do not need to carry shared HMAC secrets

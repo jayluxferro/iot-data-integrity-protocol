@@ -1,0 +1,68 @@
+{
+  "device_registry": [
+    {
+      "device_id": "sensor-01",
+      "key_id": "device-root-v1",
+      "metadata": {
+        "profile": "replay-window",
+        "site": "rack-b2"
+      },
+      "not_after": null,
+      "not_before": null,
+      "signing_key": "lab-secret-01",
+      "status": "active",
+      "trust_anchor": "lab-ca-2026"
+    }
+  ],
+  "expected_report": {
+    "issues": [
+      {
+        "code": "stale_timestamp",
+        "details": {
+          "age_seconds": 240.0,
+          "max_record_age_seconds": 120,
+          "observed_timestamp": "2026-03-12T18:57:00Z",
+          "reference_time": "2026-03-12T19:01:00Z"
+        },
+        "device_id": "sensor-01",
+        "message": "Record timestamp falls outside the allowed freshness window.",
+        "record_index": 0
+      }
+    ],
+    "ok": false,
+    "verified_records": 0
+  },
+  "fixture_id": "lab-replay-window-expired",
+  "generated_at": "2026-03-18T15:30:00Z",
+  "metadata": {
+    "scenario": "stale-record-rejected"
+  },
+  "records": [
+    {
+      "device_id": "sensor-01",
+      "key_id": "device-root-v1",
+      "payload": {
+        "humidity": 49,
+        "sequence": 1,
+        "temperature": 24.0
+      },
+      "prev_record_hash": null,
+      "record_hash": "892129566f459859b85a9d1e87e905e41943c9778585a392a69dcf37365035b8",
+      "signature": "21309064b39f238fe438c5dd935761a4b09203ccfdfe8b44c93f34b35f7ce5a0",
+      "timestamp": "2026-03-12T18:57:00Z"
+    }
+  ],
+  "schema": "iot-verification-fixture/v1",
+  "signing_keys": null,
+  "verification_policy": {
+    "max_future_skew_seconds": null,
+    "max_record_age_seconds": 120,
+    "reference_time": "2026-03-12T19:01:00Z",
+    "require_monotonic_timestamps": true,
+    "require_registered_devices": true,
+    "require_signatures": true,
+    "trusted_anchors": [
+      "lab-ca-2026"
+    ]
+  }
+}

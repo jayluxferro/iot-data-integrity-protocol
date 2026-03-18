@@ -29,17 +29,17 @@
     }
   },
   "latency_ns": {
-    "max": 30724,
-    "mean": 27522.632,
-    "median": 27442.0,
-    "min": 26124,
-    "p95": 28824
+    "max": 34411,
+    "mean": 27042.764,
+    "median": 26951.5,
+    "min": 25447,
+    "p95": 28204
   },
   "matches_expected_report_count": 250,
   "records_per_iteration": 2,
   "schema": "iot-verification-benchmark/v1",
-  "throughput_iterations_per_second": 35859.728,
-  "total_duration_ns": 6971609,
+  "throughput_iterations_per_second": 36476.712,
+  "total_duration_ns": 6853688,
   "verification_policy": {
     "max_future_skew_seconds": 5,
     "max_record_age_seconds": 120,

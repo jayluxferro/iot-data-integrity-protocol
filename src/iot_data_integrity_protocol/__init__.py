@@ -1,4 +1,8 @@
-from .benchmark import benchmark_verification_fixture
+from .benchmark import (
+    benchmark_verification_fixture,
+    benchmark_verification_fixture_corpus,
+    render_benchmark_corpus_markdown,
+)
 from .integrity import (
     ChainVerificationReport,
     DeviceEnrollment,
@@ -28,6 +32,8 @@ __all__ = [
     "apply_enrollment_delta",
     "apply_enrollment_delta_chain",
     "benchmark_verification_fixture",
+    "benchmark_verification_fixture_corpus",
+    "render_benchmark_corpus_markdown",
     "build_record",
     "enrollment_delta_hash",
     "enroll_device",
