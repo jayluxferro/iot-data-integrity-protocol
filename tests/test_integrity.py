@@ -768,6 +768,7 @@ def test_export_verification_fixture_round_trip_replays_expected_report() -> Non
     assert fixture["schema"] == "iot-verification-fixture/v1"
     assert fixture["fixture_id"] == "fresh-chain-fixture"
     assert fixture["metadata"] == {"scenario": "fresh-chain"}
+    assert fixture["transport_profile"] == {}
     assert replay["ok"] is True
     assert replay["matches_expected_report"] is True
     assert replay["report"] == fixture["expected_report"]

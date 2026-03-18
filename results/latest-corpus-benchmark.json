@@ -1,17 +1,30 @@
 {
   "aggregate": {
     "latency_ns": {
-      "max_p95": 29478,
-      "mean_of_means": 24707.578,
-      "min_p95": 22046
+      "max_p95": 28081,
+      "mean_of_means": 23628.36,
+      "min_p95": 21264
     },
     "matching_fixtures": 2,
     "throughput_iterations_per_second": {
-      "max": 46079.221,
-      "mean": 40554.397,
-      "min": 35029.573
+      "max": 47995.055,
+      "mean": 42360.1,
+      "min": 36725.145
     },
     "total_records_per_iteration": 3,
+    "transport_profiles": {
+      "names": [
+        "lorawan-uplink",
+        "mqtt-qos1"
+      ],
+      "payload_fitting_fixtures": 1,
+      "profile_count": 2,
+      "wire_bytes_per_iteration": {
+        "max": 728,
+        "mean": 534.5,
+        "min": 341
+      }
+    },
     "verified_ok_fixtures": 1
   },
   "fixture_count": 2,
@@ -49,17 +62,34 @@
         }
       },
       "latency_ns": {
-        "max": 34895,
-        "mean": 28175.32,
-        "median": 28056.0,
-        "min": 27016,
-        "p95": 29478
+        "max": 31024,
+        "mean": 26874.7,
+        "median": 26756.0,
+        "min": 25374,
+        "p95": 28081
       },
       "matches_expected_report_count": 250,
       "records_per_iteration": 2,
       "schema": "iot-verification-benchmark/v1",
-      "throughput_iterations_per_second": 35029.573,
-      "total_duration_ns": 7136827,
+      "throughput_iterations_per_second": 36725.145,
+      "total_duration_ns": 6807325,
+      "transport_summary": {
+        "estimated_wire_bytes_per_iteration": 728,
+        "fits_max_payload": true,
+        "profile": {
+          "estimated_overhead_bytes": 18,
+          "max_payload_bytes": 512,
+          "name": "mqtt-qos1",
+          "notes": "Lab baseline transport envelope for buffered broker uplink."
+        },
+        "record_bytes": {
+          "max": 377,
+          "mean": 346,
+          "min": 315,
+          "total": 692
+        },
+        "records": 2
+      },
       "verification_policy": {
         "max_future_skew_seconds": 5,
         "max_record_age_seconds": 120,
@@ -133,17 +163,34 @@
         }
       },
       "latency_ns": {
-        "max": 24531,
-        "mean": 21239.836,
-        "median": 21178.0,
-        "min": 19973,
-        "p95": 22046
+        "max": 28109,
+        "mean": 20382.02,
+        "median": 20303.5,
+        "min": 18889,
+        "p95": 21264
       },
       "matches_expected_report_count": 250,
       "records_per_iteration": 1,
       "schema": "iot-verification-benchmark/v1",
-      "throughput_iterations_per_second": 46079.221,
-      "total_duration_ns": 5425439,
+      "throughput_iterations_per_second": 47995.055,
+      "total_duration_ns": 5208870,
+      "transport_summary": {
+        "estimated_wire_bytes_per_iteration": 341,
+        "fits_max_payload": false,
+        "profile": {
+          "estimated_overhead_bytes": 13,
+          "max_payload_bytes": 64,
+          "name": "lorawan-uplink",
+          "notes": "Tight uplink budget used to expose constrained-link fit gaps."
+        },
+        "record_bytes": {
+          "max": 328,
+          "mean": 328,
+          "min": 328,
+          "total": 328
+        },
+        "records": 1
+      },
       "verification_policy": {
         "max_future_skew_seconds": null,
         "max_record_age_seconds": 120,

@@ -451,6 +451,7 @@ def export_verification_fixture(
     max_record_age_seconds: int | None = None,
     max_future_skew_seconds: int | None = None,
     metadata: dict[str, Any] | None = None,
+    transport_profile: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     normalized_generated_at = _format_timestamp(_normalize_reference_time(generated_at) or datetime.now(timezone.utc))
     assert normalized_generated_at is not None
@@ -485,6 +486,7 @@ def export_verification_fixture(
         },
         "expected_report": report.to_dict(),
         "metadata": dict(metadata or {}),
+        "transport_profile": dict(transport_profile or {}),
     }
 
 

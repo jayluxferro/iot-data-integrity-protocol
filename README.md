@@ -10,7 +10,7 @@ Runnable scaffold for the *IoT Data Integrity* paper lane.
 - signed enrollment-bundle export/load helpers so verifier-side device registries can be distributed as deterministic HMAC-protected artifacts
 - signed enrollment-delta export/apply helpers so revocation, key rotation, and device add/remove changes can be distributed incrementally instead of resending the full registry each time
 - optional enrollment-delta sequence numbers plus previous-delta hashes so lab sync jobs can enforce ordered lineage instead of applying detached updates blindly
-- reproducible verification-fixture export/replay helpers so manuscript examples and replay-oriented benchmarks can pin an expected verifier report alongside the exact record chain and policy inputs
+- reproducible verification-fixture export/replay helpers so manuscript examples and replay-oriented benchmarks can pin an expected verifier report alongside the exact record chain, transport assumptions, and policy inputs
 - validation helper for record chains, including signature enforcement plus registry-based checks for active enrollment, key rotation mismatches, trusted anchors, enrollment validity windows, and optional timestamp freshness / monotonicity enforcement
 - structured verifier reports via `verify_chain_report(...)` so failures explain exactly which record/check failed
 - demo entrypoint showing signed chained telemetry records backed by a device registry
@@ -152,13 +152,18 @@ fixture = export_verification_fixture(
     require_registered_devices=True,
     reference_time="2026-03-12T19:01:00Z",
     max_record_age_seconds=120,
+    transport_profile={
+        "name": "mqtt-qos1",
+        "max_payload_bytes": 512,
+        "estimated_overhead_bytes": 18,
+    },
 )
 
 replay = replay_verification_fixture(fixture)
 assert replay["matches_expected_report"] is True
 ```
 
-These fixtures are deterministic JSON artifacts meant for manuscript appendices, regression tests, and replay-oriented benchmark inputs. Honest limitation: they currently preserve verifier-side signing material when you include `signing_keys` or registry entries with shared HMAC secrets, so they are lab artifacts rather than production-safe evidence bundles.
+These fixtures are deterministic JSON artifacts meant for manuscript appendices, regression tests, and replay-oriented benchmark inputs. They can also carry declared transport ceilings/overheads so corpus summaries can report whether a record chain fits a constrained link budget. Honest limitation: they currently preserve verifier-side signing material when you include `signing_keys` or registry entries with shared HMAC secrets, so they are lab artifacts rather than production-safe evidence bundles.
 
 ## Benchmark corpus summaries
 When you have more than one fixture, the corpus runner emits both machine-readable JSON and a markdown table that can drop directly into paper notes:
@@ -173,7 +178,7 @@ uv run iot-integrity-benchmark-corpus \
   --markdown-output results/latest-corpus-benchmark.md
 ```
 
-This is useful for showing how different verifier policies or record-chain shapes affect replay latency without manually stitching together per-fixture runs.
+This is useful for showing how different verifier policies, record-chain shapes, or declared transport envelopes affect replay latency without manually stitching together per-fixture runs.
 
 ## Manuscript-ready figure pack
 `iot-integrity-manuscript` converts a corpus benchmark JSON artifact into deterministic SVGs plus figure notes:
@@ -187,7 +192,7 @@ uv run iot-integrity-manuscript \
 The current figure pack writes:
 - `latency-by-fixture.svg` — mean and p95 replay latency bars for each fixture
 - `throughput-by-fixture.svg` — throughput bars with expected-report agreement markers
-- `figure-notes.md` — honest manuscript notes on corpus size, simulator-only evidence depth, and remaining gaps
+- `figure-notes.md` — honest manuscript notes on corpus size, declared transport envelopes, simulator-only evidence depth, and remaining gaps
 
 Honest limitation: these visuals summarize deterministic replay fixtures, not hardware-in-the-loop or field telemetry evidence.
 

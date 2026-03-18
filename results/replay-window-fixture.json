@@ -54,6 +54,12 @@
   ],
   "schema": "iot-verification-fixture/v1",
   "signing_keys": null,
+  "transport_profile": {
+    "estimated_overhead_bytes": 13,
+    "max_payload_bytes": 64,
+    "name": "lorawan-uplink",
+    "notes": "Tight uplink budget used to expose constrained-link fit gaps."
+  },
   "verification_policy": {
     "max_future_skew_seconds": null,
     "max_record_age_seconds": 120,

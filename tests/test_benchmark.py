@@ -20,7 +20,13 @@ from iot_data_integrity_protocol import (
 from iot_data_integrity_protocol.benchmark import main, main_corpus, main_figures
 
 
-def _fixture(*, fixture_id: str = "benchmark-smoke", temperature: float = 24.2, humidity: int | None = None) -> dict:
+def _fixture(
+    *,
+    fixture_id: str = "benchmark-smoke",
+    temperature: float = 24.2,
+    humidity: int | None = None,
+    transport_profile: dict | None = None,
+) -> dict:
     registry = {
         "sensor-01": enroll_device(
             "sensor-01",
@@ -48,11 +54,22 @@ def _fixture(*, fixture_id: str = "benchmark-smoke", temperature: float = 24.2, 
         require_registered_devices=True,
         trusted_anchors={"lab-ca-2026"},
         metadata={"temperature": temperature},
+        transport_profile=transport_profile,
     )
 
 
 def test_benchmark_verification_fixture_reports_latency_stats() -> None:
-    summary = benchmark_verification_fixture(_fixture(), iterations=5, warmup_iterations=1)
+    summary = benchmark_verification_fixture(
+        _fixture(
+            transport_profile={
+                "name": "mqtt-qos1",
+                "max_payload_bytes": 512,
+                "estimated_overhead_bytes": 18,
+            }
+        ),
+        iterations=5,
+        warmup_iterations=1,
+    )
 
     assert summary["schema"] == "iot-verification-benchmark/v1"
     assert summary["fixture_id"] == "benchmark-smoke"
@@ -63,6 +80,8 @@ def test_benchmark_verification_fixture_reports_latency_stats() -> None:
     assert summary["verified_ok_count"] == 5
     assert summary["throughput_iterations_per_second"] > 0
     assert summary["last_replay"]["matches_expected_report"] is True
+    assert summary["transport_summary"]["profile"]["name"] == "mqtt-qos1"
+    assert summary["transport_summary"]["fits_max_payload"] is True
     assert summary["latency_ns"]["min"] > 0
     assert summary["latency_ns"]["min"] <= summary["latency_ns"]["median"] <= summary["latency_ns"]["max"]
     assert summary["latency_ns"]["p95"] >= summary["latency_ns"]["median"]
@@ -90,8 +109,25 @@ def test_benchmark_verification_fixture_rejects_invalid_iteration_counts() -> No
 
 def test_benchmark_verification_fixture_corpus_summarizes_multiple_fixtures() -> None:
     fixtures = [
-        _fixture(fixture_id="benchmark-smoke-a", temperature=24.2),
-        _fixture(fixture_id="benchmark-smoke-b", temperature=25.1, humidity=47),
+        _fixture(
+            fixture_id="benchmark-smoke-a",
+            temperature=24.2,
+            transport_profile={
+                "name": "mqtt-qos1",
+                "max_payload_bytes": 512,
+                "estimated_overhead_bytes": 18,
+            },
+        ),
+        _fixture(
+            fixture_id="benchmark-smoke-b",
+            temperature=25.1,
+            humidity=47,
+            transport_profile={
+                "name": "lorawan-uplink",
+                "max_payload_bytes": 64,
+                "estimated_overhead_bytes": 13,
+            },
+        ),
     ]
 
     summary = benchmark_verification_fixture_corpus(fixtures, iterations=4, warmup_iterations=1)
@@ -103,12 +139,16 @@ def test_benchmark_verification_fixture_corpus_summarizes_multiple_fixtures() ->
     assert summary["aggregate"]["total_records_per_iteration"] == 2
     assert summary["aggregate"]["throughput_iterations_per_second"]["min"] > 0
     assert summary["aggregate"]["latency_ns"]["max_p95"] >= summary["aggregate"]["latency_ns"]["min_p95"]
+    assert summary["aggregate"]["transport_profiles"]["profile_count"] == 2
+    assert summary["aggregate"]["transport_profiles"]["payload_fitting_fixtures"] == 1
     assert [fixture["fixture_id"] for fixture in summary["fixtures"]] == ["benchmark-smoke-a", "benchmark-smoke-b"]
 
     markdown = render_benchmark_corpus_markdown(summary)
     assert "# IoT verification benchmark corpus" in markdown
     assert "benchmark-smoke-a" in markdown
+    assert "mqtt-qos1" in markdown
     assert "benchmark-smoke-b" in markdown
+    assert "| no |" in markdown
 
 
 def test_benchmark_verification_fixture_corpus_rejects_empty_input() -> None:
@@ -119,8 +159,25 @@ def test_benchmark_verification_fixture_corpus_rejects_empty_input() -> None:
 def test_benchmark_figure_pack_renders_svg_artifacts() -> None:
     summary = benchmark_verification_fixture_corpus(
         [
-            _fixture(fixture_id="benchmark-smoke-a", temperature=24.2),
-            _fixture(fixture_id="benchmark-smoke-b", temperature=25.1, humidity=47),
+            _fixture(
+                fixture_id="benchmark-smoke-a",
+                temperature=24.2,
+                transport_profile={
+                    "name": "mqtt-qos1",
+                    "max_payload_bytes": 512,
+                    "estimated_overhead_bytes": 18,
+                },
+            ),
+            _fixture(
+                fixture_id="benchmark-smoke-b",
+                temperature=25.1,
+                humidity=47,
+                transport_profile={
+                    "name": "lorawan-uplink",
+                    "max_payload_bytes": 64,
+                    "estimated_overhead_bytes": 13,
+                },
+            ),
         ],
         iterations=4,
         warmup_iterations=1,
@@ -138,6 +195,8 @@ def test_benchmark_figure_pack_renders_svg_artifacts() -> None:
     assert "IoT verifier throughput and expected-report stability" in throughput_svg
     assert "all iterations matched expected report" in throughput_svg
     assert "# Figure notes" in notes
+    assert "lorawan-uplink" in notes
+    assert "Payload-fit coverage" in notes
     assert "simulator-grade" in notes
     assert set(figure_pack) == {"latency-by-fixture.svg", "throughput-by-fixture.svg", "figure-notes.md"}
 

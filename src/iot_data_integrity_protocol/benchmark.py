@@ -11,6 +11,56 @@ from typing import Any
 from .integrity import replay_verification_fixture
 
 
+def _canonical_json_bytes(payload: dict[str, Any]) -> int:
+    return len(json.dumps(payload, sort_keys=True, separators=(",", ":")).encode("utf-8"))
+
+
+def _fixture_transport_summary(fixture: dict[str, Any]) -> dict[str, Any] | None:
+    profile = fixture.get("transport_profile")
+    if not isinstance(profile, dict) or not profile:
+        return None
+
+    records = fixture.get("records")
+    if not isinstance(records, list):
+        return {"profile": dict(profile)}
+
+    record_sizes = [
+        _canonical_json_bytes(record)
+        for record in records
+        if isinstance(record, dict)
+    ]
+    if not record_sizes:
+        return {"profile": dict(profile)}
+
+    max_payload_bytes = profile.get("max_payload_bytes")
+    overhead_bytes = profile.get("estimated_overhead_bytes", 0)
+    try:
+        normalized_max_payload_bytes = int(max_payload_bytes) if max_payload_bytes is not None else None
+    except (TypeError, ValueError):
+        normalized_max_payload_bytes = None
+    try:
+        normalized_overhead_bytes = max(0, int(overhead_bytes))
+    except (TypeError, ValueError):
+        normalized_overhead_bytes = 0
+
+    return {
+        "profile": dict(profile),
+        "records": len(record_sizes),
+        "record_bytes": {
+            "min": min(record_sizes),
+            "max": max(record_sizes),
+            "mean": round(mean(record_sizes), 3),
+            "total": sum(record_sizes),
+        },
+        "estimated_wire_bytes_per_iteration": sum(size + normalized_overhead_bytes for size in record_sizes),
+        "fits_max_payload": (
+            None
+            if normalized_max_payload_bytes is None
+            else all(size <= normalized_max_payload_bytes for size in record_sizes)
+        ),
+    }
+
+
 _CORPUS_BENCHMARK_SCHEMA = "iot-verification-benchmark-corpus/v1"
 _SVG_WIDTH = 760
 _SVG_HEIGHT = 420
@@ -78,6 +128,7 @@ def benchmark_verification_fixture(
     fixture_id = fixture.get("fixture_id")
     records = fixture.get("records")
     verification_policy = fixture.get("verification_policy")
+    transport_summary = _fixture_transport_summary(fixture)
 
     return {
         "schema": "iot-verification-benchmark/v1",
@@ -86,6 +137,7 @@ def benchmark_verification_fixture(
         "warmup_iterations": warmup_iterations,
         "records_per_iteration": len(records) if isinstance(records, list) else None,
         "verification_policy": verification_policy if isinstance(verification_policy, dict) else None,
+        "transport_summary": transport_summary,
         "matches_expected_report_count": matches_expected_report_count,
         "verified_ok_count": verified_ok_count,
         "total_duration_ns": total_duration_ns,
@@ -133,6 +185,9 @@ def benchmark_verification_fixture_corpus(
     p95_latencies = [int(item["latency_ns"]["p95"]) for item in per_fixture]
     matching_fixtures = sum(1 for item in per_fixture if item["matches_expected_report_count"] == item["iterations"])
     verified_ok_fixtures = sum(1 for item in per_fixture if item["verified_ok_count"] == item["iterations"])
+    transport_fixtures = [item["transport_summary"] for item in per_fixture if isinstance(item.get("transport_summary"), dict)]
+    wire_bytes = [int(item["estimated_wire_bytes_per_iteration"]) for item in transport_fixtures if "estimated_wire_bytes_per_iteration" in item]
+    fitting_fixtures = sum(1 for item in transport_fixtures if item.get("fits_max_payload") is True)
 
     return {
         "schema": _CORPUS_BENCHMARK_SCHEMA,
@@ -153,6 +208,20 @@ def benchmark_verification_fixture_corpus(
                 "mean_of_means": round(mean(mean_latencies), 3),
                 "max_p95": max(p95_latencies),
                 "min_p95": min(p95_latencies),
+            },
+            "transport_profiles": {
+                "profile_count": len(transport_fixtures),
+                "payload_fitting_fixtures": fitting_fixtures,
+                "wire_bytes_per_iteration": None if not wire_bytes else {
+                    "min": min(wire_bytes),
+                    "max": max(wire_bytes),
+                    "mean": round(mean(wire_bytes), 3),
+                },
+                "names": sorted({
+                    str(item.get("profile", {}).get("name"))
+                    for item in transport_fixtures
+                    if item.get("profile", {}).get("name")
+                }),
             },
         },
     }
@@ -184,22 +253,31 @@ def render_benchmark_corpus_markdown(summary: dict[str, Any]) -> str:
             f"{summary['aggregate']['matching_fixtures']}/{summary['fixture_count']}"
         ),
         "",
-        "| fixture | records/iter | ok iters | match iters | throughput iter/s | latency mean ns | latency p95 ns |",
-        "| --- | ---: | ---: | ---: | ---: | ---: | ---: |",
+        "| fixture | transport | records/iter | ok iters | match iters | throughput iter/s | latency mean ns | latency p95 ns | est. wire bytes | payload fit |",
+        "| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |",
     ]
     for fixture in summary["fixtures"]:
         fixture_label = fixture.get("fixture_id") or f"fixture-{fixture['fixture_index']}"
         if fixture.get("fixture_path"):
             fixture_label = f"{fixture_label} (`{fixture['fixture_path']}`)"
+        transport_summary = fixture.get("transport_summary") or {}
+        profile = transport_summary.get("profile") or {}
         lines.append(
-            "| {fixture} | {records} | {ok_iters} | {match_iters} | {throughput} | {mean_latency} | {p95_latency} |".format(
+            "| {fixture} | {transport} | {records} | {ok_iters} | {match_iters} | {throughput} | {mean_latency} | {p95_latency} | {wire_bytes} | {payload_fit} |".format(
                 fixture=fixture_label,
+                transport=profile.get("name", "n/a"),
                 records=fixture.get("records_per_iteration") or 0,
                 ok_iters=fixture.get("verified_ok_count") or 0,
                 match_iters=fixture.get("matches_expected_report_count") or 0,
                 throughput=fixture.get("throughput_iterations_per_second"),
                 mean_latency=fixture["latency_ns"]["mean"],
                 p95_latency=fixture["latency_ns"]["p95"],
+                wire_bytes=transport_summary.get("estimated_wire_bytes_per_iteration", "n/a"),
+                payload_fit=(
+                    "yes" if transport_summary.get("fits_max_payload") is True
+                    else "no" if transport_summary.get("fits_max_payload") is False
+                    else "n/a"
+                ),
             )
         )
     return "\n".join(lines)
@@ -392,6 +470,8 @@ def render_benchmark_figure_notes(summary: dict[str, Any]) -> str:
     if summary.get("schema") != _CORPUS_BENCHMARK_SCHEMA:
         raise ValueError(f"unsupported corpus benchmark schema: {summary.get('schema')!r}")
     fixture_labels = [fixture.get("fixture_id") or f"fixture-{fixture['fixture_index']}" for fixture in summary["fixtures"]]
+    transport_profiles = summary["aggregate"].get("transport_profiles") or {}
+    wire_bytes = transport_profiles.get("wire_bytes_per_iteration")
     return "\n".join(
         [
             "# Figure notes",
@@ -406,6 +486,20 @@ def render_benchmark_figure_notes(summary: dict[str, Any]) -> str:
                 f"{summary['aggregate']['latency_ns']['min_p95']}..{summary['aggregate']['latency_ns']['max_p95']} ns."
             ),
             f"- Fixtures in this figure pack: {', '.join(fixture_labels)}.",
+            (
+                "- Included transport profiles: "
+                f"{', '.join(transport_profiles.get('names') or ['none declared'])}."
+            ),
+            (
+                "- Estimated wire cost per iteration spans "
+                f"{wire_bytes['min']}..{wire_bytes['max']} bytes."
+                if wire_bytes
+                else "- Estimated wire cost per iteration is unavailable because no transport profiles were declared."
+            ),
+            (
+                "- Payload-fit coverage: "
+                f"{transport_profiles.get('payload_fitting_fixtures', 0)}/{transport_profiles.get('profile_count', 0)} transport-profiled fixtures fit within their declared per-record payload ceilings."
+            ),
             (
                 "- Evidence depth remains simulator-grade: these figures come from deterministic replay fixtures and benchmark loops, "
                 "not from hardware-in-the-loop device runs or field telemetry."

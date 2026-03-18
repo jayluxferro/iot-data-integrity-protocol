@@ -52,6 +52,12 @@
   ],
   "schema": "iot-verification-fixture/v1",
   "signing_keys": null,
+  "transport_profile": {
+    "estimated_overhead_bytes": 18,
+    "max_payload_bytes": 512,
+    "name": "mqtt-qos1",
+    "notes": "Lab baseline transport envelope for buffered broker uplink."
+  },
   "verification_policy": {
     "max_future_skew_seconds": 5,
     "max_record_age_seconds": 120,
