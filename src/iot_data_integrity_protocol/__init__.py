@@ -3,13 +3,16 @@ from .integrity import (
     DeviceEnrollment,
     IntegrityRecord,
     VerificationIssue,
+    apply_enrollment_delta,
     build_record,
     enroll_device,
     export_enrollment_bundle,
+    export_enrollment_delta,
     load_enrollment_bundle,
     verify_chain,
     verify_chain_report,
     verify_enrollment_bundle,
+    verify_enrollment_delta,
 )
 
 __all__ = [
@@ -17,11 +20,14 @@ __all__ = [
     "DeviceEnrollment",
     "IntegrityRecord",
     "VerificationIssue",
+    "apply_enrollment_delta",
     "build_record",
     "enroll_device",
     "export_enrollment_bundle",
+    "export_enrollment_delta",
     "load_enrollment_bundle",
     "verify_chain",
     "verify_chain_report",
     "verify_enrollment_bundle",
+    "verify_enrollment_delta",
 ]

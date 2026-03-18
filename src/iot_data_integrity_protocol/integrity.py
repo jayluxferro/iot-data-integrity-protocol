@@ -9,6 +9,7 @@ from typing import Any
 
 
 _ENROLLMENT_BUNDLE_SCHEMA = "iot-enrollment-bundle/v1"
+_ENROLLMENT_DELTA_SCHEMA = "iot-enrollment-delta/v1"
 
 
 def _canonical_json(obj: dict[str, Any]) -> str:
@@ -225,6 +226,62 @@ def _enrollment_bundle_device_payload(enrollment: DeviceEnrollment) -> dict[str,
     }
 
 
+def _registry_payload(device_registry: dict[str, DeviceEnrollment]) -> list[dict[str, Any]]:
+    return [_enrollment_bundle_device_payload(device_registry[device_id]) for device_id in sorted(device_registry)]
+
+
+def _registry_state_hash(device_registry: dict[str, DeviceEnrollment]) -> str:
+    return _sha256_hex(_canonical_json({"devices": _registry_payload(device_registry)}))
+
+
+def _canonicalize_delta_payload(delta: dict[str, Any]) -> dict[str, Any]:
+    changes = delta.get("changes")
+    if not isinstance(changes, list):
+        raise ValueError("enrollment delta must contain a list of changes")
+    canonical_changes: list[dict[str, Any]] = []
+    for entry in changes:
+        if not isinstance(entry, dict):
+            raise ValueError("enrollment delta changes must be dictionaries")
+        operation = str(entry.get("op") or "")
+        if operation == "remove":
+            canonical_changes.append({"op": "remove", "device_id": str(entry["device_id"])})
+            continue
+        if operation != "upsert":
+            raise ValueError(f"unsupported enrollment delta operation: {operation!r}")
+        device = entry.get("device")
+        if not isinstance(device, dict):
+            raise ValueError("upsert enrollment delta changes must include a device payload")
+        canonical_changes.append(
+            {
+                "op": "upsert",
+                "device": {
+                    "device_id": str(device["device_id"]),
+                    "key_id": str(device["key_id"]),
+                    "signing_key": str(device["signing_key"]),
+                    "trust_anchor": str(device["trust_anchor"]),
+                    "status": str(device.get("status", "active")),
+                    "not_before": device.get("not_before"),
+                    "not_after": device.get("not_after"),
+                    "metadata": dict(device.get("metadata") or {}),
+                },
+            }
+        )
+    canonical_changes.sort(
+        key=lambda entry: (
+            str(entry.get("device_id") or entry["device"]["device_id"]),
+            str(entry["op"]),
+        )
+    )
+    return {
+        "schema": str(delta.get("schema") or _ENROLLMENT_DELTA_SCHEMA),
+        "delta_key_id": str(delta["delta_key_id"]),
+        "generated_at": str(delta["generated_at"]),
+        "base_registry_hash": str(delta["base_registry_hash"]),
+        "changes": canonical_changes,
+        "metadata": dict(delta.get("metadata") or {}),
+    }
+
+
 def _canonicalize_bundle_payload(bundle: dict[str, Any]) -> dict[str, Any]:
     devices = bundle.get("devices")
     if not isinstance(devices, list):
@@ -269,7 +326,7 @@ def export_enrollment_bundle(
         "schema": _ENROLLMENT_BUNDLE_SCHEMA,
         "bundle_key_id": bundle_key_id,
         "generated_at": normalized_generated_at,
-        "devices": [_enrollment_bundle_device_payload(device_registry[device_id]) for device_id in sorted(device_registry)],
+        "devices": _registry_payload(device_registry),
         "metadata": dict(metadata or {}),
     }
     signature = hmac.new(
@@ -332,6 +389,108 @@ def load_enrollment_bundle(
             metadata=dict(entry.get("metadata") or {}),
         )
     return registry
+
+
+def export_enrollment_delta(
+    base_registry: dict[str, DeviceEnrollment],
+    updated_registry: dict[str, DeviceEnrollment],
+    *,
+    delta_signing_key: str,
+    delta_key_id: str,
+    generated_at: str | datetime | None = None,
+    metadata: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    normalized_generated_at = _format_timestamp(_normalize_reference_time(generated_at) or datetime.now(timezone.utc))
+    assert normalized_generated_at is not None
+    changes: list[dict[str, Any]] = []
+    for device_id in sorted(set(base_registry) | set(updated_registry)):
+        base_payload = _enrollment_bundle_device_payload(base_registry[device_id]) if device_id in base_registry else None
+        updated_payload = _enrollment_bundle_device_payload(updated_registry[device_id]) if device_id in updated_registry else None
+        if updated_payload is None:
+            changes.append({"op": "remove", "device_id": device_id})
+            continue
+        if base_payload != updated_payload:
+            changes.append({"op": "upsert", "device": updated_payload})
+
+    payload = {
+        "schema": _ENROLLMENT_DELTA_SCHEMA,
+        "delta_key_id": delta_key_id,
+        "generated_at": normalized_generated_at,
+        "base_registry_hash": _registry_state_hash(base_registry),
+        "changes": changes,
+        "metadata": dict(metadata or {}),
+    }
+    signature = hmac.new(
+        delta_signing_key.encode("utf-8"),
+        _canonical_json(payload).encode("utf-8"),
+        hashlib.sha256,
+    ).hexdigest()
+    return {**payload, "delta_signature": signature}
+
+
+def verify_enrollment_delta(
+    delta: dict[str, Any],
+    *,
+    delta_signing_key: str,
+    require_signature: bool = True,
+) -> bool:
+    if delta.get("schema") != _ENROLLMENT_DELTA_SCHEMA:
+        return False
+    signature = delta.get("delta_signature")
+    if require_signature and not signature:
+        return False
+    try:
+        payload = _canonicalize_delta_payload(delta)
+    except (KeyError, TypeError, ValueError):
+        return False
+    expected_signature = hmac.new(
+        delta_signing_key.encode("utf-8"),
+        _canonical_json(payload).encode("utf-8"),
+        hashlib.sha256,
+    ).hexdigest()
+    if signature is None:
+        return True
+    return hmac.compare_digest(str(signature), expected_signature)
+
+
+def apply_enrollment_delta(
+    device_registry: dict[str, DeviceEnrollment],
+    delta: dict[str, Any],
+    *,
+    delta_signing_key: str | None = None,
+    require_signature: bool = True,
+    allow_base_registry_mismatch: bool = False,
+) -> dict[str, DeviceEnrollment]:
+    if delta.get("schema") != _ENROLLMENT_DELTA_SCHEMA:
+        raise ValueError(f"unsupported enrollment delta schema: {delta.get('schema')!r}")
+    if require_signature:
+        if delta_signing_key is None:
+            raise ValueError("delta_signing_key is required when require_signature=True")
+        if not verify_enrollment_delta(delta, delta_signing_key=delta_signing_key, require_signature=True):
+            raise ValueError("enrollment delta signature verification failed")
+
+    payload = _canonicalize_delta_payload(delta)
+    expected_base_hash = _registry_state_hash(device_registry)
+    if not allow_base_registry_mismatch and payload["base_registry_hash"] != expected_base_hash:
+        raise ValueError("enrollment delta base registry hash does not match the provided registry")
+
+    updated_registry = dict(device_registry)
+    for change in payload["changes"]:
+        if change["op"] == "remove":
+            updated_registry.pop(change["device_id"], None)
+            continue
+        entry = change["device"]
+        updated_registry[entry["device_id"]] = enroll_device(
+            entry["device_id"],
+            key_id=entry["key_id"],
+            signing_key=entry["signing_key"],
+            trust_anchor=entry["trust_anchor"],
+            status=entry["status"],
+            not_before=entry.get("not_before"),
+            not_after=entry.get("not_after"),
+            metadata=dict(entry.get("metadata") or {}),
+        )
+    return updated_registry
 
 
 def verify_chain(

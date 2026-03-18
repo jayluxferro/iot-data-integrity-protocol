@@ -3,13 +3,16 @@ from __future__ import annotations
 import pytest
 
 from iot_data_integrity_protocol import (
+    apply_enrollment_delta,
     build_record,
     enroll_device,
     export_enrollment_bundle,
+    export_enrollment_delta,
     load_enrollment_bundle,
     verify_chain,
     verify_chain_report,
     verify_enrollment_bundle,
+    verify_enrollment_delta,
 )
 
 
@@ -341,6 +344,119 @@ def test_enrollment_bundle_preserves_revoked_status() -> None:
 
     assert reloaded_registry["sensor-01"].status == "revoked"
     assert reloaded_registry["sensor-01"].metadata["reason"] == "compromised"
+
+
+def test_enrollment_delta_round_trip_updates_and_removes_devices() -> None:
+    base_registry = {
+        "sensor-01": DEVICE_REGISTRY["sensor-01"],
+        "sensor-02": enroll_device(
+            "sensor-02",
+            key_id="device-root-v2",
+            signing_key="lab-secret-02",
+            trust_anchor="lab-ca-2026",
+            metadata={"site": "rack-a4"},
+        ),
+    }
+    updated_registry = {
+        "sensor-01": enroll_device(
+            "sensor-01",
+            key_id="device-root-v1",
+            signing_key=SIGNING_KEYS["sensor-01"],
+            trust_anchor="lab-ca-2026",
+            status="revoked",
+            metadata={"site": "rack-a3", "reason": "suspected cloning"},
+        ),
+        "sensor-03": enroll_device(
+            "sensor-03",
+            key_id="device-root-v3",
+            signing_key="lab-secret-03",
+            trust_anchor="lab-ca-2026",
+            metadata={"site": "rack-b1"},
+        ),
+    }
+    delta = export_enrollment_delta(
+        base_registry,
+        updated_registry,
+        delta_signing_key="delta-root-secret",
+        delta_key_id="delta-root-v1",
+        generated_at="2026-03-12T21:00:00Z",
+        metadata={"lab": "sperix", "reason": "revocation-sync"},
+    )
+
+    assert verify_enrollment_delta(delta, delta_signing_key="delta-root-secret") is True
+
+    applied_registry = apply_enrollment_delta(
+        base_registry,
+        delta,
+        delta_signing_key="delta-root-secret",
+    )
+
+    assert sorted(applied_registry) == ["sensor-01", "sensor-03"]
+    assert applied_registry["sensor-01"].status == "revoked"
+    assert applied_registry["sensor-01"].metadata["reason"] == "suspected cloning"
+    assert applied_registry["sensor-03"].trust_anchor == "lab-ca-2026"
+    assert applied_registry["sensor-03"].metadata["site"] == "rack-b1"
+
+
+def test_enrollment_delta_detects_tampering() -> None:
+    updated_registry = {
+        "sensor-01": enroll_device(
+            "sensor-01",
+            key_id="device-root-v1",
+            signing_key=SIGNING_KEYS["sensor-01"],
+            trust_anchor="lab-ca-2026",
+            status="revoked",
+        )
+    }
+    delta = export_enrollment_delta(
+        DEVICE_REGISTRY,
+        updated_registry,
+        delta_signing_key="delta-root-secret",
+        delta_key_id="delta-root-v1",
+        generated_at="2026-03-12T21:00:00Z",
+    )
+    delta["changes"][0]["device"]["trust_anchor"] = "evil-ca"
+
+    assert verify_enrollment_delta(delta, delta_signing_key="delta-root-secret") is False
+    with pytest.raises(ValueError, match="signature verification failed"):
+        apply_enrollment_delta(
+            DEVICE_REGISTRY,
+            delta,
+            delta_signing_key="delta-root-secret",
+        )
+
+
+def test_enrollment_delta_rejects_base_registry_mismatch() -> None:
+    updated_registry = {
+        "sensor-01": enroll_device(
+            "sensor-01",
+            key_id="device-root-v1",
+            signing_key=SIGNING_KEYS["sensor-01"],
+            trust_anchor="lab-ca-2026",
+            status="revoked",
+        )
+    }
+    delta = export_enrollment_delta(
+        DEVICE_REGISTRY,
+        updated_registry,
+        delta_signing_key="delta-root-secret",
+        delta_key_id="delta-root-v1",
+    )
+    wrong_base_registry = {
+        "sensor-99": enroll_device(
+            "sensor-99",
+            key_id="device-root-v9",
+            signing_key="lab-secret-99",
+            trust_anchor="lab-ca-2026",
+        )
+    }
+
+    with pytest.raises(ValueError, match="base registry hash"):
+        apply_enrollment_delta(
+            wrong_base_registry,
+            delta,
+            delta_signing_key="delta-root-secret",
+        )
 
 
 def test_chain_verification_rejects_unknown_device_when_registry_required() -> None:
