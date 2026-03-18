@@ -178,7 +178,7 @@ uv run iot-integrity-benchmark-corpus \
   --markdown-output results/latest-corpus-benchmark.md
 ```
 
-This is useful for showing how different verifier policies, record-chain shapes, or declared transport envelopes affect replay latency without manually stitching together per-fixture runs.
+This is useful for showing how different verifier policies, record-chain shapes, or declared transport envelopes affect replay latency without manually stitching together per-fixture runs. The corpus summary now also reports fragmentation pressure (`max frags/record`) so over-budget constrained-link cases are explicit instead of only appearing as a negative margin.
 
 ## Manuscript-ready figure pack
 `iot-integrity-manuscript` converts a corpus benchmark JSON artifact into deterministic SVGs plus figure notes:

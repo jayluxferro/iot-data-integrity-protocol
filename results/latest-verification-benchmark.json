@@ -1,6 +1,6 @@
 {
   "fixture_id": "lab-baseline-freshness-chain",
-  "iterations": 100,
+  "iterations": 250,
   "last_replay": {
     "expected_report": {
       "issues": [],
@@ -29,20 +29,26 @@
     }
   },
   "latency_ns": {
-    "max": 37946,
-    "mean": 27244.33,
-    "median": 26916.0,
-    "min": 25806,
-    "p95": 29603
+    "max": 30351,
+    "mean": 27454.472,
+    "median": 27348.5,
+    "min": 25903,
+    "p95": 28752
   },
-  "matches_expected_report_count": 100,
+  "matches_expected_report_count": 250,
   "records_per_iteration": 2,
   "schema": "iot-verification-benchmark/v1",
-  "throughput_iterations_per_second": 36182.5,
-  "total_duration_ns": 2763767,
+  "throughput_iterations_per_second": 35945.074,
+  "total_duration_ns": 6955056,
   "transport_summary": {
     "estimated_wire_bytes_per_iteration": 728,
     "fits_max_payload": true,
+    "fragmentation": {
+      "estimated_fragments_per_iteration": 2,
+      "max_fragments_per_record": 1,
+      "mean_fragments_per_record": 1,
+      "records_requiring_fragmentation": 0
+    },
     "max_payload_margin_bytes": 135,
     "payload_utilization": {
       "max_percent": 73.633,
@@ -74,6 +80,6 @@
       "lab-ca-2026"
     ]
   },
-  "verified_ok_count": 100,
-  "warmup_iterations": 5
+  "verified_ok_count": 250,
+  "warmup_iterations": 20
 }

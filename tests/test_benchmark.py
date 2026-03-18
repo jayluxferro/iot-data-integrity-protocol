@@ -85,6 +85,9 @@ def test_benchmark_verification_fixture_reports_latency_stats() -> None:
     assert summary["transport_summary"]["fits_max_payload"] is True
     assert summary["transport_summary"]["payload_utilization"]["max_percent"] > 0
     assert summary["transport_summary"]["max_payload_margin_bytes"] >= 0
+    assert summary["transport_summary"]["fragmentation"]["records_requiring_fragmentation"] == 0
+    assert summary["transport_summary"]["fragmentation"]["max_fragments_per_record"] == 1
+    assert summary["transport_summary"]["fragmentation"]["estimated_fragments_per_iteration"] == 1
     assert summary["latency_ns"]["min"] > 0
     assert summary["latency_ns"]["min"] <= summary["latency_ns"]["median"] <= summary["latency_ns"]["max"]
     assert summary["latency_ns"]["p95"] >= summary["latency_ns"]["median"]
@@ -146,6 +149,8 @@ def test_benchmark_verification_fixture_corpus_summarizes_multiple_fixtures() ->
     assert summary["aggregate"]["transport_profiles"]["payload_fitting_fixtures"] == 1
     assert summary["aggregate"]["transport_profiles"]["payload_utilization_max_percent"]["max"] > 100
     assert summary["aggregate"]["transport_profiles"]["max_payload_margin_bytes"]["min"] < 0
+    assert summary["aggregate"]["transport_profiles"]["fragmentation"]["max_fragments_per_record"]["max"] > 1
+    assert summary["aggregate"]["transport_profiles"]["fragmentation"]["records_requiring_fragmentation"]["max"] == 1
     assert [fixture["fixture_id"] for fixture in summary["fixtures"]] == ["benchmark-smoke-a", "benchmark-smoke-b"]
 
     markdown = render_benchmark_corpus_markdown(summary)
@@ -153,6 +158,7 @@ def test_benchmark_verification_fixture_corpus_summarizes_multiple_fixtures() ->
     assert "benchmark-smoke-a" in markdown
     assert "mqtt-qos1" in markdown
     assert "benchmark-smoke-b" in markdown
+    assert "max frags/record" in markdown
     assert "| no |" in markdown
 
 
@@ -203,9 +209,11 @@ def test_benchmark_figure_pack_renders_svg_artifacts() -> None:
     assert "<svg" in transport_svg
     assert "IoT transport payload budget utilization" in transport_svg
     assert "100% budget line" in transport_svg
+    assert "max frags" in transport_svg
     assert "# Figure notes" in notes
     assert "lorawan-uplink" in notes
     assert "Payload-fit coverage" in notes
+    assert "Worst-case fragmentation pressure spans" in notes
     assert "Maximum per-record payload utilization spans" in notes
     assert "simulator-grade" in notes
     assert set(figure_pack) == {"latency-by-fixture.svg", "throughput-by-fixture.svg", "transport-budget-by-fixture.svg", "figure-notes.md"}

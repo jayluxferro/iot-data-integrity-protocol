@@ -45,6 +45,7 @@ def _fixture_transport_summary(fixture: dict[str, Any]) -> dict[str, Any] | None
 
     payload_utilization = None
     max_payload_margin_bytes = None
+    fragmentation = None
     if normalized_max_payload_bytes is not None and normalized_max_payload_bytes > 0:
         utilization_samples = [size / normalized_max_payload_bytes * 100 for size in record_sizes]
         payload_utilization = {
@@ -53,6 +54,14 @@ def _fixture_transport_summary(fixture: dict[str, Any]) -> dict[str, Any] | None
             "mean_percent": round(mean(utilization_samples), 3),
         }
         max_payload_margin_bytes = normalized_max_payload_bytes - max(record_sizes)
+        fragment_counts = [math.ceil(size / normalized_max_payload_bytes) for size in record_sizes]
+        fragmented_records = [count for count in fragment_counts if count > 1]
+        fragmentation = {
+            "records_requiring_fragmentation": len(fragmented_records),
+            "max_fragments_per_record": max(fragment_counts),
+            "mean_fragments_per_record": round(mean(fragment_counts), 3),
+            "estimated_fragments_per_iteration": sum(fragment_counts),
+        }
 
     return {
         "profile": dict(profile),
@@ -71,6 +80,7 @@ def _fixture_transport_summary(fixture: dict[str, Any]) -> dict[str, Any] | None
         ),
         "payload_utilization": payload_utilization,
         "max_payload_margin_bytes": max_payload_margin_bytes,
+        "fragmentation": fragmentation,
     }
 
 
@@ -211,6 +221,21 @@ def benchmark_verification_fixture_corpus(
         for item in transport_fixtures
         if item.get("max_payload_margin_bytes") is not None
     ]
+    fragment_maxima = [
+        int(item["fragmentation"]["max_fragments_per_record"])
+        for item in transport_fixtures
+        if isinstance(item.get("fragmentation"), dict) and item["fragmentation"].get("max_fragments_per_record") is not None
+    ]
+    fragmented_record_counts = [
+        int(item["fragmentation"]["records_requiring_fragmentation"])
+        for item in transport_fixtures
+        if isinstance(item.get("fragmentation"), dict) and item["fragmentation"].get("records_requiring_fragmentation") is not None
+    ]
+    fragment_iteration_totals = [
+        int(item["fragmentation"]["estimated_fragments_per_iteration"])
+        for item in transport_fixtures
+        if isinstance(item.get("fragmentation"), dict) and item["fragmentation"].get("estimated_fragments_per_iteration") is not None
+    ]
 
     return {
         "schema": _CORPUS_BENCHMARK_SCHEMA,
@@ -250,6 +275,23 @@ def benchmark_verification_fixture_corpus(
                     "max": max(payload_margins),
                     "mean": round(mean(payload_margins), 3),
                 },
+                "fragmentation": None if not fragment_maxima else {
+                    "max_fragments_per_record": {
+                        "min": min(fragment_maxima),
+                        "max": max(fragment_maxima),
+                        "mean": round(mean(fragment_maxima), 3),
+                    },
+                    "records_requiring_fragmentation": {
+                        "min": min(fragmented_record_counts),
+                        "max": max(fragmented_record_counts),
+                        "mean": round(mean(fragmented_record_counts), 3),
+                    },
+                    "estimated_fragments_per_iteration": {
+                        "min": min(fragment_iteration_totals),
+                        "max": max(fragment_iteration_totals),
+                        "mean": round(mean(fragment_iteration_totals), 3),
+                    },
+                },
                 "names": sorted({
                     str(item.get("profile", {}).get("name"))
                     for item in transport_fixtures
@@ -286,8 +328,8 @@ def render_benchmark_corpus_markdown(summary: dict[str, Any]) -> str:
             f"{summary['aggregate']['matching_fixtures']}/{summary['fixture_count']}"
         ),
         "",
-        "| fixture | transport | records/iter | ok iters | match iters | throughput iter/s | latency mean ns | latency p95 ns | est. wire bytes | payload util. max % | payload margin bytes | payload fit |",
-        "| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |",
+        "| fixture | transport | records/iter | ok iters | match iters | throughput iter/s | latency mean ns | latency p95 ns | est. wire bytes | payload util. max % | payload margin bytes | max frags/record | payload fit |",
+        "| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |",
     ]
     for fixture in summary["fixtures"]:
         fixture_label = fixture.get("fixture_id") or f"fixture-{fixture['fixture_index']}"
@@ -295,8 +337,9 @@ def render_benchmark_corpus_markdown(summary: dict[str, Any]) -> str:
             fixture_label = f"{fixture_label} (`{fixture['fixture_path']}`)"
         transport_summary = fixture.get("transport_summary") or {}
         profile = transport_summary.get("profile") or {}
+        fragmentation = transport_summary.get("fragmentation") or {}
         lines.append(
-            "| {fixture} | {transport} | {records} | {ok_iters} | {match_iters} | {throughput} | {mean_latency} | {p95_latency} | {wire_bytes} | {payload_utilization} | {payload_margin} | {payload_fit} |".format(
+            "| {fixture} | {transport} | {records} | {ok_iters} | {match_iters} | {throughput} | {mean_latency} | {p95_latency} | {wire_bytes} | {payload_utilization} | {payload_margin} | {max_fragments} | {payload_fit} |".format(
                 fixture=fixture_label,
                 transport=profile.get("name", "n/a"),
                 records=fixture.get("records_per_iteration") or 0,
@@ -312,6 +355,11 @@ def render_benchmark_corpus_markdown(summary: dict[str, Any]) -> str:
                     else "n/a"
                 ),
                 payload_margin=transport_summary.get("max_payload_margin_bytes", "n/a"),
+                max_fragments=(
+                    fragmentation.get("max_fragments_per_record", "n/a")
+                    if isinstance(fragmentation, dict)
+                    else "n/a"
+                ),
                 payload_fit=(
                     "yes" if transport_summary.get("fits_max_payload") is True
                     else "no" if transport_summary.get("fits_max_payload") is False
@@ -568,6 +616,12 @@ def render_benchmark_transport_svg(summary: dict[str, Any]) -> str:
             pieces.append(
                 f'<text x="{x + bar_width / 2:.2f}" y="{_PLOT_TOP + plot_height + 52:.2f}" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#475569">margin {margin} B</text>'
             )
+        fragmentation = transport_summary.get("fragmentation") or {}
+        max_fragments = fragmentation.get("max_fragments_per_record") if isinstance(fragmentation, dict) else None
+        if max_fragments is not None:
+            pieces.append(
+                f'<text x="{x + bar_width / 2:.2f}" y="{_PLOT_TOP + plot_height + 66:.2f}" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#475569">max frags {max_fragments}</text>'
+            )
     notes_y = _SVG_HEIGHT - 32
     pieces.extend(
         [
@@ -593,6 +647,7 @@ def render_benchmark_figure_notes(summary: dict[str, Any]) -> str:
     wire_bytes = transport_profiles.get("wire_bytes_per_iteration")
     payload_utilization = transport_profiles.get("payload_utilization_max_percent")
     payload_margins = transport_profiles.get("max_payload_margin_bytes")
+    fragmentation = transport_profiles.get("fragmentation")
     return "\n".join(
         [
             "# Figure notes",
@@ -632,6 +687,13 @@ def render_benchmark_figure_notes(summary: dict[str, Any]) -> str:
             (
                 "- Payload-fit coverage: "
                 f"{transport_profiles.get('payload_fitting_fixtures', 0)}/{transport_profiles.get('profile_count', 0)} transport-profiled fixtures fit within their declared per-record payload ceilings."
+            ),
+            (
+                "- Worst-case fragmentation pressure spans "
+                f"{fragmentation['max_fragments_per_record']['min']}..{fragmentation['max_fragments_per_record']['max']} fragments per record, "
+                f"with {fragmentation['records_requiring_fragmentation']['min']}..{fragmentation['records_requiring_fragmentation']['max']} records per fixture requiring fragmentation."
+                if fragmentation
+                else "- Fragmentation evidence is unavailable because no payload ceilings were declared."
             ),
             (
                 "- Evidence depth remains simulator-grade: these figures come from deterministic replay fixtures and benchmark loops, "
