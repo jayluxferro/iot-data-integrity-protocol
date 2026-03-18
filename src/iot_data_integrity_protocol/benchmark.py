@@ -370,8 +370,8 @@ def render_benchmark_corpus_markdown(summary: dict[str, Any]) -> str:
             f"{summary['aggregate']['matching_fixtures']}/{summary['fixture_count']}"
         ),
         "",
-        "| fixture | transport | records/iter | ok iters | match iters | throughput iter/s | latency mean ns | latency p95 ns | est. wire bytes | payload util. max % | payload margin bytes | max payload excess bytes | max frags/record | payload fit |",
-        "| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |",
+        "| fixture | transport | records/iter | ok iters | match iters | throughput iter/s | latency mean ns | latency p95 ns | est. wire bytes | payload util. max % | payload margin bytes | records over budget | max payload excess bytes | total payload excess bytes | max frags/record | payload fit |",
+        "| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |",
     ]
     for fixture in summary["fixtures"]:
         fixture_label = fixture.get("fixture_id") or f"fixture-{fixture['fixture_index']}"
@@ -382,7 +382,7 @@ def render_benchmark_corpus_markdown(summary: dict[str, Any]) -> str:
         fragmentation = transport_summary.get("fragmentation") or {}
         payload_overrun = transport_summary.get("payload_overrun") or {}
         lines.append(
-            "| {fixture} | {transport} | {records} | {ok_iters} | {match_iters} | {throughput} | {mean_latency} | {p95_latency} | {wire_bytes} | {payload_utilization} | {payload_margin} | {payload_excess} | {max_fragments} | {payload_fit} |".format(
+            "| {fixture} | {transport} | {records} | {ok_iters} | {match_iters} | {throughput} | {mean_latency} | {p95_latency} | {wire_bytes} | {payload_utilization} | {payload_margin} | {records_over_budget} | {payload_excess} | {total_payload_excess} | {max_fragments} | {payload_fit} |".format(
                 fixture=fixture_label,
                 transport=profile.get("name", "n/a"),
                 records=fixture.get("records_per_iteration") or 0,
@@ -398,8 +398,18 @@ def render_benchmark_corpus_markdown(summary: dict[str, Any]) -> str:
                     else "n/a"
                 ),
                 payload_margin=transport_summary.get("max_payload_margin_bytes", "n/a"),
+                records_over_budget=(
+                    payload_overrun.get("records_over_budget", "n/a")
+                    if isinstance(payload_overrun, dict)
+                    else "n/a"
+                ),
                 payload_excess=(
                     payload_overrun.get("max_excess_bytes", "n/a")
+                    if isinstance(payload_overrun, dict)
+                    else "n/a"
+                ),
+                total_payload_excess=(
+                    payload_overrun.get("total_excess_bytes", "n/a")
                     if isinstance(payload_overrun, dict)
                     else "n/a"
                 ),
@@ -661,19 +671,23 @@ def render_benchmark_transport_svg(summary: dict[str, Any]) -> str:
         )
         margin = transport_summary.get("max_payload_margin_bytes")
         payload_overrun = transport_summary.get("payload_overrun") or {}
+        fragmentation = transport_summary.get("fragmentation") or {}
+        max_fragments = fragmentation.get("max_fragments_per_record") if isinstance(fragmentation, dict) else None
         if margin is not None:
             margin_label = f"margin {margin} B"
+            detail_label = f"max frags {max_fragments}" if max_fragments is not None else None
             if isinstance(payload_overrun, dict) and payload_overrun.get("max_excess_bytes", 0):
                 margin_label = f"excess {payload_overrun['max_excess_bytes']} B"
+                records_over_budget = payload_overrun.get("records_over_budget", 0)
+                total_excess_bytes = payload_overrun.get("total_excess_bytes", payload_overrun["max_excess_bytes"])
+                detail_label = f"over {records_over_budget} rec / {total_excess_bytes} B · frags {max_fragments}"
             pieces.append(
                 f'<text x="{x + bar_width / 2:.2f}" y="{_PLOT_TOP + plot_height + 52:.2f}" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#475569">{_escape(margin_label)}</text>'
             )
-        fragmentation = transport_summary.get("fragmentation") or {}
-        max_fragments = fragmentation.get("max_fragments_per_record") if isinstance(fragmentation, dict) else None
-        if max_fragments is not None:
-            pieces.append(
-                f'<text x="{x + bar_width / 2:.2f}" y="{_PLOT_TOP + plot_height + 66:.2f}" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#475569">max frags {max_fragments}</text>'
-            )
+            if detail_label:
+                pieces.append(
+                    f'<text x="{x + bar_width / 2:.2f}" y="{_PLOT_TOP + plot_height + 66:.2f}" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#475569">{_escape(detail_label)}</text>'
+                )
     notes_y = _SVG_HEIGHT - 32
     pieces.extend(
         [
@@ -744,6 +758,7 @@ def render_benchmark_figure_notes(summary: dict[str, Any]) -> str:
             (
                 "- Over-budget payload pressure spans "
                 f"{payload_overrun['max_excess_bytes']['min']}..{payload_overrun['max_excess_bytes']['max']} excess bytes on the worst record per fixture, "
+                f"{payload_overrun['total_excess_bytes']['min']}..{payload_overrun['total_excess_bytes']['max']} cumulative excess bytes per fixture, "
                 f"with {payload_overrun['records_over_budget']['min']}..{payload_overrun['records_over_budget']['max']} records per fixture exceeding the declared ceiling."
                 if payload_overrun
                 else "- Over-budget payload pressure is unavailable because no payload ceilings were declared."

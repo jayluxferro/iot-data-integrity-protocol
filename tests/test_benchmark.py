@@ -162,7 +162,9 @@ def test_benchmark_verification_fixture_corpus_summarizes_multiple_fixtures() ->
     assert "benchmark-smoke-a" in markdown
     assert "mqtt-qos1" in markdown
     assert "benchmark-smoke-b" in markdown
+    assert "records over budget" in markdown
     assert "max payload excess bytes" in markdown
+    assert "total payload excess bytes" in markdown
     assert "max frags/record" in markdown
     assert "| no |" in markdown
 
@@ -214,11 +216,13 @@ def test_benchmark_figure_pack_renders_svg_artifacts() -> None:
     assert "<svg" in transport_svg
     assert "IoT transport payload budget utilization" in transport_svg
     assert "100% budget line" in transport_svg
-    assert "max frags" in transport_svg
+    assert "over 1 rec /" in transport_svg
+    assert "frags" in transport_svg
     assert "# Figure notes" in notes
     assert "lorawan-uplink" in notes
     assert "Payload-fit coverage" in notes
     assert "Over-budget payload pressure spans" in notes
+    assert "cumulative excess bytes per fixture" in notes
     assert "Worst-case fragmentation pressure spans" in notes
     assert "Maximum per-record payload utilization spans" in notes
     assert "simulator-grade" in notes
