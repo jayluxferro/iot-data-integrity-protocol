@@ -168,6 +168,8 @@ _BAR_COLORS = {
     "expected_mismatch": "#b91c1c",
     "verified_ok_rate": "#0f766e",
     "expected_match_rate": "#7c3aed",
+    "corpus_depth": "#0f766e",
+    "wire_cost": "#ea580c",
 }
 
 
@@ -281,6 +283,7 @@ def benchmark_verification_fixture_corpus(
     throughputs = [float(item["throughput_iterations_per_second"]) for item in per_fixture]
     mean_latencies = [float(item["latency_ns"]["mean"]) for item in per_fixture]
     p95_latencies = [int(item["latency_ns"]["p95"]) for item in per_fixture]
+    records_per_iteration = [int(item["records_per_iteration"] or 0) for item in per_fixture]
     matching_fixtures = sum(1 for item in per_fixture if item["matches_expected_report_count"] == item["iterations"])
     verified_ok_fixtures = sum(1 for item in per_fixture if item["verified_ok_count"] == item["iterations"])
     transport_fixtures = [item["transport_summary"] for item in per_fixture if isinstance(item.get("transport_summary"), dict)]
@@ -343,6 +346,11 @@ def benchmark_verification_fixture_corpus(
             "verified_ok_fixture_rate": round(verified_ok_fixtures / len(per_fixture) * 100, 3),
             "issue_codes": all_issue_codes,
             "total_records_per_iteration": sum(item["records_per_iteration"] or 0 for item in per_fixture),
+            "records_per_iteration": {
+                "min": min(records_per_iteration),
+                "max": max(records_per_iteration),
+                "mean": round(mean(records_per_iteration), 3),
+            },
             "throughput_iterations_per_second": {
                 "min": round(min(throughputs), 3),
                 "max": round(max(throughputs), 3),
@@ -426,6 +434,12 @@ def render_benchmark_corpus_markdown(summary: dict[str, Any]) -> str:
         f"- fixtures: {summary['fixture_count']}",
         f"- iterations per fixture: {summary['iterations']}",
         f"- warmup iterations: {summary['warmup_iterations']}",
+        (
+            "- per-fixture record depth: "
+            f"min {summary['aggregate']['records_per_iteration']['min']}, "
+            f"mean {summary['aggregate']['records_per_iteration']['mean']}, "
+            f"max {summary['aggregate']['records_per_iteration']['max']} records/iteration"
+        ),
         (
             "- aggregate throughput (iter/s): "
             f"min {summary['aggregate']['throughput_iterations_per_second']['min']}, "
@@ -974,6 +988,81 @@ def render_benchmark_policy_svg(summary: dict[str, Any]) -> str:
     return "\n".join(pieces)
 
 
+def render_benchmark_corpus_shape_svg(summary: dict[str, Any]) -> str:
+    if summary.get("schema") != _CORPUS_BENCHMARK_SCHEMA:
+        raise ValueError(f"unsupported corpus benchmark schema: {summary.get('schema')!r}")
+    fixtures = summary["fixtures"]
+    wire_values = [
+        float((fixture.get("transport_summary") or {}).get("estimated_wire_bytes_per_iteration", 0.0) or 0.0)
+        for fixture in fixtures
+    ]
+    max_wire_value = max(wire_values) if wire_values else 1.0
+    max_records = max(float(fixture.get("records_per_iteration") or 0.0) for fixture in fixtures)
+    max_records = max(max_records, 1.0)
+    plot_width, plot_height = _figure_plot_dimensions()
+    pieces = _svg_header(
+        title="IoT corpus depth and wire cost by fixture",
+        subtitle=(
+            "Fixture-level chain depth plus estimated wire bytes per replay iteration; "
+            "this shows how narrow or diverse the current corpus actually is."
+        ),
+    )
+    for grid_index in range(5):
+        fraction = grid_index / 4
+        y = _PLOT_TOP + plot_height - plot_height * fraction
+        tick_value = max_records * fraction
+        pieces.append(
+            f'<line x1="{_PLOT_LEFT}" y1="{y:.2f}" x2="{_PLOT_LEFT + plot_width}" y2="{y:.2f}" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="4 4" />'
+        )
+        pieces.append(
+            f'<text x="{_PLOT_LEFT - 10}" y="{y + 4:.2f}" text-anchor="end" font-size="12" font-family="Arial, sans-serif" fill="#334155">{tick_value:.1f}</text>'
+        )
+    bar_width = 32.0
+    cluster_width = bar_width * 2 + 16.0
+    for index, fixture in enumerate(fixtures):
+        x = _bar_x(index, len(fixtures), bar_width=bar_width, cluster_width=cluster_width)
+        fixture_label = fixture.get("fixture_id") or f"fixture-{fixture['fixture_index']}"
+        record_depth = float(fixture.get("records_per_iteration") or 0.0)
+        wire_value = float((fixture.get("transport_summary") or {}).get("estimated_wire_bytes_per_iteration", 0.0) or 0.0)
+        record_height = _bar_height(record_depth, max_records)
+        record_y = _PLOT_TOP + plot_height - record_height
+        pieces.append(
+            f'<rect x="{x:.2f}" y="{record_y:.2f}" width="{bar_width:.2f}" height="{record_height:.2f}" fill="{_BAR_COLORS["corpus_depth"]}" rx="6" ry="6" />'
+        )
+        pieces.append(
+            f'<text x="{x + bar_width / 2:.2f}" y="{record_y - 8:.2f}" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#0f172a">{record_depth:.0f} rec</text>'
+        )
+        wire_height = _bar_height(wire_value, max_wire_value)
+        wire_y = _PLOT_TOP + plot_height - wire_height
+        wire_x = x + bar_width + 16.0
+        pieces.append(
+            f'<rect x="{wire_x:.2f}" y="{wire_y:.2f}" width="{bar_width:.2f}" height="{wire_height:.2f}" fill="{_BAR_COLORS["wire_cost"]}" rx="6" ry="6" fill-opacity="0.28" stroke="{_BAR_COLORS["wire_cost"]}" stroke-width="2" />'
+        )
+        pieces.append(
+            f'<text x="{wire_x + bar_width / 2:.2f}" y="{wire_y - 8:.2f}" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#7c2d12">{wire_value:.0f} B</text>'
+        )
+        pieces.append(
+            f'<text x="{x + cluster_width / 2:.2f}" y="{_PLOT_TOP + plot_height + 20:.2f}" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#334155">{index + 1}</text>'
+        )
+        pieces.append(
+            f'<text x="{x + cluster_width / 2:.2f}" y="{_PLOT_TOP + plot_height + 36:.2f}" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#64748b">{_escape(fixture_label[:24])}</text>'
+        )
+
+    notes_y = _SVG_HEIGHT - 32
+    pieces.extend(
+        [
+            f'<rect x="{_PLOT_LEFT:.2f}" y="{notes_y - 10:.2f}" width="12" height="12" fill="{_BAR_COLORS["corpus_depth"]}" rx="2" ry="2" />',
+            f'<text x="{_PLOT_LEFT + 18:.2f}" y="{notes_y:.2f}" font-size="11" font-family="Arial, sans-serif" fill="#334155">records per replay iteration</text>',
+            f'<rect x="{_PLOT_LEFT + 220:.2f}" y="{notes_y - 10:.2f}" width="12" height="12" fill="{_BAR_COLORS["wire_cost"]}" fill-opacity="0.28" stroke="{_BAR_COLORS["wire_cost"]}" stroke-width="2" rx="2" ry="2" />',
+            f'<text x="{_PLOT_LEFT + 238:.2f}" y="{notes_y:.2f}" font-size="11" font-family="Arial, sans-serif" fill="#334155">estimated wire bytes / iteration</text>',
+            f'<text x="{_SVG_WIDTH / 2:.1f}" y="{_SVG_HEIGHT - 12:.2f}" text-anchor="middle" font-size="12" font-family="Arial, sans-serif" fill="#0f172a">Fixture index / label</text>',
+            f'<text x="26" y="{_SVG_HEIGHT / 2:.1f}" text-anchor="middle" font-size="12" font-family="Arial, sans-serif" fill="#0f172a" transform="rotate(-90 26 {_SVG_HEIGHT / 2:.1f})">Records / iteration (wire bytes annotated)</text>',
+        ]
+    )
+    pieces.append(_svg_footer())
+    return "\n".join(pieces)
+
+
 def render_benchmark_figure_notes(summary: dict[str, Any]) -> str:
     if summary.get("schema") != _CORPUS_BENCHMARK_SCHEMA:
         raise ValueError(f"unsupported corpus benchmark schema: {summary.get('schema')!r}")
@@ -990,6 +1079,11 @@ def render_benchmark_figure_notes(summary: dict[str, Any]) -> str:
             "# Figure notes",
             "",
             f"- Corpus size: {summary['fixture_count']} fixtures, {summary['iterations']} measured iterations per fixture, {summary['warmup_iterations']} warmup iterations.",
+            (
+                "- Per-fixture chain depth spans "
+                f"{summary['aggregate']['records_per_iteration']['min']}..{summary['aggregate']['records_per_iteration']['max']} records per iteration, "
+                "so the current corpus is still shallow rather than a long-chain stress sweep."
+            ),
             (
                 "- Aggregate throughput spans "
                 f"{summary['aggregate']['throughput_iterations_per_second']['min']}..{summary['aggregate']['throughput_iterations_per_second']['max']} iterations/s."
@@ -1077,6 +1171,7 @@ def render_benchmark_figure_notes(summary: dict[str, Any]) -> str:
 
 def build_benchmark_figure_pack(summary: dict[str, Any]) -> dict[str, str]:
     return {
+        "corpus-shape-by-fixture.svg": render_benchmark_corpus_shape_svg(summary),
         "latency-by-fixture.svg": render_benchmark_latency_svg(summary),
         "throughput-by-fixture.svg": render_benchmark_throughput_svg(summary),
         "transport-budget-by-fixture.svg": render_benchmark_transport_svg(summary),

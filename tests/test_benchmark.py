@@ -13,6 +13,7 @@ from iot_data_integrity_protocol import (
     enroll_device,
     export_verification_fixture,
     render_benchmark_corpus_markdown,
+    render_benchmark_corpus_shape_svg,
     render_benchmark_figure_notes,
     render_benchmark_latency_svg,
     render_benchmark_outcomes_svg,
@@ -192,6 +193,11 @@ def test_benchmark_verification_fixture_corpus_summarizes_multiple_fixtures() ->
     assert summary["aggregate"]["verified_ok_fixtures"] == 1
     assert summary["aggregate"]["verified_ok_fixture_rate"] == 50.0
     assert summary["aggregate"]["issue_codes"] == ["stale_timestamp"]
+    assert summary["aggregate"]["records_per_iteration"] == {
+        "min": 1,
+        "max": 1,
+        "mean": 1,
+    }
     assert summary["aggregate"]["policy_coverage"]["counts"] == {
         "signature_enforcement": 2,
         "registry_enforcement": 2,
@@ -219,6 +225,7 @@ def test_benchmark_verification_fixture_corpus_summarizes_multiple_fixtures() ->
     assert "# IoT verification benchmark corpus" in markdown
     assert "benchmark-smoke-a" in markdown
     assert "mqtt-qos1" in markdown
+    assert "per-fixture record depth: min 1, mean 1, max 1 records/iteration" in markdown
     assert "benchmark-smoke-b" in markdown
     assert "fixtures with verifier-ok outcomes on every iteration" in markdown
     assert "issue codes observed in corpus: stale_timestamp" in markdown
@@ -288,6 +295,7 @@ def test_benchmark_figure_pack_renders_svg_artifacts() -> None:
         warmup_iterations=1,
     )
 
+    shape_svg = render_benchmark_corpus_shape_svg(summary)
     latency_svg = render_benchmark_latency_svg(summary)
     throughput_svg = render_benchmark_throughput_svg(summary)
     transport_svg = render_benchmark_transport_svg(summary)
@@ -296,6 +304,10 @@ def test_benchmark_figure_pack_renders_svg_artifacts() -> None:
     notes = render_benchmark_figure_notes(summary)
     figure_pack = build_benchmark_figure_pack(summary)
 
+    assert "<svg" in shape_svg
+    assert "IoT corpus depth and wire cost by fixture" in shape_svg
+    assert "records per replay iteration" in shape_svg
+    assert "estimated wire bytes / iteration" in shape_svg
     assert "<svg" in latency_svg
     assert "IoT verifier latency by benchmark fixture" in latency_svg
     assert "benchmark-smoke-a" in latency_svg
@@ -318,6 +330,7 @@ def test_benchmark_figure_pack_renders_svg_artifacts() -> None:
     assert "future-skew" in policy_svg
     assert "6 ctrls" in policy_svg
     assert "# Figure notes" in notes
+    assert "Per-fixture chain depth spans 1..1 records per iteration" in notes
     assert "lorawan-uplink" in notes
     assert "Policy coverage across the current corpus: signature enforcement 2/2, registry enforcement 2/2, trusted-anchor gating 2/2, freshness windows 1/2, future-skew guards 1/2." in notes
     assert "Active verifier controls per fixture span 3..6 controls" in notes
@@ -330,6 +343,7 @@ def test_benchmark_figure_pack_renders_svg_artifacts() -> None:
     assert "Observed issue codes in the current corpus: stale_timestamp" in notes
     assert "simulator-grade" in notes
     assert set(figure_pack) == {
+        "corpus-shape-by-fixture.svg",
         "latency-by-fixture.svg",
         "throughput-by-fixture.svg",
         "transport-budget-by-fixture.svg",
@@ -440,6 +454,7 @@ def test_benchmark_figure_cli_writes_svg_outputs(
     main_figures()
     stdout = json.loads(capsys.readouterr().out)
 
+    shape_svg = (output_dir / "corpus-shape-by-fixture.svg").read_text()
     latency_svg = (output_dir / "latency-by-fixture.svg").read_text()
     throughput_svg = (output_dir / "throughput-by-fixture.svg").read_text()
     transport_svg = (output_dir / "transport-budget-by-fixture.svg").read_text()
@@ -448,10 +463,12 @@ def test_benchmark_figure_cli_writes_svg_outputs(
     notes = (output_dir / "figure-notes.md").read_text()
 
     assert stdout["summary"] == str(summary_path)
+    assert "corpus-shape-by-fixture.svg" in stdout["outputs"]
     assert "latency-by-fixture.svg" in stdout["outputs"]
     assert "transport-budget-by-fixture.svg" in stdout["outputs"]
     assert "verification-outcomes-by-fixture.svg" in stdout["outputs"]
     assert "policy-coverage-by-fixture.svg" in stdout["outputs"]
+    assert "IoT corpus depth and wire cost by fixture" in shape_svg
     assert "IoT verifier latency by benchmark fixture" in latency_svg
     assert "IoT verifier throughput and expected-report stability" in throughput_svg
     assert "IoT transport payload budget utilization" in transport_svg

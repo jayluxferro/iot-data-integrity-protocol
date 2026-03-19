@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="420" viewBox="0 0 760 420" role="img" aria-labelledby="title desc">
+<title>IoT corpus depth and wire cost by fixture</title>
+<desc>Fixture-level chain depth plus estimated wire bytes per replay iteration; this shows how narrow or diverse the current corpus actually is.</desc>
+<rect width="100%" height="100%" fill="#ffffff" />
+<text x="380.0" y="24" text-anchor="middle" font-size="20" font-family="Arial, sans-serif" fill="#0f172a">IoT corpus depth and wire cost by fixture</text>
+<text x="380.0" y="45" text-anchor="middle" font-size="12" font-family="Arial, sans-serif" fill="#475569">Fixture-level chain depth plus estimated wire bytes per replay iteration; this shows how narrow or diverse the current corpus actually is.</text>
+<line x1="120" y1="52" x2="120" y2="336" stroke="#0f172a" stroke-width="2" />
+<line x1="120" y1="336" x2="724" y2="336" stroke="#0f172a" stroke-width="2" />
+<line x1="120" y1="336.00" x2="724" y2="336.00" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="4 4" />
+<text x="110" y="340.00" text-anchor="end" font-size="12" font-family="Arial, sans-serif" fill="#334155">0.0</text>
+<line x1="120" y1="265.00" x2="724" y2="265.00" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="4 4" />
+<text x="110" y="269.00" text-anchor="end" font-size="12" font-family="Arial, sans-serif" fill="#334155">0.5</text>
+<line x1="120" y1="194.00" x2="724" y2="194.00" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="4 4" />
+<text x="110" y="198.00" text-anchor="end" font-size="12" font-family="Arial, sans-serif" fill="#334155">1.0</text>
+<line x1="120" y1="123.00" x2="724" y2="123.00" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="4 4" />
+<text x="110" y="127.00" text-anchor="end" font-size="12" font-family="Arial, sans-serif" fill="#334155">1.5</text>
+<line x1="120" y1="52.00" x2="724" y2="52.00" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="4 4" />
+<text x="110" y="56.00" text-anchor="end" font-size="12" font-family="Arial, sans-serif" fill="#334155">2.0</text>
+<rect x="180.67" y="52.00" width="32.00" height="284.00" fill="#0f766e" rx="6" ry="6" />
+<text x="196.67" y="44.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#0f172a">2 rec</text>
+<rect x="228.67" y="52.00" width="32.00" height="284.00" fill="#ea580c" rx="6" ry="6" fill-opacity="0.28" stroke="#ea580c" stroke-width="2" />
+<text x="244.67" y="44.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#7c2d12">728 B</text>
+<text x="220.67" y="356.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#334155">1</text>
+<text x="220.67" y="372.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#64748b">lab-baseline-freshness-c</text>
+<rect x="382.00" y="194.00" width="32.00" height="142.00" fill="#0f766e" rx="6" ry="6" />
+<text x="398.00" y="186.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#0f172a">1 rec</text>
+<rect x="430.00" y="202.97" width="32.00" height="133.03" fill="#ea580c" rx="6" ry="6" fill-opacity="0.28" stroke="#ea580c" stroke-width="2" />
+<text x="446.00" y="194.97" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#7c2d12">341 B</text>
+<text x="422.00" y="356.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#334155">2</text>
+<text x="422.00" y="372.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#64748b">lab-replay-window-expire</text>
+<rect x="583.33" y="194.00" width="32.00" height="142.00" fill="#0f766e" rx="6" ry="6" />
+<text x="599.33" y="186.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#0f172a">1 rec</text>
+<rect x="631.33" y="203.75" width="32.00" height="132.25" fill="#ea580c" rx="6" ry="6" fill-opacity="0.28" stroke="#ea580c" stroke-width="2" />
+<text x="647.33" y="195.75" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#7c2d12">339 B</text>
+<text x="623.33" y="356.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#334155">3</text>
+<text x="623.33" y="372.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#64748b">lab-future-skew-rejected</text>
+<rect x="120.00" y="378.00" width="12" height="12" fill="#0f766e" rx="2" ry="2" />
+<text x="138.00" y="388.00" font-size="11" font-family="Arial, sans-serif" fill="#334155">records per replay iteration</text>
+<rect x="340.00" y="378.00" width="12" height="12" fill="#ea580c" fill-opacity="0.28" stroke="#ea580c" stroke-width="2" rx="2" ry="2" />
+<text x="358.00" y="388.00" font-size="11" font-family="Arial, sans-serif" fill="#334155">estimated wire bytes / iteration</text>
+<text x="380.0" y="408.00" text-anchor="middle" font-size="12" font-family="Arial, sans-serif" fill="#0f172a">Fixture index / label</text>
+<text x="26" y="210.0" text-anchor="middle" font-size="12" font-family="Arial, sans-serif" fill="#0f172a" transform="rotate(-90 26 210.0)">Records / iteration (wire bytes annotated)</text>
+</svg>

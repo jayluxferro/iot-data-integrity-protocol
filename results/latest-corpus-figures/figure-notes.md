@@ -1,8 +1,9 @@
 # Figure notes
 
 - Corpus size: 3 fixtures, 250 measured iterations per fixture, 20 warmup iterations.
-- Aggregate throughput spans 35982.67..47349.749 iterations/s.
-- Aggregate p95 replay latency spans 21722..28372 ns.
+- Per-fixture chain depth spans 1..2 records per iteration, so the current corpus is still shallow rather than a long-chain stress sweep.
+- Aggregate throughput spans 34749.554..46352.752 iterations/s.
+- Aggregate p95 replay latency spans 22176..29622 ns.
 - Fixtures in this figure pack: lab-baseline-freshness-chain, lab-replay-window-expired, lab-future-skew-rejected.
 - Included transport profiles: ble-gateway-fragmented, lorawan-uplink, mqtt-qos1.
 - Policy coverage across the current corpus: signature enforcement 3/3, registry enforcement 3/3, trusted-anchor gating 3/3, freshness windows 3/3, future-skew guards 2/3.

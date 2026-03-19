@@ -179,7 +179,7 @@ uv run iot-integrity-benchmark-corpus \
   --markdown-output results/latest-corpus-benchmark.md
 ```
 
-This is useful for showing how different verifier policies, record-chain shapes, or declared transport envelopes affect replay latency without manually stitching together per-fixture runs. The current checked-in corpus now spans three deterministic fixtures: one verifier-ok baseline plus explicit stale-timestamp and future-timestamp rejection cases. The corpus summary now also reports verifier-ok coverage, expected-report match rates, and observed issue codes alongside fragmentation pressure (`max frags/record`) plus explicit payload overrun evidence (`records over budget`, `max payload excess bytes`, and `total payload excess bytes`) so constrained-link failures are visible as positive over-budget counts and cumulative pressure, not only as a negative margin.
+This is useful for showing how different verifier policies, record-chain shapes, or declared transport envelopes affect replay latency without manually stitching together per-fixture runs. The current checked-in corpus now spans three deterministic fixtures: one verifier-ok baseline plus explicit stale-timestamp and future-timestamp rejection cases. The corpus summary now also reports verifier-ok coverage, expected-report match rates, and observed issue codes alongside per-fixture record depth, fragmentation pressure (`max frags/record`), and explicit payload overrun evidence (`records over budget`, `max payload excess bytes`, and `total payload excess bytes`) so constrained-link failures are visible as positive over-budget counts and cumulative pressure, not only as a negative margin.
 
 ## Manuscript-ready figure pack
 `iot-integrity-manuscript` converts a corpus benchmark JSON artifact into deterministic SVGs plus figure notes:
@@ -191,6 +191,7 @@ uv run iot-integrity-manuscript \
 ```
 
 The current figure pack writes:
+- `corpus-shape-by-fixture.svg` — per-fixture record depth with annotated estimated wire bytes so the manuscript can show how shallow or diverse the corpus actually is
 - `latency-by-fixture.svg` — mean and p95 replay latency bars for each fixture
 - `throughput-by-fixture.svg` — throughput bars with expected-report agreement markers
 - `transport-budget-by-fixture.svg` — maximum per-record payload utilization against each declared transport ceiling, with per-fixture margin/excess labels for explicit over-budget cases

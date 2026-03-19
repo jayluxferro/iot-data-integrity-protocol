@@ -5,9 +5,9 @@
       "stale_timestamp"
     ],
     "latency_ns": {
-      "max_p95": 28372,
-      "mean_of_means": 23178.621,
-      "min_p95": 21722
+      "max_p95": 29622,
+      "mean_of_means": 23695.299,
+      "min_p95": 22176
     },
     "matching_fixture_rate": 100.0,
     "matching_fixtures": 3,
@@ -26,10 +26,15 @@
         "trusted_anchor_gating": 3
       }
     },
+    "records_per_iteration": {
+      "max": 2,
+      "mean": 1.333,
+      "min": 1
+    },
     "throughput_iterations_per_second": {
-      "max": 47349.749,
-      "mean": 42985.865,
-      "min": 35982.67
+      "max": 46352.752,
+      "mean": 42172.155,
+      "min": 34749.554
     },
     "total_records_per_iteration": 4,
     "transport_profiles": {
@@ -129,11 +134,11 @@
         }
       },
       "latency_ns": {
-        "max": 31385,
-        "mean": 27416.136,
-        "median": 27363.0,
-        "min": 25965,
-        "p95": 28372
+        "max": 33440,
+        "mean": 28401.38,
+        "median": 28300.5,
+        "min": 26917,
+        "p95": 29622
       },
       "matches_expected_report_count": 250,
       "matches_expected_report_rate": 100.0,
@@ -157,8 +162,8 @@
       },
       "records_per_iteration": 2,
       "schema": "iot-verification-benchmark/v1",
-      "throughput_iterations_per_second": 35982.67,
-      "total_duration_ns": 6947789,
+      "throughput_iterations_per_second": 34749.554,
+      "total_duration_ns": 7194337,
       "transport_summary": {
         "estimated_wire_bytes_per_iteration": 728,
         "fits_max_payload": true,
@@ -271,11 +276,11 @@
         }
       },
       "latency_ns": {
-        "max": 23604,
-        "mean": 20677.116,
-        "median": 20616.5,
-        "min": 19453,
-        "p95": 21722
+        "max": 26485,
+        "mean": 21114.012,
+        "median": 21028.0,
+        "min": 19791,
+        "p95": 22176
       },
       "matches_expected_report_count": 250,
       "matches_expected_report_rate": 100.0,
@@ -298,8 +303,8 @@
       },
       "records_per_iteration": 1,
       "schema": "iot-verification-benchmark/v1",
-      "throughput_iterations_per_second": 47349.749,
-      "total_duration_ns": 5279859,
+      "throughput_iterations_per_second": 46352.752,
+      "total_duration_ns": 5393423,
       "transport_summary": {
         "estimated_wire_bytes_per_iteration": 341,
         "fits_max_payload": false,
@@ -412,11 +417,11 @@
         }
       },
       "latency_ns": {
-        "max": 24068,
-        "mean": 21442.612,
-        "median": 21350.0,
-        "min": 20454,
-        "p95": 22321
+        "max": 25061,
+        "mean": 21570.504,
+        "median": 21484.0,
+        "min": 20362,
+        "p95": 22352
       },
       "matches_expected_report_count": 250,
       "matches_expected_report_rate": 100.0,
@@ -440,8 +445,8 @@
       },
       "records_per_iteration": 1,
       "schema": "iot-verification-benchmark/v1",
-      "throughput_iterations_per_second": 45625.175,
-      "total_duration_ns": 5479431,
+      "throughput_iterations_per_second": 45414.16,
+      "total_duration_ns": 5504891,
       "transport_summary": {
         "estimated_wire_bytes_per_iteration": 339,
         "fits_max_payload": false,
