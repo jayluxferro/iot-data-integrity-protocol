@@ -275,6 +275,9 @@ _BAR_COLORS = {
     "expected_match_rate": "#7c3aed",
     "corpus_depth": "#0f766e",
     "wire_cost": "#ea580c",
+    "enrollment_used": "#0f766e",
+    "enrollment_unused": "#b45309",
+    "enrollment_windowed": "#7c3aed",
 }
 
 
@@ -1105,6 +1108,88 @@ def render_benchmark_policy_svg(summary: dict[str, Any]) -> str:
     return "\n".join(pieces)
 
 
+def render_benchmark_enrollment_svg(summary: dict[str, Any]) -> str:
+    if summary.get("schema") != _CORPUS_BENCHMARK_SCHEMA:
+        raise ValueError(f"unsupported corpus benchmark schema: {summary.get('schema')!r}")
+    fixtures = summary["fixtures"]
+    enrollment_values = [
+        max(
+            float((fixture.get("enrollment_summary") or {}).get("used_device_count", 0.0) or 0.0),
+            float((fixture.get("enrollment_summary") or {}).get("unused_device_count", 0.0) or 0.0),
+            float((fixture.get("enrollment_summary") or {}).get("windowed_device_count", 0.0) or 0.0),
+        )
+        for fixture in fixtures
+    ]
+    max_devices = max(enrollment_values) if enrollment_values else 1.0
+    max_devices = max(max_devices, 1.0)
+    plot_width, plot_height = _figure_plot_dimensions()
+    pieces = _svg_header(
+        title="IoT enrollment coverage by fixture",
+        subtitle=(
+            "Used vs unused registry entries plus windowed enrollments per fixture; "
+            "this keeps enrollment diversity claims explicit instead of implied."
+        ),
+    )
+    for grid_index in range(5):
+        fraction = grid_index / 4
+        y = _PLOT_TOP + plot_height - plot_height * fraction
+        tick_value = max_devices * fraction
+        pieces.append(
+            f'<line x1="{_PLOT_LEFT}" y1="{y:.2f}" x2="{_PLOT_LEFT + plot_width}" y2="{y:.2f}" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="4 4" />'
+        )
+        pieces.append(
+            f'<text x="{_PLOT_LEFT - 10}" y="{y + 4:.2f}" text-anchor="end" font-size="12" font-family="Arial, sans-serif" fill="#334155">{tick_value:.1f}</text>'
+        )
+    bar_width = 22.0
+    cluster_width = bar_width * 3 + 20.0
+    for index, fixture in enumerate(fixtures):
+        x = _bar_x(index, len(fixtures), bar_width=bar_width, cluster_width=cluster_width)
+        fixture_label = fixture.get("fixture_id") or f"fixture-{fixture['fixture_index']}"
+        enrollment_summary = fixture.get("enrollment_summary") or {}
+        values = [
+            (0.0, float(enrollment_summary.get("used_device_count", 0.0) or 0.0), _BAR_COLORS["enrollment_used"], "used"),
+            (bar_width + 10.0, float(enrollment_summary.get("unused_device_count", 0.0) or 0.0), _BAR_COLORS["enrollment_unused"], "unused"),
+            ((bar_width + 10.0) * 2, float(enrollment_summary.get("windowed_device_count", 0.0) or 0.0), _BAR_COLORS["enrollment_windowed"], "windowed"),
+        ]
+        for offset, value, color, label in values:
+            bar_height = _bar_height(value, max_devices)
+            bar_y = _PLOT_TOP + plot_height - bar_height
+            bar_x = x + offset
+            pieces.append(
+                f'<rect x="{bar_x:.2f}" y="{bar_y:.2f}" width="{bar_width:.2f}" height="{bar_height:.2f}" fill="{color}" rx="5" ry="5" />'
+            )
+            pieces.append(
+                f'<text x="{bar_x + bar_width / 2:.2f}" y="{bar_y - 8:.2f}" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#0f172a">{label} {value:.0f}</text>'
+            )
+        status_diversity = int(enrollment_summary.get("status_diversity", 0) or 0)
+        trust_anchor_count = int(enrollment_summary.get("trust_anchor_count", 0) or 0)
+        pieces.append(
+            f'<text x="{x + cluster_width / 2:.2f}" y="{_PLOT_TOP + plot_height + 18:.2f}" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#334155">status mix {status_diversity}</text>'
+        )
+        pieces.append(
+            f'<text x="{x + cluster_width / 2:.2f}" y="{_PLOT_TOP + plot_height + 32:.2f}" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#475569">anchors {trust_anchor_count}</text>'
+        )
+        pieces.append(
+            f'<text x="{x + cluster_width / 2:.2f}" y="{_PLOT_TOP + plot_height + 46:.2f}" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#64748b">{_escape(fixture_label[:20])}</text>'
+        )
+
+    legend_y = _SVG_HEIGHT - 32
+    pieces.extend(
+        [
+            f'<rect x="{_PLOT_LEFT:.2f}" y="{legend_y - 10:.2f}" width="12" height="12" fill="{_BAR_COLORS["enrollment_used"]}" rx="2" ry="2" />',
+            f'<text x="{_PLOT_LEFT + 18:.2f}" y="{legend_y:.2f}" font-size="11" font-family="Arial, sans-serif" fill="#334155">devices used in replay chain</text>',
+            f'<rect x="{_PLOT_LEFT + 210:.2f}" y="{legend_y - 10:.2f}" width="12" height="12" fill="{_BAR_COLORS["enrollment_unused"]}" rx="2" ry="2" />',
+            f'<text x="{_PLOT_LEFT + 228:.2f}" y="{legend_y:.2f}" font-size="11" font-family="Arial, sans-serif" fill="#334155">unused registry entries</text>',
+            f'<rect x="{_PLOT_LEFT + 390:.2f}" y="{legend_y - 10:.2f}" width="12" height="12" fill="{_BAR_COLORS["enrollment_windowed"]}" rx="2" ry="2" />',
+            f'<text x="{_PLOT_LEFT + 408:.2f}" y="{legend_y:.2f}" font-size="11" font-family="Arial, sans-serif" fill="#334155">devices with validity windows</text>',
+            f'<text x="{_SVG_WIDTH / 2:.1f}" y="{_SVG_HEIGHT - 12:.2f}" text-anchor="middle" font-size="12" font-family="Arial, sans-serif" fill="#0f172a">Fixture label (status-mix and trust-anchor counts annotated)</text>',
+            f'<text x="26" y="{_SVG_HEIGHT / 2:.1f}" text-anchor="middle" font-size="12" font-family="Arial, sans-serif" fill="#0f172a" transform="rotate(-90 26 {_SVG_HEIGHT / 2:.1f})">Enrollment counts per fixture</text>',
+        ]
+    )
+    pieces.append(_svg_footer())
+    return "\n".join(pieces)
+
+
 def render_benchmark_corpus_shape_svg(summary: dict[str, Any]) -> str:
     if summary.get("schema") != _CORPUS_BENCHMARK_SCHEMA:
         raise ValueError(f"unsupported corpus benchmark schema: {summary.get('schema')!r}")
@@ -1246,6 +1331,10 @@ def render_benchmark_figure_notes(summary: dict[str, Any]) -> str:
                 f"and not_after windows span {enrollment_coverage.get('devices_with_not_after_per_fixture', {}).get('min', 0)}..{enrollment_coverage.get('devices_with_not_after_per_fixture', {}).get('max', 0)}."
             ),
             (
+                "- The enrollment coverage figure makes the asymmetry explicit: it plots used devices, unused registry entries, and windowed enrollments per fixture, "
+                "so a larger registry no longer reads like broader exercised evidence unless the replay chain actually touches it."
+            ),
+            (
                 "- Estimated wire cost per iteration spans "
                 f"{wire_bytes['min']}..{wire_bytes['max']} bytes."
                 if wire_bytes
@@ -1312,6 +1401,7 @@ def build_benchmark_figure_pack(summary: dict[str, Any]) -> dict[str, str]:
         "transport-budget-by-fixture.svg": render_benchmark_transport_svg(summary),
         "verification-outcomes-by-fixture.svg": render_benchmark_outcomes_svg(summary),
         "policy-coverage-by-fixture.svg": render_benchmark_policy_svg(summary),
+        "enrollment-coverage-by-fixture.svg": render_benchmark_enrollment_svg(summary),
         "figure-notes.md": render_benchmark_figure_notes(summary),
     }
 

@@ -14,6 +14,7 @@ from iot_data_integrity_protocol import (
     export_verification_fixture,
     render_benchmark_corpus_markdown,
     render_benchmark_corpus_shape_svg,
+    render_benchmark_enrollment_svg,
     render_benchmark_figure_notes,
     render_benchmark_latency_svg,
     render_benchmark_outcomes_svg,
@@ -333,6 +334,7 @@ def test_benchmark_figure_pack_renders_svg_artifacts() -> None:
     transport_svg = render_benchmark_transport_svg(summary)
     outcomes_svg = render_benchmark_outcomes_svg(summary)
     policy_svg = render_benchmark_policy_svg(summary)
+    enrollment_svg = render_benchmark_enrollment_svg(summary)
     notes = render_benchmark_figure_notes(summary)
     figure_pack = build_benchmark_figure_pack(summary)
 
@@ -361,6 +363,12 @@ def test_benchmark_figure_pack_renders_svg_artifacts() -> None:
     assert "control active in fixture policy" in policy_svg
     assert "future-skew" in policy_svg
     assert "6 ctrls" in policy_svg
+    assert "<svg" in enrollment_svg
+    assert "IoT enrollment coverage by fixture" in enrollment_svg
+    assert "devices used in replay chain" in enrollment_svg
+    assert "unused registry entries" in enrollment_svg
+    assert "status mix 2" in enrollment_svg
+    assert "anchors 1" in enrollment_svg
     assert "# Figure notes" in notes
     assert "Per-fixture chain depth spans 1..1 records per iteration" in notes
     assert "lorawan-uplink" in notes
@@ -369,6 +377,7 @@ def test_benchmark_figure_pack_renders_svg_artifacts() -> None:
     assert "Enrollment coverage per fixture spans 1..2 registry devices, with 1/2 fixtures carrying validity windows and 1/2 fixtures mixing enrollment statuses." in notes
     assert "Used devices per replay span 1..1, while unused registry entries span 0..1 per fixture." in notes
     assert "Aggregate enrollment status totals: active=2, revoked=1; devices with not_before windows span 0..1 per fixture, and not_after windows span 0..0." in notes
+    assert "The enrollment coverage figure makes the asymmetry explicit" in notes
     assert "Payload-fit coverage" in notes
     assert "Over-budget payload pressure spans" in notes
     assert "cumulative excess bytes per fixture" in notes
@@ -384,6 +393,7 @@ def test_benchmark_figure_pack_renders_svg_artifacts() -> None:
         "transport-budget-by-fixture.svg",
         "verification-outcomes-by-fixture.svg",
         "policy-coverage-by-fixture.svg",
+        "enrollment-coverage-by-fixture.svg",
         "figure-notes.md",
     }
 
@@ -495,6 +505,7 @@ def test_benchmark_figure_cli_writes_svg_outputs(
     transport_svg = (output_dir / "transport-budget-by-fixture.svg").read_text()
     outcomes_svg = (output_dir / "verification-outcomes-by-fixture.svg").read_text()
     policy_svg = (output_dir / "policy-coverage-by-fixture.svg").read_text()
+    enrollment_svg = (output_dir / "enrollment-coverage-by-fixture.svg").read_text()
     notes = (output_dir / "figure-notes.md").read_text()
 
     assert stdout["summary"] == str(summary_path)
@@ -503,10 +514,12 @@ def test_benchmark_figure_cli_writes_svg_outputs(
     assert "transport-budget-by-fixture.svg" in stdout["outputs"]
     assert "verification-outcomes-by-fixture.svg" in stdout["outputs"]
     assert "policy-coverage-by-fixture.svg" in stdout["outputs"]
+    assert "enrollment-coverage-by-fixture.svg" in stdout["outputs"]
     assert "IoT corpus depth and wire cost by fixture" in shape_svg
     assert "IoT verifier latency by benchmark fixture" in latency_svg
     assert "IoT verifier throughput and expected-report stability" in throughput_svg
     assert "IoT transport payload budget utilization" in transport_svg
     assert "IoT verification outcome stability by fixture" in outcomes_svg
     assert "IoT verifier policy coverage by fixture" in policy_svg
+    assert "IoT enrollment coverage by fixture" in enrollment_svg
     assert "# Figure notes" in notes

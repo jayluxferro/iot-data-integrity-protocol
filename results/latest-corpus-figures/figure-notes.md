@@ -11,6 +11,7 @@
 - Enrollment coverage per fixture spans 1..3 registry devices, with 2/5 fixtures carrying validity windows and 1/5 fixtures mixing enrollment statuses.
 - Used devices per replay span 1..2, while unused registry entries span 0..1 per fixture.
 - Aggregate enrollment status totals: active=6, revoked=1; devices with not_before windows span 0..1 per fixture, and not_after windows span 0..1.
+- The enrollment coverage figure makes the asymmetry explicit: it plots used devices, unused registry entries, and windowed enrollments per fixture, so a larger registry no longer reads like broader exercised evidence unless the replay chain actually touches it.
 - Estimated wire cost per iteration spans 339..1204 bytes.
 - Maximum per-record payload utilization spans 73.633..512.5% of the declared transport ceiling.
 - Worst-case payload margin spans -264..135 bytes relative to declared per-record ceilings.
