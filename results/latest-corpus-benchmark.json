@@ -1,104 +1,106 @@
 {
   "aggregate": {
     "issue_codes": [
+      "device_enrollment_expired",
       "future_timestamp",
       "stale_timestamp"
     ],
     "latency_ns": {
-      "max_p95": 29622,
-      "mean_of_means": 23695.299,
-      "min_p95": 22176
+      "max_p95": 52367,
+      "mean_of_means": 30068.737,
+      "min_p95": 21364
     },
     "matching_fixture_rate": 100.0,
-    "matching_fixtures": 3,
+    "matching_fixtures": 4,
     "policy_coverage": {
       "active_controls_per_fixture": {
         "max": 6,
-        "mean": 5.667,
+        "mean": 5.75,
         "min": 5
       },
       "counts": {
-        "freshness_window": 3,
-        "future_skew_guard": 2,
-        "monotonic_timestamps": 3,
-        "registry_enforcement": 3,
-        "signature_enforcement": 3,
-        "trusted_anchor_gating": 3
+        "freshness_window": 4,
+        "future_skew_guard": 3,
+        "monotonic_timestamps": 4,
+        "registry_enforcement": 4,
+        "signature_enforcement": 4,
+        "trusted_anchor_gating": 4
       }
     },
     "records_per_iteration": {
-      "max": 2,
-      "mean": 1.333,
+      "max": 3,
+      "mean": 1.75,
       "min": 1
     },
     "throughput_iterations_per_second": {
-      "max": 46352.752,
-      "mean": 42172.155,
-      "min": 34749.554
+      "max": 48024.023,
+      "mean": 37267.166,
+      "min": 19501.235
     },
-    "total_records_per_iteration": 4,
+    "total_records_per_iteration": 7,
     "transport_profiles": {
       "fragmentation": {
         "estimated_fragments_per_iteration": {
           "max": 6,
-          "mean": 3.667,
+          "mean": 4.25,
           "min": 2
         },
         "max_fragments_per_record": {
           "max": 6,
-          "mean": 3.333,
+          "mean": 3,
           "min": 1
         },
         "records_requiring_fragmentation": {
-          "max": 1,
-          "mean": 0.667,
+          "max": 3,
+          "mean": 1.25,
           "min": 0
         }
       },
       "max_payload_margin_bytes": {
         "max": 135,
-        "mean": -109.667,
+        "mean": -120,
         "min": -264
       },
       "names": [
         "ble-gateway-fragmented",
         "lorawan-uplink",
-        "mqtt-qos1"
+        "mqtt-qos1",
+        "zigbee-mesh-uplink"
       ],
       "payload_fitting_fixtures": 1,
       "payload_overrun": {
         "max_excess_bytes": {
           "max": 264,
-          "mean": 154.667,
+          "mean": 153.75,
           "min": 0
         },
         "records_over_budget": {
-          "max": 1,
-          "mean": 0.667,
+          "max": 3,
+          "mean": 1.25,
           "min": 0
         },
         "total_excess_bytes": {
-          "max": 264,
-          "mean": 154.667,
+          "max": 391,
+          "mean": 213.75,
           "min": 0
         }
       },
       "payload_utilization_max_percent": {
         "max": 512.5,
-        "mean": 280.794,
+        "mean": 250.342,
         "min": 73.633
       },
-      "profile_count": 3,
+      "profile_count": 4,
       "wire_bytes_per_iteration": {
-        "max": 728,
-        "mean": 469.333,
+        "max": 1204,
+        "mean": 653,
         "min": 339
       }
     },
-    "verified_ok_fixture_rate": 33.333,
+    "verified_ok_fixture_rate": 25.0,
     "verified_ok_fixtures": 1
   },
-  "fixture_count": 3,
+  "fixture_count": 4,
   "fixtures": [
     {
       "fixture_id": "lab-baseline-freshness-chain",
@@ -134,11 +136,11 @@
         }
       },
       "latency_ns": {
-        "max": 33440,
-        "mean": 28401.38,
-        "median": 28300.5,
-        "min": 26917,
-        "p95": 29622
+        "max": 33901,
+        "mean": 27848.308,
+        "median": 27693.0,
+        "min": 26427,
+        "p95": 29231
       },
       "matches_expected_report_count": 250,
       "matches_expected_report_rate": 100.0,
@@ -162,8 +164,8 @@
       },
       "records_per_iteration": 2,
       "schema": "iot-verification-benchmark/v1",
-      "throughput_iterations_per_second": 34749.554,
-      "total_duration_ns": 7194337,
+      "throughput_iterations_per_second": 35441.598,
+      "total_duration_ns": 7053858,
       "transport_summary": {
         "estimated_wire_bytes_per_iteration": 728,
         "fits_max_payload": true,
@@ -276,11 +278,11 @@
         }
       },
       "latency_ns": {
-        "max": 26485,
-        "mean": 21114.012,
-        "median": 21028.0,
-        "min": 19791,
-        "p95": 22176
+        "max": 23181,
+        "mean": 20406.24,
+        "median": 20334.0,
+        "min": 19332,
+        "p95": 21364
       },
       "matches_expected_report_count": 250,
       "matches_expected_report_rate": 100.0,
@@ -303,8 +305,8 @@
       },
       "records_per_iteration": 1,
       "schema": "iot-verification-benchmark/v1",
-      "throughput_iterations_per_second": 46352.752,
-      "total_duration_ns": 5393423,
+      "throughput_iterations_per_second": 48024.023,
+      "total_duration_ns": 5205728,
       "transport_summary": {
         "estimated_wire_bytes_per_iteration": 341,
         "fits_max_payload": false,
@@ -417,11 +419,11 @@
         }
       },
       "latency_ns": {
-        "max": 25061,
-        "mean": 21570.504,
-        "median": 21484.0,
-        "min": 20362,
-        "p95": 22352
+        "max": 23667,
+        "mean": 21239.088,
+        "median": 21210.0,
+        "min": 20168,
+        "p95": 22185
       },
       "matches_expected_report_count": 250,
       "matches_expected_report_rate": 100.0,
@@ -445,8 +447,8 @@
       },
       "records_per_iteration": 1,
       "schema": "iot-verification-benchmark/v1",
-      "throughput_iterations_per_second": 45414.16,
-      "total_duration_ns": 5504891,
+      "throughput_iterations_per_second": 46101.806,
+      "total_duration_ns": 5422781,
       "transport_summary": {
         "estimated_wire_bytes_per_iteration": 339,
         "fits_max_payload": false,
@@ -486,6 +488,144 @@
         "max_future_skew_seconds": 5,
         "max_record_age_seconds": 120,
         "reference_time": "2026-03-12T19:01:00Z",
+        "require_monotonic_timestamps": true,
+        "require_registered_devices": true,
+        "require_signatures": true,
+        "trusted_anchors": [
+          "lab-ca-2026"
+        ]
+      },
+      "verified_ok_count": 0,
+      "verified_ok_rate": 0.0,
+      "warmup_iterations": 20
+    },
+    {
+      "fixture_id": "lab-enrollment-expired-tail",
+      "fixture_index": 3,
+      "fixture_path": "results/enrollment-expired-fixture.json",
+      "issue_codes": [
+        "device_enrollment_expired"
+      ],
+      "iterations": 250,
+      "last_replay": {
+        "expected_report": {
+          "issues": [
+            {
+              "code": "device_enrollment_expired",
+              "details": {
+                "not_after": "2026-03-12T19:00:45Z",
+                "observed_timestamp": "2026-03-12T19:01:00Z"
+              },
+              "device_id": "sensor-02",
+              "message": "Record timestamp exceeds the device enrollment validity window.",
+              "record_index": 2
+            }
+          ],
+          "ok": false,
+          "verified_records": 2
+        },
+        "fixture_id": "lab-enrollment-expired-tail",
+        "generated_at": "2026-03-18T20:55:00Z",
+        "matches_expected_report": true,
+        "ok": false,
+        "report": {
+          "issues": [
+            {
+              "code": "device_enrollment_expired",
+              "details": {
+                "not_after": "2026-03-12T19:00:45Z",
+                "observed_timestamp": "2026-03-12T19:01:00Z"
+              },
+              "device_id": "sensor-02",
+              "message": "Record timestamp exceeds the device enrollment validity window.",
+              "record_index": 2
+            }
+          ],
+          "ok": false,
+          "verified_records": 2
+        },
+        "verification_policy": {
+          "max_future_skew_seconds": 5,
+          "max_record_age_seconds": 120,
+          "reference_time": "2026-03-12T19:01:10Z",
+          "require_monotonic_timestamps": true,
+          "require_registered_devices": true,
+          "require_signatures": true,
+          "trusted_anchors": [
+            "lab-ca-2026"
+          ]
+        }
+      },
+      "latency_ns": {
+        "max": 68444,
+        "mean": 50781.312,
+        "median": 50686.5,
+        "min": 48783,
+        "p95": 52367
+      },
+      "matches_expected_report_count": 250,
+      "matches_expected_report_rate": 100.0,
+      "policy_summary": {
+        "active_control_count": 6,
+        "active_controls": [
+          "signatures",
+          "registry",
+          "anchors",
+          "monotonic",
+          "freshness",
+          "future-skew"
+        ],
+        "has_max_future_skew": true,
+        "has_max_record_age": true,
+        "has_reference_time": true,
+        "require_monotonic_timestamps": true,
+        "require_registered_devices": true,
+        "require_signatures": true,
+        "trusted_anchor_count": 1
+      },
+      "records_per_iteration": 3,
+      "schema": "iot-verification-benchmark/v1",
+      "throughput_iterations_per_second": 19501.235,
+      "total_duration_ns": 12819701,
+      "transport_summary": {
+        "estimated_wire_bytes_per_iteration": 1204,
+        "fits_max_payload": false,
+        "fragmentation": {
+          "estimated_fragments_per_iteration": 6,
+          "max_fragments_per_record": 2,
+          "mean_fragments_per_record": 2,
+          "records_requiring_fragmentation": 3
+        },
+        "max_payload_margin_bytes": -151,
+        "payload_overrun": {
+          "max_excess_bytes": 151,
+          "mean_excess_bytes": 130.333,
+          "records_over_budget": 3,
+          "total_excess_bytes": 391
+        },
+        "payload_utilization": {
+          "max_percent": 158.984,
+          "mean_percent": 150.911,
+          "min_percent": 134.766
+        },
+        "profile": {
+          "estimated_overhead_bytes": 15,
+          "max_payload_bytes": 256,
+          "name": "zigbee-mesh-uplink",
+          "notes": "Mesh uplink envelope used to test longer chains against enrollment validity windows."
+        },
+        "record_bytes": {
+          "max": 407,
+          "mean": 386.333,
+          "min": 345,
+          "total": 1159
+        },
+        "records": 3
+      },
+      "verification_policy": {
+        "max_future_skew_seconds": 5,
+        "max_record_age_seconds": 120,
+        "reference_time": "2026-03-12T19:01:10Z",
         "require_monotonic_timestamps": true,
         "require_registered_devices": true,
         "require_signatures": true,

@@ -1,0 +1,101 @@
+{
+  "device_registry": [
+    {
+      "device_id": "sensor-02",
+      "key_id": "device-root-v2",
+      "metadata": {
+        "profile": "enrollment-expiry-tail",
+        "site": "rack-d4"
+      },
+      "not_after": "2026-03-12T19:00:45Z",
+      "not_before": "2026-03-12T18:59:00Z",
+      "signing_key": "lab-secret-02",
+      "status": "active",
+      "trust_anchor": "lab-ca-2026"
+    }
+  ],
+  "expected_report": {
+    "issues": [
+      {
+        "code": "device_enrollment_expired",
+        "details": {
+          "not_after": "2026-03-12T19:00:45Z",
+          "observed_timestamp": "2026-03-12T19:01:00Z"
+        },
+        "device_id": "sensor-02",
+        "message": "Record timestamp exceeds the device enrollment validity window.",
+        "record_index": 2
+      }
+    ],
+    "ok": false,
+    "verified_records": 2
+  },
+  "fixture_id": "lab-enrollment-expired-tail",
+  "generated_at": "2026-03-18T20:55:00Z",
+  "metadata": {
+    "scenario": "three-record-chain-expired-tail"
+  },
+  "records": [
+    {
+      "device_id": "sensor-02",
+      "key_id": "device-root-v2",
+      "payload": {
+        "humidity": 45,
+        "sequence": 1,
+        "temperature": 23.9,
+        "vibration": 0.12
+      },
+      "prev_record_hash": null,
+      "record_hash": "8e7ffe39cf3a03df2eb8623cdfa9cd77f080f55e665084ad5a7731e1f9a8cbf8",
+      "signature": "4bbeb495115f75583fd16318a2511dbae7047acac46350054b6a2166f0eba718",
+      "timestamp": "2026-03-12T19:00:00Z"
+    },
+    {
+      "device_id": "sensor-02",
+      "key_id": "device-root-v2",
+      "payload": {
+        "humidity": 46,
+        "sequence": 2,
+        "temperature": 24.0,
+        "vibration": 0.18
+      },
+      "prev_record_hash": "8e7ffe39cf3a03df2eb8623cdfa9cd77f080f55e665084ad5a7731e1f9a8cbf8",
+      "record_hash": "655a09bc761819f9c314add044829bfc5d91c7755d38c0cf154ddca750d6e1f4",
+      "signature": "933d1fde504490d9631ff83e870e2a9d272a7601fdfd463d9f77f39e5b4a0c6d",
+      "timestamp": "2026-03-12T19:00:30Z"
+    },
+    {
+      "device_id": "sensor-02",
+      "key_id": "device-root-v2",
+      "payload": {
+        "humidity": 47,
+        "sequence": 3,
+        "temperature": 24.1,
+        "vibration": 0.22
+      },
+      "prev_record_hash": "655a09bc761819f9c314add044829bfc5d91c7755d38c0cf154ddca750d6e1f4",
+      "record_hash": "bd478dacebaa46e338ad15756c9b2d0adf9c24e9c04f29dc0a3e0ef66a800218",
+      "signature": "af2ea5b74785c48f72c5b941663498edd5638d4c08f9b6aedc7ab73efe079704",
+      "timestamp": "2026-03-12T19:01:00Z"
+    }
+  ],
+  "schema": "iot-verification-fixture/v1",
+  "signing_keys": null,
+  "transport_profile": {
+    "estimated_overhead_bytes": 15,
+    "max_payload_bytes": 256,
+    "name": "zigbee-mesh-uplink",
+    "notes": "Mesh uplink envelope used to test longer chains against enrollment validity windows."
+  },
+  "verification_policy": {
+    "max_future_skew_seconds": 5,
+    "max_record_age_seconds": 120,
+    "reference_time": "2026-03-12T19:01:10Z",
+    "require_monotonic_timestamps": true,
+    "require_registered_devices": true,
+    "require_signatures": true,
+    "trusted_anchors": [
+      "lab-ca-2026"
+    ]
+  }
+}
