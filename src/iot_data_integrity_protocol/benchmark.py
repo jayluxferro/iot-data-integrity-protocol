@@ -99,27 +99,32 @@ def _fixture_policy_summary(fixture: dict[str, Any]) -> dict[str, Any]:
     if not isinstance(policy, dict):
         policy = {}
     trusted_anchors = policy.get("trusted_anchors")
+    has_reference_time = policy.get("reference_time") is not None
+    has_trusted_anchor_policy = isinstance(trusted_anchors, list)
+    has_max_record_age = has_reference_time and policy.get("max_record_age_seconds") is not None
+    has_max_future_skew = has_reference_time and policy.get("max_future_skew_seconds") is not None
     active_controls: list[str] = []
     if bool(policy.get("require_signatures", False)):
         active_controls.append("signatures")
     if bool(policy.get("require_registered_devices", False)):
         active_controls.append("registry")
-    if isinstance(trusted_anchors, list) and trusted_anchors:
+    if has_trusted_anchor_policy:
         active_controls.append("anchors")
     if bool(policy.get("require_monotonic_timestamps", False)):
         active_controls.append("monotonic")
-    if policy.get("max_record_age_seconds") is not None:
+    if has_max_record_age:
         active_controls.append("freshness")
-    if policy.get("max_future_skew_seconds") is not None:
+    if has_max_future_skew:
         active_controls.append("future-skew")
     return {
         "require_signatures": bool(policy.get("require_signatures", False)),
         "require_registered_devices": bool(policy.get("require_registered_devices", False)),
+        "has_trusted_anchor_policy": has_trusted_anchor_policy,
         "trusted_anchor_count": len(trusted_anchors) if isinstance(trusted_anchors, list) else 0,
         "require_monotonic_timestamps": bool(policy.get("require_monotonic_timestamps", False)),
-        "has_reference_time": policy.get("reference_time") is not None,
-        "has_max_record_age": policy.get("max_record_age_seconds") is not None,
-        "has_max_future_skew": policy.get("max_future_skew_seconds") is not None,
+        "has_reference_time": has_reference_time,
+        "has_max_record_age": has_max_record_age,
+        "has_max_future_skew": has_max_future_skew,
         "active_control_count": len(active_controls),
         "active_controls": active_controls,
     }
@@ -129,19 +134,14 @@ def _aggregate_policy_coverage(per_fixture: list[dict[str, Any]]) -> dict[str, A
     control_keys = [
         ("require_signatures", "signature_enforcement"),
         ("require_registered_devices", "registry_enforcement"),
-        ("trusted_anchor_count", "trusted_anchor_gating"),
+        ("has_trusted_anchor_policy", "trusted_anchor_gating"),
         ("require_monotonic_timestamps", "monotonic_timestamps"),
         ("has_max_record_age", "freshness_window"),
         ("has_max_future_skew", "future_skew_guard"),
     ]
     counts: dict[str, int] = {}
     for field_name, label in control_keys:
-        if field_name == "trusted_anchor_count":
-            counts[label] = sum(
-                1 for item in per_fixture if int((item.get("policy_summary") or {}).get(field_name, 0)) > 0
-            )
-        else:
-            counts[label] = sum(1 for item in per_fixture if bool((item.get("policy_summary") or {}).get(field_name, False)))
+        counts[label] = sum(1 for item in per_fixture if bool((item.get("policy_summary") or {}).get(field_name, False)))
     active_control_counts = [int((item.get("policy_summary") or {}).get("active_control_count", 0)) for item in per_fixture]
     return {
         "counts": counts,
@@ -255,6 +255,26 @@ def _aggregate_enrollment_coverage(per_fixture: list[dict[str, Any]]) -> dict[st
             "mean": round(mean(trust_anchor_counts), 3),
         },
         "status_counts": dict(sorted(aggregate_status_counts.items())),
+    }
+
+
+def _aggregate_issue_coverage(per_fixture: list[dict[str, Any]]) -> dict[str, Any]:
+    issue_code_sets = [sorted(set(str(code) for code in item.get("issue_codes", []))) for item in per_fixture]
+    issue_code_counts: dict[str, int] = {}
+    for codes in issue_code_sets:
+        for code in codes:
+            issue_code_counts[code] = issue_code_counts.get(code, 0) + 1
+    issue_codes_per_fixture = [len(codes) for codes in issue_code_sets]
+    fixtures_with_issues = sum(1 for codes in issue_code_sets if codes)
+    return {
+        "fixtures_with_issues": fixtures_with_issues,
+        "fixtures_without_issues": len(issue_code_sets) - fixtures_with_issues,
+        "issue_codes_per_fixture": {
+            "min": min(issue_codes_per_fixture),
+            "max": max(issue_codes_per_fixture),
+            "mean": round(mean(issue_codes_per_fixture), 3),
+        },
+        "fixture_counts": dict(sorted(issue_code_counts.items())),
     }
 
 
@@ -398,6 +418,7 @@ def benchmark_verification_fixture_corpus(
     transport_fixtures = [item["transport_summary"] for item in per_fixture if isinstance(item.get("transport_summary"), dict)]
     policy_coverage = _aggregate_policy_coverage(per_fixture)
     enrollment_coverage = _aggregate_enrollment_coverage(per_fixture)
+    issue_coverage = _aggregate_issue_coverage(per_fixture)
     wire_bytes = [int(item["estimated_wire_bytes_per_iteration"]) for item in transport_fixtures if "estimated_wire_bytes_per_iteration" in item]
     fitting_fixtures = sum(1 for item in transport_fixtures if item.get("fits_max_payload") is True)
     payload_utilization_maxima = [
@@ -455,6 +476,7 @@ def benchmark_verification_fixture_corpus(
             "verified_ok_fixtures": verified_ok_fixtures,
             "verified_ok_fixture_rate": round(verified_ok_fixtures / len(per_fixture) * 100, 3),
             "issue_codes": all_issue_codes,
+            "issue_coverage": issue_coverage,
             "total_records_per_iteration": sum(item["records_per_iteration"] or 0 for item in per_fixture),
             "records_per_iteration": {
                 "min": min(records_per_iteration),
@@ -577,10 +599,18 @@ def render_benchmark_corpus_markdown(summary: dict[str, Any]) -> str:
             f"{', '.join(summary['aggregate'].get('issue_codes') or ['none'])}"
         ),
         (
+            "- issue coverage: "
+            f"fixtures with issues {summary['aggregate']['issue_coverage']['fixtures_with_issues']}/{summary['fixture_count']}, "
+            f"issue codes/fixture {summary['aggregate']['issue_coverage']['issue_codes_per_fixture']['min']}.."
+            f"{summary['aggregate']['issue_coverage']['issue_codes_per_fixture']['max']}, "
+            f"fixture counts {', '.join(f'{code}={count}' for code, count in summary['aggregate']['issue_coverage']['fixture_counts'].items()) or 'none'}"
+        ),
+        (
             "- policy coverage: "
             f"signatures {summary['aggregate']['policy_coverage']['counts']['signature_enforcement']}/{summary['fixture_count']}, "
             f"registry {summary['aggregate']['policy_coverage']['counts']['registry_enforcement']}/{summary['fixture_count']}, "
             f"anchors {summary['aggregate']['policy_coverage']['counts']['trusted_anchor_gating']}/{summary['fixture_count']}, "
+            f"monotonic {summary['aggregate']['policy_coverage']['counts']['monotonic_timestamps']}/{summary['fixture_count']}, "
             f"freshness {summary['aggregate']['policy_coverage']['counts']['freshness_window']}/{summary['fixture_count']}, "
             f"future-skew {summary['aggregate']['policy_coverage']['counts']['future_skew_guard']}/{summary['fixture_count']}"
         ),
@@ -1070,7 +1100,7 @@ def render_benchmark_policy_svg(summary: dict[str, Any]) -> str:
             elif count_key == "registry_enforcement":
                 active = bool(policy_summary.get("require_registered_devices", False))
             elif count_key == "trusted_anchor_gating":
-                active = int(policy_summary.get("trusted_anchor_count", 0)) > 0
+                active = bool(policy_summary.get("has_trusted_anchor_policy", False))
             elif count_key == "monotonic_timestamps":
                 active = bool(policy_summary.get("require_monotonic_timestamps", False))
             elif count_key == "freshness_window":
@@ -1305,6 +1335,7 @@ def render_benchmark_figure_notes(summary: dict[str, Any]) -> str:
                 f"signature enforcement {policy_coverage.get('counts', {}).get('signature_enforcement', 0)}/{summary['fixture_count']}, "
                 f"registry enforcement {policy_coverage.get('counts', {}).get('registry_enforcement', 0)}/{summary['fixture_count']}, "
                 f"trusted-anchor gating {policy_coverage.get('counts', {}).get('trusted_anchor_gating', 0)}/{summary['fixture_count']}, "
+                f"monotonic timestamps {policy_coverage.get('counts', {}).get('monotonic_timestamps', 0)}/{summary['fixture_count']}, "
                 f"freshness windows {policy_coverage.get('counts', {}).get('freshness_window', 0)}/{summary['fixture_count']}, "
                 f"future-skew guards {policy_coverage.get('counts', {}).get('future_skew_guard', 0)}/{summary['fixture_count']}."
             ),
@@ -1383,6 +1414,12 @@ def render_benchmark_figure_notes(summary: dict[str, Any]) -> str:
             (
                 "- Observed issue codes in the current corpus: "
                 f"{', '.join(summary['aggregate'].get('issue_codes') or ['none'])}."
+            ),
+            (
+                "- Issue-bearing fixtures cover "
+                f"{summary['aggregate']['issue_coverage']['fixtures_with_issues']}/{summary['fixture_count']} corpus entries, with issue codes/fixture spanning "
+                f"{summary['aggregate']['issue_coverage']['issue_codes_per_fixture']['min']}..{summary['aggregate']['issue_coverage']['issue_codes_per_fixture']['max']} and fixture-level counts "
+                f"{', '.join(f'{code}={count}' for code, count in summary['aggregate']['issue_coverage']['fixture_counts'].items()) or 'none'}."
             ),
             (
                 "- Expected-report agreement is strong only for the included fixtures; broader claims still need more fixture diversity "

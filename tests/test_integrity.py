@@ -862,3 +862,18 @@ def test_checked_in_deep_fragmented_fixture_replays_expected_report() -> None:
     assert replay["report"] == fixture["expected_report"]
     assert replay["report"]["verified_records"] == 5
     assert replay["report"]["issues"] == []
+
+
+def test_checked_in_untrusted_anchor_fixture_replays_expected_report() -> None:
+    fixture_path = Path(__file__).resolve().parents[1] / "results" / "untrusted-anchor-fixture.json"
+    fixture = json.loads(fixture_path.read_text())
+
+    replay = replay_verification_fixture(fixture)
+
+    assert fixture["fixture_id"] == "lab-untrusted-anchor-rejected"
+    assert replay["ok"] is False
+    assert replay["matches_expected_report"] is True
+    assert replay["report"] == fixture["expected_report"]
+    assert replay["report"]["verified_records"] == 0
+    assert replay["report"]["issues"][0]["code"] == "untrusted_anchor"
+    assert replay["report"]["issues"][0]["details"]["trust_anchor"] == "lab-ca-2027"

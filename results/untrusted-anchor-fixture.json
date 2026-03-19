@@ -1,0 +1,75 @@
+{
+  "device_registry": [
+    {
+      "device_id": "sensor-30",
+      "key_id": "device-root-v30",
+      "metadata": {
+        "profile": "anchor-mismatch",
+        "site": "rack-g2"
+      },
+      "not_after": null,
+      "not_before": null,
+      "signing_key": "lab-secret-30",
+      "status": "active",
+      "trust_anchor": "lab-ca-2027"
+    }
+  ],
+  "expected_report": {
+    "issues": [
+      {
+        "code": "untrusted_anchor",
+        "details": {
+          "trust_anchor": "lab-ca-2027",
+          "trusted_anchors": [
+            "lab-ca-2026"
+          ]
+        },
+        "device_id": "sensor-30",
+        "message": "Device enrollment trust anchor is not in the trusted anchor set.",
+        "record_index": 0
+      }
+    ],
+    "ok": false,
+    "verified_records": 0
+  },
+  "fixture_id": "lab-untrusted-anchor-rejected",
+  "generated_at": "2026-03-19T08:20:00Z",
+  "metadata": {
+    "scenario": "trusted-anchor-mismatch-single-record"
+  },
+  "records": [
+    {
+      "device_id": "sensor-30",
+      "key_id": "device-root-v30",
+      "payload": {
+        "battery": 94,
+        "humidity": 46,
+        "sequence": 1,
+        "temperature": 23.8
+      },
+      "prev_record_hash": null,
+      "record_hash": "083aa5c1d2ee8210096eda31d1fa5b30bdd37e830374fd501e2fb4114e67e51c",
+      "signature": "026b804085183e75d9787b24e8efac8ca7cddc54f5705fdafe87d42f91c50997",
+      "timestamp": "2026-03-12T19:04:00Z"
+    }
+  ],
+  "schema": "iot-verification-fixture/v1",
+  "signing_keys": null,
+  "transport_profile": {
+    "estimated_overhead_bytes": 21,
+    "max_payload_bytes": 384,
+    "name": "nb-iot-uplink",
+    "notes": "Single-record NB-IoT uplink that fails verifier trust-anchor gating while still fitting the declared payload budget."
+  },
+  "verification_policy": {
+    "max_future_skew_seconds": 5,
+    "max_record_age_seconds": 120,
+    "reference_time": "2026-03-12T19:04:20Z",
+    "require_monotonic_timestamps": true,
+    "require_registered_devices": true,
+    "require_signatures": true,
+    "trusted_anchors": [
+      "lab-ca-2026"
+    ]
+  }
+}

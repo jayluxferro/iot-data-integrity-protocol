@@ -206,6 +206,12 @@ def test_benchmark_verification_fixture_corpus_summarizes_multiple_fixtures() ->
     assert summary["aggregate"]["verified_ok_fixtures"] == 1
     assert summary["aggregate"]["verified_ok_fixture_rate"] == 50.0
     assert summary["aggregate"]["issue_codes"] == ["stale_timestamp"]
+    assert summary["aggregate"]["issue_coverage"] == {
+        "fixtures_with_issues": 1,
+        "fixtures_without_issues": 1,
+        "issue_codes_per_fixture": {"min": 0, "max": 1, "mean": 0.5},
+        "fixture_counts": {"stale_timestamp": 1},
+    }
     assert summary["aggregate"]["records_per_iteration"] == {
         "min": 1,
         "max": 1,
@@ -249,7 +255,8 @@ def test_benchmark_verification_fixture_corpus_summarizes_multiple_fixtures() ->
     assert "benchmark-smoke-b" in markdown
     assert "fixtures with verifier-ok outcomes on every iteration" in markdown
     assert "issue codes observed in corpus: stale_timestamp" in markdown
-    assert "policy coverage: signatures 2/2, registry 2/2, anchors 2/2, freshness 1/2, future-skew 1/2" in markdown
+    assert "issue coverage: fixtures with issues 1/2, issue codes/fixture 0..1, fixture counts stale_timestamp=1" in markdown
+    assert "policy coverage: signatures 2/2, registry 2/2, anchors 2/2, monotonic 1/2, freshness 1/2, future-skew 1/2" in markdown
     assert "enrollment coverage: devices/fixture 1..2, windowed fixtures 1/2, mixed-status fixtures 1/2, unused registry entries 1/2, status totals active=2, revoked=1" in markdown
     assert "signatures, registry, anchors" in markdown
     assert "signatures, registry, anchors, monotonic, freshness, future-skew" in markdown
@@ -259,6 +266,68 @@ def test_benchmark_verification_fixture_corpus_summarizes_multiple_fixtures() ->
     assert "max frags/record" in markdown
     assert "stale_timestamp" in markdown
     assert "| no |" in markdown
+
+
+def test_benchmark_policy_coverage_matches_verifier_semantics() -> None:
+    registry = {
+        "sensor-01": enroll_device(
+            "sensor-01",
+            key_id="device-root-v1",
+            signing_key="lab-secret-01",
+            trust_anchor="lab-ca-2026",
+        )
+    }
+    record = build_record(
+        "sensor-01",
+        "2026-03-12T19:00:00Z",
+        {"temperature": 24.2},
+        signing_key="lab-secret-01",
+        key_id="device-root-v1",
+    )
+    empty_anchor_fixture = export_verification_fixture(
+        [record],
+        fixture_id="empty-anchor-policy",
+        generated_at="2026-03-12T19:00:30Z",
+        device_registry=registry,
+        require_signatures=True,
+        require_registered_devices=True,
+        trusted_anchors=set(),
+    )
+    detached_window_fixture = export_verification_fixture(
+        [record],
+        fixture_id="detached-window-policy",
+        generated_at="2026-03-12T19:00:30Z",
+        device_registry=registry,
+        require_signatures=True,
+        require_registered_devices=True,
+        max_record_age_seconds=120,
+        max_future_skew_seconds=30,
+    )
+
+    summary = benchmark_verification_fixture_corpus(
+        [empty_anchor_fixture, detached_window_fixture],
+        iterations=2,
+        warmup_iterations=0,
+    )
+
+    assert summary["aggregate"]["policy_coverage"]["counts"] == {
+        "signature_enforcement": 2,
+        "registry_enforcement": 2,
+        "trusted_anchor_gating": 1,
+        "monotonic_timestamps": 0,
+        "freshness_window": 0,
+        "future_skew_guard": 0,
+    }
+    assert summary["fixtures"][0]["policy_summary"]["has_trusted_anchor_policy"] is True
+    assert summary["fixtures"][0]["policy_summary"]["trusted_anchor_count"] == 0
+    assert summary["fixtures"][0]["policy_summary"]["active_controls"] == ["signatures", "registry", "anchors"]
+    assert summary["fixtures"][1]["policy_summary"]["has_reference_time"] is False
+    assert summary["fixtures"][1]["policy_summary"]["has_max_record_age"] is False
+    assert summary["fixtures"][1]["policy_summary"]["has_max_future_skew"] is False
+    assert summary["fixtures"][1]["policy_summary"]["active_controls"] == ["signatures", "registry"]
+
+    policy_svg = render_benchmark_policy_svg(summary)
+    assert policy_svg.count('fill="#1d4ed8"') == 6  # 5 active cells + 1 legend swatch
 
 
 def test_benchmark_verification_fixture_corpus_rejects_empty_input() -> None:
@@ -372,7 +441,7 @@ def test_benchmark_figure_pack_renders_svg_artifacts() -> None:
     assert "# Figure notes" in notes
     assert "Per-fixture chain depth spans 1..1 records per iteration" in notes
     assert "lorawan-uplink" in notes
-    assert "Policy coverage across the current corpus: signature enforcement 2/2, registry enforcement 2/2, trusted-anchor gating 2/2, freshness windows 1/2, future-skew guards 1/2." in notes
+    assert "Policy coverage across the current corpus: signature enforcement 2/2, registry enforcement 2/2, trusted-anchor gating 2/2, monotonic timestamps 1/2, freshness windows 1/2, future-skew guards 1/2." in notes
     assert "Active verifier controls per fixture span 3..6 controls" in notes
     assert "Enrollment coverage per fixture spans 1..2 registry devices, with 1/2 fixtures carrying validity windows and 1/2 fixtures mixing enrollment statuses." in notes
     assert "Used devices per replay span 1..1, while unused registry entries span 0..1 per fixture." in notes
@@ -385,6 +454,7 @@ def test_benchmark_figure_pack_renders_svg_artifacts() -> None:
     assert "Maximum per-record payload utilization spans" in notes
     assert "Corpus-level outcome stability" in notes
     assert "Observed issue codes in the current corpus: stale_timestamp" in notes
+    assert "Issue-bearing fixtures cover 1/2 corpus entries, with issue codes/fixture spanning 0..1 and fixture-level counts stale_timestamp=1." in notes
     assert "simulator-grade" in notes
     assert set(figure_pack) == {
         "corpus-shape-by-fixture.svg",

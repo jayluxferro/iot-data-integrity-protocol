@@ -3,29 +3,29 @@
     "enrollment_coverage": {
       "devices_per_fixture": {
         "max": 3,
-        "mean": 1.333,
+        "mean": 1.286,
         "min": 1
       },
       "devices_with_not_after_per_fixture": {
         "max": 1,
-        "mean": 0.333,
+        "mean": 0.286,
         "min": 0
       },
       "devices_with_not_before_per_fixture": {
         "max": 1,
-        "mean": 0.333,
+        "mean": 0.286,
         "min": 0
       },
       "fixtures_with_mixed_statuses": 1,
       "fixtures_with_unused_registry_entries": 1,
       "fixtures_with_windowed_enrollments": 2,
       "status_counts": {
-        "active": 7,
+        "active": 8,
         "revoked": 1
       },
       "status_diversity_per_fixture": {
         "max": 2,
-        "mean": 1.167,
+        "mean": 1.143,
         "min": 1
       },
       "trust_anchors_per_fixture": {
@@ -35,17 +35,17 @@
       },
       "unused_devices_per_fixture": {
         "max": 1,
-        "mean": 0.167,
+        "mean": 0.143,
         "min": 0
       },
       "used_devices_per_fixture": {
         "max": 2,
-        "mean": 1.167,
+        "mean": 1.143,
         "min": 1
       },
       "windowed_devices_per_fixture": {
         "max": 1,
-        "mean": 0.333,
+        "mean": 0.286,
         "min": 0
       }
     },
@@ -53,62 +53,79 @@
       "device_enrollment_expired",
       "device_enrollment_not_yet_valid",
       "future_timestamp",
-      "stale_timestamp"
+      "stale_timestamp",
+      "untrusted_anchor"
     ],
+    "issue_coverage": {
+      "fixture_counts": {
+        "device_enrollment_expired": 1,
+        "device_enrollment_not_yet_valid": 1,
+        "future_timestamp": 1,
+        "stale_timestamp": 1,
+        "untrusted_anchor": 1
+      },
+      "fixtures_with_issues": 5,
+      "fixtures_without_issues": 2,
+      "issue_codes_per_fixture": {
+        "max": 1,
+        "mean": 0.714,
+        "min": 0
+      }
+    },
     "latency_ns": {
-      "max_p95": 97585,
-      "mean_of_means": 46302.185,
-      "min_p95": 22767
+      "max_p95": 93213,
+      "mean_of_means": 39217.21,
+      "min_p95": 6960
     },
     "matching_fixture_rate": 100.0,
-    "matching_fixtures": 6,
+    "matching_fixtures": 7,
     "policy_coverage": {
       "active_controls_per_fixture": {
         "max": 6,
-        "mean": 5.833,
+        "mean": 5.857,
         "min": 5
       },
       "counts": {
-        "freshness_window": 6,
-        "future_skew_guard": 5,
-        "monotonic_timestamps": 6,
-        "registry_enforcement": 6,
-        "signature_enforcement": 6,
-        "trusted_anchor_gating": 6
+        "freshness_window": 7,
+        "future_skew_guard": 6,
+        "monotonic_timestamps": 7,
+        "registry_enforcement": 7,
+        "signature_enforcement": 7,
+        "trusted_anchor_gating": 7
       }
     },
     "records_per_iteration": {
       "max": 5,
-      "mean": 2.5,
+      "mean": 2.286,
       "min": 1
     },
     "throughput_iterations_per_second": {
-      "max": 44780.991,
-      "mean": 28144.57,
-      "min": 10673.318
+      "max": 140741.358,
+      "mean": 45071.789,
+      "min": 10911.056
     },
-    "total_records_per_iteration": 15,
+    "total_records_per_iteration": 16,
     "transport_profiles": {
       "fragmentation": {
         "estimated_fragments_per_iteration": {
           "max": 19,
-          "mean": 7.333,
-          "min": 2
+          "mean": 6.429,
+          "min": 1
         },
         "max_fragments_per_record": {
           "max": 6,
-          "mean": 3.167,
+          "mean": 2.857,
           "min": 1
         },
         "records_requiring_fragmentation": {
           "max": 5,
-          "mean": 2.167,
+          "mean": 1.857,
           "min": 0
         }
       },
       "max_payload_margin_bytes": {
         "max": 135,
-        "mean": -179.667,
+        "mean": -148,
         "min": -386
       },
       "names": [
@@ -116,43 +133,44 @@
         "ble-mesh-fragmented",
         "lorawan-uplink",
         "mqtt-qos1",
+        "nb-iot-uplink",
         "thread-border-router",
         "zigbee-mesh-uplink"
       ],
-      "payload_fitting_fixtures": 1,
+      "payload_fitting_fixtures": 2,
       "payload_overrun": {
         "max_excess_bytes": {
           "max": 386,
-          "mean": 202.167,
+          "mean": 173.286,
           "min": 0
         },
         "records_over_budget": {
           "max": 5,
-          "mean": 2.167,
+          "mean": 1.857,
           "min": 0
         },
         "total_excess_bytes": {
           "max": 1816,
-          "mean": 536.5,
+          "mean": 459.857,
           "min": 0
         }
       },
       "payload_utilization_max_percent": {
         "max": 512.5,
-        "mean": 254.371,
+        "mean": 230.756,
         "min": 73.633
       },
-      "profile_count": 6,
+      "profile_count": 7,
       "wire_bytes_per_iteration": {
         "max": 2796,
-        "mean": 1095.667,
+        "mean": 991,
         "min": 339
       }
     },
-    "verified_ok_fixture_rate": 33.333,
+    "verified_ok_fixture_rate": 28.571,
     "verified_ok_fixtures": 2
   },
-  "fixture_count": 6,
+  "fixture_count": 7,
   "fixtures": [
     {
       "enrollment_summary": {
@@ -201,11 +219,11 @@
         }
       },
       "latency_ns": {
-        "max": 32706,
-        "mean": 28848.916,
-        "median": 28787.5,
-        "min": 27355,
-        "p95": 29888
+        "max": 32311,
+        "mean": 28087.788,
+        "median": 27980.0,
+        "min": 26462,
+        "p95": 29138
       },
       "matches_expected_report_count": 250,
       "matches_expected_report_rate": 100.0,
@@ -222,6 +240,7 @@
         "has_max_future_skew": true,
         "has_max_record_age": true,
         "has_reference_time": true,
+        "has_trusted_anchor_policy": true,
         "require_monotonic_timestamps": true,
         "require_registered_devices": true,
         "require_signatures": true,
@@ -229,8 +248,8 @@
       },
       "records_per_iteration": 2,
       "schema": "iot-verification-benchmark/v1",
-      "throughput_iterations_per_second": 34222.174,
-      "total_duration_ns": 7305205,
+      "throughput_iterations_per_second": 35130.65,
+      "total_duration_ns": 7116293,
       "transport_summary": {
         "estimated_wire_bytes_per_iteration": 728,
         "fits_max_payload": true,
@@ -356,11 +375,11 @@
         }
       },
       "latency_ns": {
-        "max": 26571,
-        "mean": 21856.904,
-        "median": 21775.5,
-        "min": 20745,
-        "p95": 22767
+        "max": 25013,
+        "mean": 21184.856,
+        "median": 21115.0,
+        "min": 20104,
+        "p95": 22034
       },
       "matches_expected_report_count": 250,
       "matches_expected_report_rate": 100.0,
@@ -376,6 +395,7 @@
         "has_max_future_skew": false,
         "has_max_record_age": true,
         "has_reference_time": true,
+        "has_trusted_anchor_policy": true,
         "require_monotonic_timestamps": true,
         "require_registered_devices": true,
         "require_signatures": true,
@@ -383,8 +403,8 @@
       },
       "records_per_iteration": 1,
       "schema": "iot-verification-benchmark/v1",
-      "throughput_iterations_per_second": 44780.991,
-      "total_duration_ns": 5582726,
+      "throughput_iterations_per_second": 46175.752,
+      "total_duration_ns": 5414097,
       "transport_summary": {
         "estimated_wire_bytes_per_iteration": 341,
         "fits_max_payload": false,
@@ -510,11 +530,11 @@
         }
       },
       "latency_ns": {
-        "max": 26247,
-        "mean": 22442.516,
-        "median": 22408.5,
-        "min": 21369,
-        "p95": 23245
+        "max": 24775,
+        "mean": 21724.64,
+        "median": 21608.0,
+        "min": 20338,
+        "p95": 22757
       },
       "matches_expected_report_count": 250,
       "matches_expected_report_rate": 100.0,
@@ -531,6 +551,7 @@
         "has_max_future_skew": true,
         "has_max_record_age": true,
         "has_reference_time": true,
+        "has_trusted_anchor_policy": true,
         "require_monotonic_timestamps": true,
         "require_registered_devices": true,
         "require_signatures": true,
@@ -538,8 +559,8 @@
       },
       "records_per_iteration": 1,
       "schema": "iot-verification-benchmark/v1",
-      "throughput_iterations_per_second": 43621.202,
-      "total_duration_ns": 5731158,
+      "throughput_iterations_per_second": 45026.669,
+      "total_duration_ns": 5552265,
       "transport_summary": {
         "estimated_wire_bytes_per_iteration": 339,
         "fits_max_payload": false,
@@ -661,11 +682,11 @@
         }
       },
       "latency_ns": {
-        "max": 94082,
-        "mean": 57247.96,
-        "median": 54214.0,
-        "min": 51835,
-        "p95": 70732
+        "max": 56262,
+        "mean": 52394.76,
+        "median": 52315.5,
+        "min": 50229,
+        "p95": 54053
       },
       "matches_expected_report_count": 250,
       "matches_expected_report_rate": 100.0,
@@ -682,6 +703,7 @@
         "has_max_future_skew": true,
         "has_max_record_age": true,
         "has_reference_time": true,
+        "has_trusted_anchor_policy": true,
         "require_monotonic_timestamps": true,
         "require_registered_devices": true,
         "require_signatures": true,
@@ -689,8 +711,8 @@
       },
       "records_per_iteration": 3,
       "schema": "iot-verification-benchmark/v1",
-      "throughput_iterations_per_second": 17283.917,
-      "total_duration_ns": 14464314,
+      "throughput_iterations_per_second": 18889.683,
+      "total_duration_ns": 13234738,
       "transport_summary": {
         "estimated_wire_bytes_per_iteration": 1204,
         "fits_max_payload": false,
@@ -813,11 +835,11 @@
         }
       },
       "latency_ns": {
-        "max": 63906,
-        "mean": 54143.64,
-        "median": 53999.5,
-        "min": 50821,
-        "p95": 56762
+        "max": 57425,
+        "mean": 53109.876,
+        "median": 53021.5,
+        "min": 51004,
+        "p95": 54609
       },
       "matches_expected_report_count": 250,
       "matches_expected_report_rate": 100.0,
@@ -834,6 +856,7 @@
         "has_max_future_skew": true,
         "has_max_record_age": true,
         "has_reference_time": true,
+        "has_trusted_anchor_policy": true,
         "require_monotonic_timestamps": true,
         "require_registered_devices": true,
         "require_signatures": true,
@@ -841,8 +864,8 @@
       },
       "records_per_iteration": 3,
       "schema": "iot-verification-benchmark/v1",
-      "throughput_iterations_per_second": 18285.819,
-      "total_duration_ns": 13671797,
+      "throughput_iterations_per_second": 18627.353,
+      "total_duration_ns": 13421123,
       "transport_summary": {
         "estimated_wire_bytes_per_iteration": 1166,
         "fits_max_payload": false,
@@ -940,11 +963,11 @@
         }
       },
       "latency_ns": {
-        "max": 104427,
-        "mean": 93273.172,
-        "median": 92840.0,
-        "min": 87645,
-        "p95": 97585
+        "max": 95919,
+        "mean": 91219.068,
+        "median": 91073.0,
+        "min": 89516,
+        "p95": 93213
       },
       "matches_expected_report_count": 250,
       "matches_expected_report_rate": 100.0,
@@ -961,6 +984,7 @@
         "has_max_future_skew": true,
         "has_max_record_age": true,
         "has_reference_time": true,
+        "has_trusted_anchor_policy": true,
         "require_monotonic_timestamps": true,
         "require_registered_devices": true,
         "require_signatures": true,
@@ -968,8 +992,8 @@
       },
       "records_per_iteration": 5,
       "schema": "iot-verification-benchmark/v1",
-      "throughput_iterations_per_second": 10673.318,
-      "total_duration_ns": 23422895,
+      "throughput_iterations_per_second": 10911.056,
+      "total_duration_ns": 22912539,
       "transport_summary": {
         "estimated_wire_bytes_per_iteration": 2796,
         "fits_max_payload": false,
@@ -1018,6 +1042,162 @@
       },
       "verified_ok_count": 250,
       "verified_ok_rate": 100.0,
+      "warmup_iterations": 20
+    },
+    {
+      "enrollment_summary": {
+        "device_count": 1,
+        "devices_with_not_after": 0,
+        "devices_with_not_before": 0,
+        "status_counts": {
+          "active": 1
+        },
+        "status_diversity": 1,
+        "trust_anchor_count": 1,
+        "unused_device_count": 0,
+        "used_device_count": 1,
+        "windowed_device_count": 0
+      },
+      "fixture_id": "lab-untrusted-anchor-rejected",
+      "fixture_index": 6,
+      "fixture_path": "results/untrusted-anchor-fixture.json",
+      "issue_codes": [
+        "untrusted_anchor"
+      ],
+      "iterations": 250,
+      "last_replay": {
+        "expected_report": {
+          "issues": [
+            {
+              "code": "untrusted_anchor",
+              "details": {
+                "trust_anchor": "lab-ca-2027",
+                "trusted_anchors": [
+                  "lab-ca-2026"
+                ]
+              },
+              "device_id": "sensor-30",
+              "message": "Device enrollment trust anchor is not in the trusted anchor set.",
+              "record_index": 0
+            }
+          ],
+          "ok": false,
+          "verified_records": 0
+        },
+        "fixture_id": "lab-untrusted-anchor-rejected",
+        "generated_at": "2026-03-19T08:20:00Z",
+        "matches_expected_report": true,
+        "ok": false,
+        "report": {
+          "issues": [
+            {
+              "code": "untrusted_anchor",
+              "details": {
+                "trust_anchor": "lab-ca-2027",
+                "trusted_anchors": [
+                  "lab-ca-2026"
+                ]
+              },
+              "device_id": "sensor-30",
+              "message": "Device enrollment trust anchor is not in the trusted anchor set.",
+              "record_index": 0
+            }
+          ],
+          "ok": false,
+          "verified_records": 0
+        },
+        "verification_policy": {
+          "max_future_skew_seconds": 5,
+          "max_record_age_seconds": 120,
+          "reference_time": "2026-03-12T19:04:20Z",
+          "require_monotonic_timestamps": true,
+          "require_registered_devices": true,
+          "require_signatures": true,
+          "trusted_anchors": [
+            "lab-ca-2026"
+          ]
+        }
+      },
+      "latency_ns": {
+        "max": 8842,
+        "mean": 6799.484,
+        "median": 6777.0,
+        "min": 6591,
+        "p95": 6960
+      },
+      "matches_expected_report_count": 250,
+      "matches_expected_report_rate": 100.0,
+      "policy_summary": {
+        "active_control_count": 6,
+        "active_controls": [
+          "signatures",
+          "registry",
+          "anchors",
+          "monotonic",
+          "freshness",
+          "future-skew"
+        ],
+        "has_max_future_skew": true,
+        "has_max_record_age": true,
+        "has_reference_time": true,
+        "has_trusted_anchor_policy": true,
+        "require_monotonic_timestamps": true,
+        "require_registered_devices": true,
+        "require_signatures": true,
+        "trusted_anchor_count": 1
+      },
+      "records_per_iteration": 1,
+      "schema": "iot-verification-benchmark/v1",
+      "throughput_iterations_per_second": 140741.358,
+      "total_duration_ns": 1776308,
+      "transport_summary": {
+        "estimated_wire_bytes_per_iteration": 363,
+        "fits_max_payload": true,
+        "fragmentation": {
+          "estimated_fragments_per_iteration": 1,
+          "max_fragments_per_record": 1,
+          "mean_fragments_per_record": 1,
+          "records_requiring_fragmentation": 0
+        },
+        "max_payload_margin_bytes": 42,
+        "payload_overrun": {
+          "max_excess_bytes": 0,
+          "mean_excess_bytes": 0.0,
+          "records_over_budget": 0,
+          "total_excess_bytes": 0
+        },
+        "payload_utilization": {
+          "max_percent": 89.062,
+          "mean_percent": 89.062,
+          "min_percent": 89.062
+        },
+        "profile": {
+          "estimated_overhead_bytes": 21,
+          "max_payload_bytes": 384,
+          "name": "nb-iot-uplink",
+          "notes": "Single-record NB-IoT uplink that fails verifier trust-anchor gating while still fitting the declared payload budget."
+        },
+        "record_bytes": {
+          "max": 342,
+          "mean": 342,
+          "min": 342,
+          "total": 342
+        },
+        "records": 1
+      },
+      "verification_policy": {
+        "max_future_skew_seconds": 5,
+        "max_record_age_seconds": 120,
+        "reference_time": "2026-03-12T19:04:20Z",
+        "require_monotonic_timestamps": true,
+        "require_registered_devices": true,
+        "require_signatures": true,
+        "trusted_anchors": [
+          "lab-ca-2026"
+        ]
+      },
+      "verified_ok_count": 0,
+      "verified_ok_rate": 0.0,
       "warmup_iterations": 20
     }
   ],
