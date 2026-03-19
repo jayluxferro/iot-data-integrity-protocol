@@ -278,7 +278,36 @@ def _aggregate_issue_coverage(per_fixture: list[dict[str, Any]]) -> dict[str, An
     }
 
 
+def _aggregate_control_issue_coverage(per_fixture: list[dict[str, Any]]) -> dict[str, Any]:
+    issue_codes = sorted({str(code) for item in per_fixture for code in item.get("issue_codes", [])})
+    coverage: dict[str, dict[str, Any]] = {}
+    for control in _CONTROL_ORDER:
+        fixtures_with_control = 0
+        fixtures_with_issues = 0
+        issue_counts = {code: 0 for code in issue_codes}
+        for item in per_fixture:
+            active_controls = [str(entry) for entry in ((item.get("policy_summary") or {}).get("active_controls") or [])]
+            if control not in active_controls:
+                continue
+            fixtures_with_control += 1
+            observed_issue_codes = sorted({str(code) for code in item.get("issue_codes", [])})
+            if observed_issue_codes:
+                fixtures_with_issues += 1
+            for code in observed_issue_codes:
+                issue_counts[code] = issue_counts.get(code, 0) + 1
+        coverage[control] = {
+            "fixtures_with_control": fixtures_with_control,
+            "fixtures_with_issues": fixtures_with_issues,
+            "issue_counts": dict(sorted(issue_counts.items())),
+        }
+    return {
+        "issue_codes": issue_codes,
+        "controls": coverage,
+    }
+
+
 _CORPUS_BENCHMARK_SCHEMA = "iot-verification-benchmark-corpus/v1"
+_CONTROL_ORDER = ["signatures", "registry", "anchors", "monotonic", "freshness", "future-skew"]
 _SVG_WIDTH = 760
 _SVG_HEIGHT = 420
 _PLOT_LEFT = 120
@@ -419,6 +448,7 @@ def benchmark_verification_fixture_corpus(
     policy_coverage = _aggregate_policy_coverage(per_fixture)
     enrollment_coverage = _aggregate_enrollment_coverage(per_fixture)
     issue_coverage = _aggregate_issue_coverage(per_fixture)
+    control_issue_coverage = _aggregate_control_issue_coverage(per_fixture)
     wire_bytes = [int(item["estimated_wire_bytes_per_iteration"]) for item in transport_fixtures if "estimated_wire_bytes_per_iteration" in item]
     fitting_fixtures = sum(1 for item in transport_fixtures if item.get("fits_max_payload") is True)
     payload_utilization_maxima = [
@@ -477,6 +507,7 @@ def benchmark_verification_fixture_corpus(
             "verified_ok_fixture_rate": round(verified_ok_fixtures / len(per_fixture) * 100, 3),
             "issue_codes": all_issue_codes,
             "issue_coverage": issue_coverage,
+            "control_issue_coverage": control_issue_coverage,
             "total_records_per_iteration": sum(item["records_per_iteration"] or 0 for item in per_fixture),
             "records_per_iteration": {
                 "min": min(records_per_iteration),
@@ -758,6 +789,27 @@ def _issue_code_label(fixture: dict[str, Any]) -> str:
     if len(unique_codes) == 1:
         return unique_codes[0]
     return ",".join(unique_codes[:2]) + ("+" if len(unique_codes) > 2 else "")
+
+
+def _resolved_control_issue_coverage(summary: dict[str, Any]) -> dict[str, Any]:
+    aggregate = summary.get("aggregate") if isinstance(summary, dict) else None
+    coverage = aggregate.get("control_issue_coverage") if isinstance(aggregate, dict) else None
+    if isinstance(coverage, dict) and isinstance(coverage.get("controls"), dict):
+        return coverage
+    fixtures = summary.get("fixtures") if isinstance(summary, dict) else None
+    if isinstance(fixtures, list):
+        return _aggregate_control_issue_coverage([fixture for fixture in fixtures if isinstance(fixture, dict)])
+    return {
+        "issue_codes": [],
+        "controls": {
+            control: {
+                "fixtures_with_control": 0,
+                "fixtures_with_issues": 0,
+                "issue_counts": {},
+            }
+            for control in _CONTROL_ORDER
+        },
+    }
 
 
 def render_benchmark_latency_svg(summary: dict[str, Any]) -> str:
@@ -1138,6 +1190,92 @@ def render_benchmark_policy_svg(summary: dict[str, Any]) -> str:
     return "\n".join(pieces)
 
 
+def render_benchmark_control_issue_svg(summary: dict[str, Any]) -> str:
+    if summary.get("schema") != _CORPUS_BENCHMARK_SCHEMA:
+        raise ValueError(f"unsupported corpus benchmark schema: {summary.get('schema')!r}")
+    coverage = _resolved_control_issue_coverage(summary)
+    issue_codes = [str(code) for code in coverage.get("issue_codes") or []]
+    controls = [
+        (control, (coverage.get("controls") or {}).get(control) or {"fixtures_with_control": 0, "fixtures_with_issues": 0, "issue_counts": {}})
+        for control in _CONTROL_ORDER
+    ]
+    plot_width, plot_height = _figure_plot_dimensions()
+    pieces = _svg_header(
+        title="IoT verifier control / issue co-coverage",
+        subtitle=(
+            "Fixture-level co-coverage of active verifier controls and observed issue codes; "
+            "coverage only, not causal attribution."
+        ),
+    )
+    if not issue_codes:
+        pieces.extend(
+            [
+                f'<text x="{_SVG_WIDTH / 2:.1f}" y="{_SVG_HEIGHT / 2 - 10:.2f}" text-anchor="middle" font-size="18" font-family="Arial, sans-serif" fill="#0f172a">No issue-bearing fixtures in current corpus.</text>',
+                f'<text x="{_SVG_WIDTH / 2:.1f}" y="{_SVG_HEIGHT / 2 + 16:.2f}" text-anchor="middle" font-size="12" font-family="Arial, sans-serif" fill="#475569">Add more negative fixtures to populate the control / issue mapping.</text>',
+            ]
+        )
+        pieces.append(_svg_footer())
+        return "\n".join(pieces)
+
+    cell_width = plot_width / max(len(issue_codes), 1)
+    cell_height = plot_height / max(len(controls), 1)
+    max_count = max(
+        1,
+        max(
+            int(((data.get("issue_counts") or {}).get(issue_code, 0) or 0))
+            for _, data in controls
+            for issue_code in issue_codes
+        ),
+    )
+    for row_index, (control, data) in enumerate(controls):
+        y = _PLOT_TOP + row_index * cell_height
+        fixtures_with_control = int(data.get("fixtures_with_control", 0) or 0)
+        fixtures_with_issues = int(data.get("fixtures_with_issues", 0) or 0)
+        pieces.append(
+            f'<text x="{_PLOT_LEFT - 10:.2f}" y="{y + cell_height / 2 - 4:.2f}" text-anchor="end" font-size="12" font-family="Arial, sans-serif" fill="#334155">{_escape(control)}</text>'
+        )
+        pieces.append(
+            f'<text x="{_PLOT_LEFT - 10:.2f}" y="{y + cell_height / 2 + 11:.2f}" text-anchor="end" font-size="10" font-family="Arial, sans-serif" fill="#64748b">{fixtures_with_issues}/{fixtures_with_control} neg</text>'
+        )
+        for col_index, issue_code in enumerate(issue_codes):
+            x = _PLOT_LEFT + col_index * cell_width
+            count = int(((data.get("issue_counts") or {}).get(issue_code, 0) or 0))
+            if count > 0:
+                fill = "#1d4ed8"
+                fill_opacity = 0.3 + (0.55 * (count / max_count))
+                stroke = "#1d4ed8"
+            else:
+                fill = "#e2e8f0"
+                fill_opacity = 1.0
+                stroke = "#94a3b8"
+            pieces.append(
+                f'<rect x="{x + 4:.2f}" y="{y + 4:.2f}" width="{max(cell_width - 8, 18):.2f}" height="{max(cell_height - 8, 18):.2f}" fill="{fill}" fill-opacity="{fill_opacity:.3f}" stroke="{stroke}" stroke-width="1" rx="6" ry="6" />'
+            )
+            pieces.append(
+                f'<text x="{x + cell_width / 2:.2f}" y="{y + cell_height / 2 + 4:.2f}" text-anchor="middle" font-size="12" font-family="Arial, sans-serif" fill="#0f172a">{count}</text>'
+            )
+    for index, issue_code in enumerate(issue_codes):
+        x = _PLOT_LEFT + index * cell_width + cell_width / 2
+        pieces.append(
+            f'<text x="{x:.2f}" y="{_PLOT_TOP + plot_height + 20:.2f}" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#334155">{index + 1}</text>'
+        )
+        pieces.append(
+            f'<text x="{x:.2f}" y="{_PLOT_TOP + plot_height + 38:.2f}" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#64748b">{_escape(issue_code[:24])}</text>'
+        )
+    notes_y = _SVG_HEIGHT - 32
+    pieces.extend(
+        [
+            f'<rect x="{_PLOT_LEFT:.2f}" y="{notes_y - 10:.2f}" width="12" height="12" fill="#1d4ed8" fill-opacity="0.780" rx="2" ry="2" />',
+            f'<text x="{_PLOT_LEFT + 18:.2f}" y="{notes_y:.2f}" font-size="11" font-family="Arial, sans-serif" fill="#334155">control active + issue observed in fixture</text>',
+            f'<rect x="{_PLOT_LEFT + 280:.2f}" y="{notes_y - 10:.2f}" width="12" height="12" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1" rx="2" ry="2" />',
+            f'<text x="{_PLOT_LEFT + 298:.2f}" y="{notes_y:.2f}" font-size="11" font-family="Arial, sans-serif" fill="#334155">no fixture-level overlap</text>',
+            f'<text x="{_SVG_WIDTH / 2:.1f}" y="{_SVG_HEIGHT - 12:.2f}" text-anchor="middle" font-size="12" font-family="Arial, sans-serif" fill="#0f172a">Issue-code index / label</text>',
+        ]
+    )
+    pieces.append(_svg_footer())
+    return "\n".join(pieces)
+
+
 def render_benchmark_enrollment_svg(summary: dict[str, Any]) -> str:
     if summary.get("schema") != _CORPUS_BENCHMARK_SCHEMA:
         raise ValueError(f"unsupported corpus benchmark schema: {summary.get('schema')!r}")
@@ -1422,6 +1560,10 @@ def render_benchmark_figure_notes(summary: dict[str, Any]) -> str:
                 f"{', '.join(f'{code}={count}' for code, count in summary['aggregate']['issue_coverage']['fixture_counts'].items()) or 'none'}."
             ),
             (
+                "- Control / issue co-coverage is still fixture-level only: a filled cell means the control was active in a fixture where the issue appeared, "
+                "not that the control alone caused or detected that outcome."
+            ),
+            (
                 "- Expected-report agreement is strong only for the included fixtures; broader claims still need more fixture diversity "
                 "(especially hardware-backed traces and longer chains beyond this still simulator-heavy asymmetric-enrollment sample)."
             ),
@@ -1438,6 +1580,7 @@ def build_benchmark_figure_pack(summary: dict[str, Any]) -> dict[str, str]:
         "transport-budget-by-fixture.svg": render_benchmark_transport_svg(summary),
         "verification-outcomes-by-fixture.svg": render_benchmark_outcomes_svg(summary),
         "policy-coverage-by-fixture.svg": render_benchmark_policy_svg(summary),
+        "control-issue-coverage.svg": render_benchmark_control_issue_svg(summary),
         "enrollment-coverage-by-fixture.svg": render_benchmark_enrollment_svg(summary),
         "figure-notes.md": render_benchmark_figure_notes(summary),
     }

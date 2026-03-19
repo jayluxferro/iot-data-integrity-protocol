@@ -201,8 +201,9 @@ The current figure pack writes:
 - `transport-budget-by-fixture.svg` — maximum per-record payload utilization against each declared transport ceiling, with per-fixture margin/excess labels for explicit over-budget cases
 - `verification-outcomes-by-fixture.svg` — verifier-ok vs expected-report match rates, with per-fixture issue-code labels from the last replay report
 - `policy-coverage-by-fixture.svg` — verifier-policy heatmap showing which fixtures actually exercise signatures, registry checks, anchors, monotonicity, freshness, and future-skew guards
+- `control-issue-coverage.svg` — fixture-level control/issue co-coverage matrix showing where active verifier controls overlap with observed negative issue codes; honest limitation: this is coverage evidence, not causal attribution
 - `enrollment-coverage-by-fixture.svg` — per-fixture used devices vs unused registry entries vs validity-windowed enrollments, so asymmetric enrollment evidence is visible instead of implied by registry size alone
-- `figure-notes.md` — honest manuscript notes on corpus size, declared transport envelopes, verifier-policy coverage, explicit over-budget pressure, verifier outcome coverage, simulator-only evidence depth, and remaining gaps
+- `figure-notes.md` — honest manuscript notes on corpus size, declared transport envelopes, verifier-policy coverage, control/issue co-coverage limits, explicit over-budget pressure, verifier outcome coverage, simulator-only evidence depth, and remaining gaps
 
 Honest limitation: these visuals summarize deterministic replay fixtures, not hardware-in-the-loop or field telemetry evidence.
 

@@ -2,8 +2,8 @@
 
 - Corpus size: 7 fixtures, 250 measured iterations per fixture, 20 warmup iterations.
 - Per-fixture chain depth spans 1..5 records per iteration, so the current corpus is still shallow rather than a long-chain stress sweep.
-- Aggregate throughput spans 10911.056..140741.358 iterations/s.
-- Aggregate p95 replay latency spans 6960..93213 ns.
+- Aggregate throughput spans 9771.921..139602.568 iterations/s.
+- Aggregate p95 replay latency spans 7058..172646 ns.
 - Fixtures in this figure pack: lab-baseline-freshness-chain, lab-replay-window-expired, lab-future-skew-rejected, lab-enrollment-expired-tail, lab-asymmetric-enrollment-window, lab-deep-fragmented-ok-chain, lab-untrusted-anchor-rejected.
 - Included transport profiles: ble-gateway-fragmented, ble-mesh-fragmented, lorawan-uplink, mqtt-qos1, nb-iot-uplink, thread-border-router, zigbee-mesh-uplink.
 - Policy coverage across the current corpus: signature enforcement 7/7, registry enforcement 7/7, trusted-anchor gating 7/7, monotonic timestamps 7/7, freshness windows 7/7, future-skew guards 6/7.
@@ -22,4 +22,5 @@
 - Corpus-level outcome stability: 2/7 fixtures (28.571%) stayed verifier-ok across all iterations, while 7/7 fixtures (100.0%) matched their expected report on every iteration.
 - Observed issue codes in the current corpus: device_enrollment_expired, device_enrollment_not_yet_valid, future_timestamp, stale_timestamp, untrusted_anchor.
 - Issue-bearing fixtures cover 5/7 corpus entries, with issue codes/fixture spanning 0..1 and fixture-level counts device_enrollment_expired=1, device_enrollment_not_yet_valid=1, future_timestamp=1, stale_timestamp=1, untrusted_anchor=1.
+- Control / issue co-coverage is still fixture-level only: a filled cell means the control was active in a fixture where the issue appeared, not that the control alone caused or detected that outcome.
 - Expected-report agreement is strong only for the included fixtures; broader claims still need more fixture diversity (especially hardware-backed traces and longer chains beyond this still simulator-heavy asymmetric-enrollment sample).

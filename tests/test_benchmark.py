@@ -13,6 +13,7 @@ from iot_data_integrity_protocol import (
     enroll_device,
     export_verification_fixture,
     render_benchmark_corpus_markdown,
+    render_benchmark_control_issue_svg,
     render_benchmark_corpus_shape_svg,
     render_benchmark_enrollment_svg,
     render_benchmark_figure_notes,
@@ -212,6 +213,41 @@ def test_benchmark_verification_fixture_corpus_summarizes_multiple_fixtures() ->
         "issue_codes_per_fixture": {"min": 0, "max": 1, "mean": 0.5},
         "fixture_counts": {"stale_timestamp": 1},
     }
+    assert summary["aggregate"]["control_issue_coverage"] == {
+        "issue_codes": ["stale_timestamp"],
+        "controls": {
+            "signatures": {
+                "fixtures_with_control": 2,
+                "fixtures_with_issues": 1,
+                "issue_counts": {"stale_timestamp": 1},
+            },
+            "registry": {
+                "fixtures_with_control": 2,
+                "fixtures_with_issues": 1,
+                "issue_counts": {"stale_timestamp": 1},
+            },
+            "anchors": {
+                "fixtures_with_control": 2,
+                "fixtures_with_issues": 1,
+                "issue_counts": {"stale_timestamp": 1},
+            },
+            "monotonic": {
+                "fixtures_with_control": 1,
+                "fixtures_with_issues": 1,
+                "issue_counts": {"stale_timestamp": 1},
+            },
+            "freshness": {
+                "fixtures_with_control": 1,
+                "fixtures_with_issues": 1,
+                "issue_counts": {"stale_timestamp": 1},
+            },
+            "future-skew": {
+                "fixtures_with_control": 1,
+                "fixtures_with_issues": 1,
+                "issue_counts": {"stale_timestamp": 1},
+            },
+        },
+    }
     assert summary["aggregate"]["records_per_iteration"] == {
         "min": 1,
         "max": 1,
@@ -403,6 +439,7 @@ def test_benchmark_figure_pack_renders_svg_artifacts() -> None:
     transport_svg = render_benchmark_transport_svg(summary)
     outcomes_svg = render_benchmark_outcomes_svg(summary)
     policy_svg = render_benchmark_policy_svg(summary)
+    control_issue_svg = render_benchmark_control_issue_svg(summary)
     enrollment_svg = render_benchmark_enrollment_svg(summary)
     notes = render_benchmark_figure_notes(summary)
     figure_pack = build_benchmark_figure_pack(summary)
@@ -432,6 +469,11 @@ def test_benchmark_figure_pack_renders_svg_artifacts() -> None:
     assert "control active in fixture policy" in policy_svg
     assert "future-skew" in policy_svg
     assert "6 ctrls" in policy_svg
+    assert "<svg" in control_issue_svg
+    assert "IoT verifier control / issue co-coverage" in control_issue_svg
+    assert "coverage only, not causal attribution" in control_issue_svg
+    assert "stale_timestamp" in control_issue_svg
+    assert "1/1 neg" in control_issue_svg
     assert "<svg" in enrollment_svg
     assert "IoT enrollment coverage by fixture" in enrollment_svg
     assert "devices used in replay chain" in enrollment_svg
@@ -455,6 +497,7 @@ def test_benchmark_figure_pack_renders_svg_artifacts() -> None:
     assert "Corpus-level outcome stability" in notes
     assert "Observed issue codes in the current corpus: stale_timestamp" in notes
     assert "Issue-bearing fixtures cover 1/2 corpus entries, with issue codes/fixture spanning 0..1 and fixture-level counts stale_timestamp=1." in notes
+    assert "Control / issue co-coverage is still fixture-level only" in notes
     assert "simulator-grade" in notes
     assert set(figure_pack) == {
         "corpus-shape-by-fixture.svg",
@@ -463,6 +506,7 @@ def test_benchmark_figure_pack_renders_svg_artifacts() -> None:
         "transport-budget-by-fixture.svg",
         "verification-outcomes-by-fixture.svg",
         "policy-coverage-by-fixture.svg",
+        "control-issue-coverage.svg",
         "enrollment-coverage-by-fixture.svg",
         "figure-notes.md",
     }
@@ -575,6 +619,7 @@ def test_benchmark_figure_cli_writes_svg_outputs(
     transport_svg = (output_dir / "transport-budget-by-fixture.svg").read_text()
     outcomes_svg = (output_dir / "verification-outcomes-by-fixture.svg").read_text()
     policy_svg = (output_dir / "policy-coverage-by-fixture.svg").read_text()
+    control_issue_svg = (output_dir / "control-issue-coverage.svg").read_text()
     enrollment_svg = (output_dir / "enrollment-coverage-by-fixture.svg").read_text()
     notes = (output_dir / "figure-notes.md").read_text()
 
@@ -584,6 +629,7 @@ def test_benchmark_figure_cli_writes_svg_outputs(
     assert "transport-budget-by-fixture.svg" in stdout["outputs"]
     assert "verification-outcomes-by-fixture.svg" in stdout["outputs"]
     assert "policy-coverage-by-fixture.svg" in stdout["outputs"]
+    assert "control-issue-coverage.svg" in stdout["outputs"]
     assert "enrollment-coverage-by-fixture.svg" in stdout["outputs"]
     assert "IoT corpus depth and wire cost by fixture" in shape_svg
     assert "IoT verifier latency by benchmark fixture" in latency_svg
@@ -591,5 +637,6 @@ def test_benchmark_figure_cli_writes_svg_outputs(
     assert "IoT transport payload budget utilization" in transport_svg
     assert "IoT verification outcome stability by fixture" in outcomes_svg
     assert "IoT verifier policy coverage by fixture" in policy_svg
+    assert "IoT verifier control / issue co-coverage" in control_issue_svg
     assert "IoT enrollment coverage by fixture" in enrollment_svg
     assert "# Figure notes" in notes
