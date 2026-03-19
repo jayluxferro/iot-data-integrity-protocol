@@ -1,0 +1,213 @@
+{
+  "device_registry": [
+    {
+      "device_id": "sensor-20",
+      "key_id": "device-root-v20",
+      "metadata": {
+        "profile": "deep-fragmented-chain",
+        "site": "rack-f4"
+      },
+      "not_after": null,
+      "not_before": null,
+      "signing_key": "lab-secret-20",
+      "status": "active",
+      "trust_anchor": "lab-ca-2026"
+    }
+  ],
+  "expected_report": {
+    "issues": [],
+    "ok": true,
+    "verified_records": 5
+  },
+  "fixture_id": "lab-deep-fragmented-ok-chain",
+  "generated_at": "2026-03-19T04:05:00Z",
+  "metadata": {
+    "scenario": "deep-fragmented-verifier-ok-chain"
+  },
+  "records": [
+    {
+      "device_id": "sensor-20",
+      "key_id": "device-root-v20",
+      "payload": {
+        "alerts": [
+          "steady-state",
+          "fan-nominal"
+        ],
+        "battery": 97,
+        "harmonics": [
+          0.12,
+          0.08,
+          0.03,
+          0.01
+        ],
+        "humidity": 41,
+        "sequence": 1,
+        "temperature": 22.4,
+        "thermal_cells": [
+          22.1,
+          22.3,
+          22.4,
+          22.6,
+          22.5,
+          22.4
+        ],
+        "vibration_rms": 0.021
+      },
+      "prev_record_hash": null,
+      "record_hash": "c78f20a62e54c38cf06f5ee4a797736e0734972a416300fe47ab09068f7eb956",
+      "signature": "8d12f78d19ab86207c55c1fb2e272491f496e44f0d0bf5214b4fbfe0d6fd965b",
+      "timestamp": "2026-03-12T19:02:00Z"
+    },
+    {
+      "device_id": "sensor-20",
+      "key_id": "device-root-v20",
+      "payload": {
+        "alerts": [
+          "fan-step-up",
+          "bearing-watch"
+        ],
+        "battery": 96,
+        "harmonics": [
+          0.13,
+          0.08,
+          0.04,
+          0.02
+        ],
+        "humidity": 42,
+        "sequence": 2,
+        "temperature": 22.7,
+        "thermal_cells": [
+          22.3,
+          22.5,
+          22.6,
+          22.8,
+          22.7,
+          22.6
+        ],
+        "vibration_rms": 0.024
+      },
+      "prev_record_hash": "c78f20a62e54c38cf06f5ee4a797736e0734972a416300fe47ab09068f7eb956",
+      "record_hash": "3c5bc63c79c33c6872a8fb665d5cc0cc530231b947899a75def7ee6791f88dd1",
+      "signature": "530b2fbad288c3d273bc7c5db02f36a4eda8e8c44ff68df41b380e262ca637e8",
+      "timestamp": "2026-03-12T19:02:20Z"
+    },
+    {
+      "device_id": "sensor-20",
+      "key_id": "device-root-v20",
+      "payload": {
+        "alerts": [
+          "bearing-watch",
+          "cooling-loop-variance"
+        ],
+        "battery": 95,
+        "harmonics": [
+          0.16,
+          0.1,
+          0.05,
+          0.02
+        ],
+        "humidity": 42,
+        "sequence": 3,
+        "temperature": 23.0,
+        "thermal_cells": [
+          22.8,
+          22.9,
+          23.0,
+          23.1,
+          23.0,
+          22.9
+        ],
+        "vibration_rms": 0.028
+      },
+      "prev_record_hash": "3c5bc63c79c33c6872a8fb665d5cc0cc530231b947899a75def7ee6791f88dd1",
+      "record_hash": "62dfe0bb5cbbc1767c9e2cab03d12f088461ecb08e2d6649bbc7cf585b7ad9bd",
+      "signature": "1d652117389897187f9a9d5b6b9319a4274cc25fd2635bf52e3c6045a69702fc",
+      "timestamp": "2026-03-12T19:02:40Z"
+    },
+    {
+      "device_id": "sensor-20",
+      "key_id": "device-root-v20",
+      "payload": {
+        "alerts": [
+          "cooling-loop-variance",
+          "inspection-scheduled"
+        ],
+        "battery": 94,
+        "harmonics": [
+          0.18,
+          0.12,
+          0.06,
+          0.03
+        ],
+        "humidity": 43,
+        "sequence": 4,
+        "temperature": 23.4,
+        "thermal_cells": [
+          23.2,
+          23.3,
+          23.5,
+          23.6,
+          23.5,
+          23.4
+        ],
+        "vibration_rms": 0.031
+      },
+      "prev_record_hash": "62dfe0bb5cbbc1767c9e2cab03d12f088461ecb08e2d6649bbc7cf585b7ad9bd",
+      "record_hash": "42251632ca21837509b2b0f45b0ea27d86fe0840bea6bd90dba95b402fb310d1",
+      "signature": "7cd2a6f4d6ca59fc23f81577964d0a4f689d7f51442df430290eebbb8b7a6645",
+      "timestamp": "2026-03-12T19:03:00Z"
+    },
+    {
+      "device_id": "sensor-20",
+      "key_id": "device-root-v20",
+      "payload": {
+        "alerts": [
+          "inspection-scheduled",
+          "manual-review"
+        ],
+        "battery": 93,
+        "harmonics": [
+          0.15,
+          0.1,
+          0.04,
+          0.02
+        ],
+        "humidity": 41,
+        "sequence": 5,
+        "temperature": 23.1,
+        "thermal_cells": [
+          23.0,
+          23.1,
+          23.2,
+          23.3,
+          23.2,
+          23.1
+        ],
+        "vibration_rms": 0.027
+      },
+      "prev_record_hash": "42251632ca21837509b2b0f45b0ea27d86fe0840bea6bd90dba95b402fb310d1",
+      "record_hash": "def9ab792cfd297885a67959e30282ab36f10c206b41d3285795dfca5b79261d",
+      "signature": "91ae2dfaf58a5423b3c785deb166292243b08bb7f981dbfaa1a9e90467aabd88",
+      "timestamp": "2026-03-12T19:03:20Z"
+    }
+  ],
+  "schema": "iot-verification-fixture/v1",
+  "signing_keys": null,
+  "transport_profile": {
+    "estimated_overhead_bytes": 16,
+    "max_payload_bytes": 180,
+    "name": "ble-mesh-fragmented",
+    "notes": "Five-record verifier-ok chain carried over a constrained fragmented mesh hop."
+  },
+  "verification_policy": {
+    "max_future_skew_seconds": 10,
+    "max_record_age_seconds": 180,
+    "reference_time": "2026-03-12T19:03:30Z",
+    "require_monotonic_timestamps": true,
+    "require_registered_devices": true,
+    "require_signatures": true,
+    "trusted_anchors": [
+      "lab-ca-2026"
+    ]
+  }
+}

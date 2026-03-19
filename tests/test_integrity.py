@@ -848,3 +848,17 @@ def test_checked_in_asymmetric_enrollment_fixture_replays_expected_report() -> N
     assert replay["report"]["verified_records"] == 2
     assert replay["report"]["issues"][0]["code"] == "device_enrollment_not_yet_valid"
     assert replay["report"]["issues"][0]["device_id"] == "sensor-11"
+
+
+def test_checked_in_deep_fragmented_fixture_replays_expected_report() -> None:
+    fixture_path = Path(__file__).resolve().parents[1] / "results" / "deep-fragmented-fixture.json"
+    fixture = json.loads(fixture_path.read_text())
+
+    replay = replay_verification_fixture(fixture)
+
+    assert fixture["fixture_id"] == "lab-deep-fragmented-ok-chain"
+    assert replay["ok"] is True
+    assert replay["matches_expected_report"] is True
+    assert replay["report"] == fixture["expected_report"]
+    assert replay["report"]["verified_records"] == 5
+    assert replay["report"]["issues"] == []
