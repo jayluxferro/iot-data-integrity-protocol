@@ -174,13 +174,14 @@ uv run iot-integrity-benchmark-corpus \
   results/replay-window-fixture.json \
   results/future-skew-fixture.json \
   results/enrollment-expired-fixture.json \
+  results/asymmetric-enrollment-fixture.json \
   --iterations 250 \
   --warmup-iterations 20 \
   --output results/latest-corpus-benchmark.json \
   --markdown-output results/latest-corpus-benchmark.md
 ```
 
-This is useful for showing how different verifier policies, record-chain shapes, or declared transport envelopes affect replay latency without manually stitching together per-fixture runs. The current checked-in corpus now spans four deterministic fixtures: one verifier-ok baseline plus explicit stale-timestamp, future-timestamp, and enrollment-expiry rejection cases. The new enrollment-expiry fixture extends the corpus to a three-record chain with partial verification success (`verified_records=2`) before the validity-window failure lands, so the checked-in evidence is slightly deeper than the earlier one-record rejection cases while still remaining simulator-grade replay data. The corpus summary now also reports verifier-ok coverage, expected-report match rates, and observed issue codes alongside per-fixture record depth, fragmentation pressure (`max frags/record`), and explicit payload overrun evidence (`records over budget`, `max payload excess bytes`, and `total payload excess bytes`) so constrained-link failures are visible as positive over-budget counts and cumulative pressure, not only as a negative margin.
+This is useful for showing how different verifier policies, record-chain shapes, or declared transport envelopes affect replay latency without manually stitching together per-fixture runs. The current checked-in corpus now spans five deterministic fixtures: one verifier-ok baseline plus explicit stale-timestamp, future-timestamp, enrollment-expiry, and asymmetric-enrollment not-yet-valid rejection cases. The latest asymmetric fixture carries a three-device registry (including an unused revoked spare and a future-activation enrollment window), replays a three-record chain with partial verification success (`verified_records=2`), and makes the corpus honest about how little asymmetric enrollment coverage exists today: exactly one mixed-status fixture, still entirely simulator-grade. The corpus summary now also reports verifier-ok coverage, expected-report match rates, observed issue codes, and enrollment coverage (`devices/fixture`, `windowed fixtures`, `mixed-status fixtures`, `unused registry entries`, and aggregate status totals) alongside per-fixture record depth, fragmentation pressure (`max frags/record`), and explicit payload overrun evidence (`records over budget`, `max payload excess bytes`, and `total payload excess bytes`) so constrained-link failures are visible as positive over-budget counts and cumulative pressure, not only as a negative margin.
 
 ## Manuscript-ready figure pack
 `iot-integrity-manuscript` converts a corpus benchmark JSON artifact into deterministic SVGs plus figure notes:

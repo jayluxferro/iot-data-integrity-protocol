@@ -153,6 +153,111 @@ def _aggregate_policy_coverage(per_fixture: list[dict[str, Any]]) -> dict[str, A
     }
 
 
+def _fixture_enrollment_summary(fixture: dict[str, Any]) -> dict[str, Any]:
+    registry_entries = fixture.get("device_registry")
+    if not isinstance(registry_entries, list):
+        registry_entries = []
+    records = fixture.get("records")
+    used_device_ids = {
+        str(record.get("device_id"))
+        for record in records
+        if isinstance(records, list) and isinstance(record, dict) and record.get("device_id") is not None
+    }
+    status_counts: dict[str, int] = {}
+    trust_anchors: set[str] = set()
+    devices_with_not_before = 0
+    devices_with_not_after = 0
+    for entry in registry_entries:
+        if not isinstance(entry, dict):
+            continue
+        status = str(entry.get("status", "active"))
+        status_counts[status] = status_counts.get(status, 0) + 1
+        if entry.get("not_before") is not None:
+            devices_with_not_before += 1
+        if entry.get("not_after") is not None:
+            devices_with_not_after += 1
+        trust_anchor = entry.get("trust_anchor")
+        if trust_anchor:
+            trust_anchors.add(str(trust_anchor))
+    device_count = sum(status_counts.values())
+    return {
+        "device_count": device_count,
+        "used_device_count": len(used_device_ids),
+        "unused_device_count": max(0, device_count - len(used_device_ids)),
+        "status_counts": status_counts,
+        "status_diversity": len(status_counts),
+        "devices_with_not_before": devices_with_not_before,
+        "devices_with_not_after": devices_with_not_after,
+        "windowed_device_count": sum(
+            1
+            for entry in registry_entries
+            if isinstance(entry, dict) and (entry.get("not_before") is not None or entry.get("not_after") is not None)
+        ),
+        "trust_anchor_count": len(trust_anchors),
+    }
+
+
+def _aggregate_enrollment_coverage(per_fixture: list[dict[str, Any]]) -> dict[str, Any]:
+    device_counts = [int((item.get("enrollment_summary") or {}).get("device_count", 0)) for item in per_fixture]
+    used_device_counts = [int((item.get("enrollment_summary") or {}).get("used_device_count", 0)) for item in per_fixture]
+    unused_device_counts = [int((item.get("enrollment_summary") or {}).get("unused_device_count", 0)) for item in per_fixture]
+    status_diversities = [int((item.get("enrollment_summary") or {}).get("status_diversity", 0)) for item in per_fixture]
+    windowed_device_counts = [int((item.get("enrollment_summary") or {}).get("windowed_device_count", 0)) for item in per_fixture]
+    not_before_counts = [int((item.get("enrollment_summary") or {}).get("devices_with_not_before", 0)) for item in per_fixture]
+    not_after_counts = [int((item.get("enrollment_summary") or {}).get("devices_with_not_after", 0)) for item in per_fixture]
+    trust_anchor_counts = [int((item.get("enrollment_summary") or {}).get("trust_anchor_count", 0)) for item in per_fixture]
+    aggregate_status_counts: dict[str, int] = {}
+    for item in per_fixture:
+        for status, count in ((item.get("enrollment_summary") or {}).get("status_counts") or {}).items():
+            aggregate_status_counts[str(status)] = aggregate_status_counts.get(str(status), 0) + int(count)
+    return {
+        "devices_per_fixture": {
+            "min": min(device_counts),
+            "max": max(device_counts),
+            "mean": round(mean(device_counts), 3),
+        },
+        "used_devices_per_fixture": {
+            "min": min(used_device_counts),
+            "max": max(used_device_counts),
+            "mean": round(mean(used_device_counts), 3),
+        },
+        "unused_devices_per_fixture": {
+            "min": min(unused_device_counts),
+            "max": max(unused_device_counts),
+            "mean": round(mean(unused_device_counts), 3),
+        },
+        "status_diversity_per_fixture": {
+            "min": min(status_diversities),
+            "max": max(status_diversities),
+            "mean": round(mean(status_diversities), 3),
+        },
+        "fixtures_with_mixed_statuses": sum(1 for value in status_diversities if value > 1),
+        "fixtures_with_windowed_enrollments": sum(1 for value in windowed_device_counts if value > 0),
+        "fixtures_with_unused_registry_entries": sum(1 for value in unused_device_counts if value > 0),
+        "windowed_devices_per_fixture": {
+            "min": min(windowed_device_counts),
+            "max": max(windowed_device_counts),
+            "mean": round(mean(windowed_device_counts), 3),
+        },
+        "devices_with_not_before_per_fixture": {
+            "min": min(not_before_counts),
+            "max": max(not_before_counts),
+            "mean": round(mean(not_before_counts), 3),
+        },
+        "devices_with_not_after_per_fixture": {
+            "min": min(not_after_counts),
+            "max": max(not_after_counts),
+            "mean": round(mean(not_after_counts), 3),
+        },
+        "trust_anchors_per_fixture": {
+            "min": min(trust_anchor_counts),
+            "max": max(trust_anchor_counts),
+            "mean": round(mean(trust_anchor_counts), 3),
+        },
+        "status_counts": dict(sorted(aggregate_status_counts.items())),
+    }
+
+
 _CORPUS_BENCHMARK_SCHEMA = "iot-verification-benchmark-corpus/v1"
 _SVG_WIDTH = 760
 _SVG_HEIGHT = 420
@@ -278,6 +383,7 @@ def benchmark_verification_fixture_corpus(
         summary["fixture_path"] = fixture_path
         summary["fixture_index"] = index
         summary["policy_summary"] = _fixture_policy_summary(fixture)
+        summary["enrollment_summary"] = _fixture_enrollment_summary(fixture)
         per_fixture.append(summary)
 
     throughputs = [float(item["throughput_iterations_per_second"]) for item in per_fixture]
@@ -288,6 +394,7 @@ def benchmark_verification_fixture_corpus(
     verified_ok_fixtures = sum(1 for item in per_fixture if item["verified_ok_count"] == item["iterations"])
     transport_fixtures = [item["transport_summary"] for item in per_fixture if isinstance(item.get("transport_summary"), dict)]
     policy_coverage = _aggregate_policy_coverage(per_fixture)
+    enrollment_coverage = _aggregate_enrollment_coverage(per_fixture)
     wire_bytes = [int(item["estimated_wire_bytes_per_iteration"]) for item in transport_fixtures if "estimated_wire_bytes_per_iteration" in item]
     fitting_fixtures = sum(1 for item in transport_fixtures if item.get("fits_max_payload") is True)
     payload_utilization_maxima = [
@@ -362,6 +469,7 @@ def benchmark_verification_fixture_corpus(
                 "min_p95": min(p95_latencies),
             },
             "policy_coverage": policy_coverage,
+            "enrollment_coverage": enrollment_coverage,
             "transport_profiles": {
                 "profile_count": len(transport_fixtures),
                 "payload_fitting_fixtures": fitting_fixtures,
@@ -472,6 +580,15 @@ def render_benchmark_corpus_markdown(summary: dict[str, Any]) -> str:
             f"anchors {summary['aggregate']['policy_coverage']['counts']['trusted_anchor_gating']}/{summary['fixture_count']}, "
             f"freshness {summary['aggregate']['policy_coverage']['counts']['freshness_window']}/{summary['fixture_count']}, "
             f"future-skew {summary['aggregate']['policy_coverage']['counts']['future_skew_guard']}/{summary['fixture_count']}"
+        ),
+        (
+            "- enrollment coverage: "
+            f"devices/fixture {summary['aggregate']['enrollment_coverage']['devices_per_fixture']['min']}.."
+            f"{summary['aggregate']['enrollment_coverage']['devices_per_fixture']['max']}, "
+            f"windowed fixtures {summary['aggregate']['enrollment_coverage']['fixtures_with_windowed_enrollments']}/{summary['fixture_count']}, "
+            f"mixed-status fixtures {summary['aggregate']['enrollment_coverage']['fixtures_with_mixed_statuses']}/{summary['fixture_count']}, "
+            f"unused registry entries {summary['aggregate']['enrollment_coverage']['fixtures_with_unused_registry_entries']}/{summary['fixture_count']}, "
+            f"status totals {', '.join(f'{status}={count}' for status, count in summary['aggregate']['enrollment_coverage']['status_counts'].items()) or 'none'}"
         ),
         "",
         "| fixture | transport | active controls | records/iter | ok iters | ok rate % | match iters | match rate % | issue codes | throughput iter/s | latency mean ns | latency p95 ns | est. wire bytes | payload util. max % | payload margin bytes | records over budget | max payload excess bytes | total payload excess bytes | max frags/record | payload fit |",
@@ -1069,6 +1186,7 @@ def render_benchmark_figure_notes(summary: dict[str, Any]) -> str:
     fixture_labels = [fixture.get("fixture_id") or f"fixture-{fixture['fixture_index']}" for fixture in summary["fixtures"]]
     transport_profiles = summary["aggregate"].get("transport_profiles") or {}
     policy_coverage = summary["aggregate"].get("policy_coverage") or {}
+    enrollment_coverage = summary["aggregate"].get("enrollment_coverage") or {}
     wire_bytes = transport_profiles.get("wire_bytes_per_iteration")
     payload_utilization = transport_profiles.get("payload_utilization_max_percent")
     payload_margins = transport_profiles.get("max_payload_margin_bytes")
@@ -1109,6 +1227,23 @@ def render_benchmark_figure_notes(summary: dict[str, Any]) -> str:
                 "- Active verifier controls per fixture span "
                 f"{policy_coverage.get('active_controls_per_fixture', {}).get('min', 0)}..{policy_coverage.get('active_controls_per_fixture', {}).get('max', 0)} "
                 "controls, which is still a narrow simulator-only policy matrix rather than a field-validated coverage sweep."
+            ),
+            (
+                "- Enrollment coverage per fixture spans "
+                f"{enrollment_coverage.get('devices_per_fixture', {}).get('min', 0)}..{enrollment_coverage.get('devices_per_fixture', {}).get('max', 0)} registry devices, with "
+                f"{enrollment_coverage.get('fixtures_with_windowed_enrollments', 0)}/{summary['fixture_count']} fixtures carrying validity windows and "
+                f"{enrollment_coverage.get('fixtures_with_mixed_statuses', 0)}/{summary['fixture_count']} fixtures mixing enrollment statuses."
+            ),
+            (
+                "- Used devices per replay span "
+                f"{enrollment_coverage.get('used_devices_per_fixture', {}).get('min', 0)}..{enrollment_coverage.get('used_devices_per_fixture', {}).get('max', 0)}, "
+                f"while unused registry entries span {enrollment_coverage.get('unused_devices_per_fixture', {}).get('min', 0)}..{enrollment_coverage.get('unused_devices_per_fixture', {}).get('max', 0)} per fixture."
+            ),
+            (
+                "- Aggregate enrollment status totals: "
+                f"{', '.join(f'{status}={count}' for status, count in enrollment_coverage.get('status_counts', {}).items()) or 'none'}; "
+                f"devices with not_before windows span {enrollment_coverage.get('devices_with_not_before_per_fixture', {}).get('min', 0)}..{enrollment_coverage.get('devices_with_not_before_per_fixture', {}).get('max', 0)} per fixture, "
+                f"and not_after windows span {enrollment_coverage.get('devices_with_not_after_per_fixture', {}).get('min', 0)}..{enrollment_coverage.get('devices_with_not_after_per_fixture', {}).get('max', 0)}."
             ),
             (
                 "- Estimated wire cost per iteration spans "
@@ -1162,7 +1297,7 @@ def render_benchmark_figure_notes(summary: dict[str, Any]) -> str:
             ),
             (
                 "- Expected-report agreement is strong only for the included fixtures; broader claims still need more fixture diversity "
-                "(transport profiles, asymmetric enrollment distribution, and longer chains)."
+                "(especially hardware-backed traces and longer chains beyond this still simulator-heavy asymmetric-enrollment sample)."
             ),
             "",
         ]

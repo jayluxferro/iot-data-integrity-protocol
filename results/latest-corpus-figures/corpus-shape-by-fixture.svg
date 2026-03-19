@@ -16,30 +16,36 @@
 <text x="110" y="127.00" text-anchor="end" font-size="12" font-family="Arial, sans-serif" fill="#334155">2.2</text>
 <line x1="120" y1="52.00" x2="724" y2="52.00" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="4 4" />
 <text x="110" y="56.00" text-anchor="end" font-size="12" font-family="Arial, sans-serif" fill="#334155">3.0</text>
-<rect x="155.50" y="146.67" width="32.00" height="189.33" fill="#0f766e" rx="6" ry="6" />
-<text x="171.50" y="138.67" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#0f172a">2 rec</text>
-<rect x="203.50" y="164.28" width="32.00" height="171.72" fill="#ea580c" rx="6" ry="6" fill-opacity="0.28" stroke="#ea580c" stroke-width="2" />
-<text x="219.50" y="156.28" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#7c2d12">728 B</text>
-<text x="195.50" y="356.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#334155">1</text>
-<text x="195.50" y="372.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#64748b">lab-baseline-freshness-c</text>
-<rect x="306.50" y="241.33" width="32.00" height="94.67" fill="#0f766e" rx="6" ry="6" />
-<text x="322.50" y="233.33" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#0f172a">1 rec</text>
-<rect x="354.50" y="255.56" width="32.00" height="80.44" fill="#ea580c" rx="6" ry="6" fill-opacity="0.28" stroke="#ea580c" stroke-width="2" />
-<text x="370.50" y="247.56" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#7c2d12">341 B</text>
-<text x="346.50" y="356.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#334155">2</text>
-<text x="346.50" y="372.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#64748b">lab-replay-window-expire</text>
-<rect x="457.50" y="241.33" width="32.00" height="94.67" fill="#0f766e" rx="6" ry="6" />
-<text x="473.50" y="233.33" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#0f172a">1 rec</text>
-<rect x="505.50" y="256.04" width="32.00" height="79.96" fill="#ea580c" rx="6" ry="6" fill-opacity="0.28" stroke="#ea580c" stroke-width="2" />
-<text x="521.50" y="248.04" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#7c2d12">339 B</text>
-<text x="497.50" y="356.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#334155">3</text>
-<text x="497.50" y="372.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#64748b">lab-future-skew-rejected</text>
-<rect x="608.50" y="52.00" width="32.00" height="284.00" fill="#0f766e" rx="6" ry="6" />
-<text x="624.50" y="44.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#0f172a">3 rec</text>
-<rect x="656.50" y="52.00" width="32.00" height="284.00" fill="#ea580c" rx="6" ry="6" fill-opacity="0.28" stroke="#ea580c" stroke-width="2" />
-<text x="672.50" y="44.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#7c2d12">1204 B</text>
-<text x="648.50" y="356.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#334155">4</text>
-<text x="648.50" y="372.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#64748b">lab-enrollment-expired-t</text>
+<rect x="140.40" y="146.67" width="32.00" height="189.33" fill="#0f766e" rx="6" ry="6" />
+<text x="156.40" y="138.67" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#0f172a">2 rec</text>
+<rect x="188.40" y="164.28" width="32.00" height="171.72" fill="#ea580c" rx="6" ry="6" fill-opacity="0.28" stroke="#ea580c" stroke-width="2" />
+<text x="204.40" y="156.28" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#7c2d12">728 B</text>
+<text x="180.40" y="356.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#334155">1</text>
+<text x="180.40" y="372.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#64748b">lab-baseline-freshness-c</text>
+<rect x="261.20" y="241.33" width="32.00" height="94.67" fill="#0f766e" rx="6" ry="6" />
+<text x="277.20" y="233.33" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#0f172a">1 rec</text>
+<rect x="309.20" y="255.56" width="32.00" height="80.44" fill="#ea580c" rx="6" ry="6" fill-opacity="0.28" stroke="#ea580c" stroke-width="2" />
+<text x="325.20" y="247.56" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#7c2d12">341 B</text>
+<text x="301.20" y="356.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#334155">2</text>
+<text x="301.20" y="372.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#64748b">lab-replay-window-expire</text>
+<rect x="382.00" y="241.33" width="32.00" height="94.67" fill="#0f766e" rx="6" ry="6" />
+<text x="398.00" y="233.33" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#0f172a">1 rec</text>
+<rect x="430.00" y="256.04" width="32.00" height="79.96" fill="#ea580c" rx="6" ry="6" fill-opacity="0.28" stroke="#ea580c" stroke-width="2" />
+<text x="446.00" y="248.04" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#7c2d12">339 B</text>
+<text x="422.00" y="356.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#334155">3</text>
+<text x="422.00" y="372.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#64748b">lab-future-skew-rejected</text>
+<rect x="502.80" y="52.00" width="32.00" height="284.00" fill="#0f766e" rx="6" ry="6" />
+<text x="518.80" y="44.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#0f172a">3 rec</text>
+<rect x="550.80" y="52.00" width="32.00" height="284.00" fill="#ea580c" rx="6" ry="6" fill-opacity="0.28" stroke="#ea580c" stroke-width="2" />
+<text x="566.80" y="44.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#7c2d12">1204 B</text>
+<text x="542.80" y="356.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#334155">4</text>
+<text x="542.80" y="372.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#64748b">lab-enrollment-expired-t</text>
+<rect x="623.60" y="52.00" width="32.00" height="284.00" fill="#0f766e" rx="6" ry="6" />
+<text x="639.60" y="44.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#0f172a">3 rec</text>
+<rect x="671.60" y="60.96" width="32.00" height="275.04" fill="#ea580c" rx="6" ry="6" fill-opacity="0.28" stroke="#ea580c" stroke-width="2" />
+<text x="687.60" y="52.96" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#7c2d12">1166 B</text>
+<text x="663.60" y="356.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#334155">5</text>
+<text x="663.60" y="372.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#64748b">lab-asymmetric-enrollmen</text>
 <rect x="120.00" y="378.00" width="12" height="12" fill="#0f766e" rx="2" ry="2" />
 <text x="138.00" y="388.00" font-size="11" font-family="Arial, sans-serif" fill="#334155">records per replay iteration</text>
 <rect x="340.00" y="378.00" width="12" height="12" fill="#ea580c" fill-opacity="0.28" stroke="#ea580c" stroke-width="2" rx="2" ry="2" />

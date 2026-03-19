@@ -1,0 +1,126 @@
+{
+  "device_registry": [
+    {
+      "device_id": "sensor-10",
+      "key_id": "device-root-v10",
+      "metadata": {
+        "profile": "baseline-active",
+        "site": "rack-e1"
+      },
+      "not_after": null,
+      "not_before": null,
+      "signing_key": "lab-secret-10",
+      "status": "active",
+      "trust_anchor": "lab-ca-2026"
+    },
+    {
+      "device_id": "sensor-11",
+      "key_id": "device-root-v11",
+      "metadata": {
+        "profile": "future-activation-window",
+        "site": "rack-e2"
+      },
+      "not_after": "2026-03-12T19:05:00Z",
+      "not_before": "2026-03-12T19:01:30Z",
+      "signing_key": "lab-secret-11",
+      "status": "active",
+      "trust_anchor": "lab-ca-2026"
+    },
+    {
+      "device_id": "sensor-12",
+      "key_id": "device-root-v12",
+      "metadata": {
+        "profile": "revoked-spare",
+        "reason": "suspected clone",
+        "site": "rack-e3"
+      },
+      "not_after": null,
+      "not_before": null,
+      "signing_key": "lab-secret-12",
+      "status": "revoked",
+      "trust_anchor": "lab-ca-2026"
+    }
+  ],
+  "expected_report": {
+    "issues": [
+      {
+        "code": "device_enrollment_not_yet_valid",
+        "details": {
+          "not_before": "2026-03-12T19:01:30Z",
+          "observed_timestamp": "2026-03-12T19:01:00Z"
+        },
+        "device_id": "sensor-11",
+        "message": "Record timestamp predates the device enrollment validity window.",
+        "record_index": 2
+      }
+    ],
+    "ok": false,
+    "verified_records": 2
+  },
+  "fixture_id": "lab-asymmetric-enrollment-window",
+  "generated_at": "2026-03-18T21:40:00Z",
+  "metadata": {
+    "scenario": "mixed-registry-not-yet-valid-tail"
+  },
+  "records": [
+    {
+      "device_id": "sensor-10",
+      "key_id": "device-root-v10",
+      "payload": {
+        "humidity": 44,
+        "sequence": 1,
+        "temperature": 24.8
+      },
+      "prev_record_hash": null,
+      "record_hash": "5c374c47cc489133cc5d5d71e5902026a21ba66ccf9ae9fa138765a91ca2d200",
+      "signature": "8a2340d90c34ae96e0654c58f449896ff2cbd50f7d72eb8f27ab912ce3312346",
+      "timestamp": "2026-03-12T19:00:00Z"
+    },
+    {
+      "device_id": "sensor-10",
+      "key_id": "device-root-v10",
+      "payload": {
+        "humidity": 45,
+        "sequence": 2,
+        "temperature": 24.9
+      },
+      "prev_record_hash": "5c374c47cc489133cc5d5d71e5902026a21ba66ccf9ae9fa138765a91ca2d200",
+      "record_hash": "6d4856b2af366448648a9f769bd36eaf5dc92b6376441e88bb84b95144dedb1a",
+      "signature": "8a35c3bf3bfa182cf7c4ce984c15eda140d2a763f0719ef871856ccb845428e6",
+      "timestamp": "2026-03-12T19:00:25Z"
+    },
+    {
+      "device_id": "sensor-11",
+      "key_id": "device-root-v11",
+      "payload": {
+        "battery": 91,
+        "humidity": 43,
+        "sequence": 3,
+        "temperature": 25.3
+      },
+      "prev_record_hash": "6d4856b2af366448648a9f769bd36eaf5dc92b6376441e88bb84b95144dedb1a",
+      "record_hash": "d032876a4c5dff6bddfeb050a5025dffa625304d0b98eb93b79988193ec6b25e",
+      "signature": "b8df0147e0964ec2451b047ed0dcd33b75576556a5cc2a264d80e3f9bac6030e",
+      "timestamp": "2026-03-12T19:01:00Z"
+    }
+  ],
+  "schema": "iot-verification-fixture/v1",
+  "signing_keys": null,
+  "transport_profile": {
+    "estimated_overhead_bytes": 14,
+    "max_payload_bytes": 192,
+    "name": "thread-border-router",
+    "notes": "Border-router relay with asymmetric registry population and a future-activation enrollment window."
+  },
+  "verification_policy": {
+    "max_future_skew_seconds": 5,
+    "max_record_age_seconds": 120,
+    "reference_time": "2026-03-12T19:01:10Z",
+    "require_monotonic_timestamps": true,
+    "require_registered_devices": true,
+    "require_signatures": true,
+    "trusted_anchors": [
+      "lab-ca-2026"
+    ]
+  }
+}

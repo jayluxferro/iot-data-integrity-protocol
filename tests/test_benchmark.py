@@ -161,6 +161,18 @@ def test_benchmark_verification_fixture_corpus_summarizes_multiple_fixtures() ->
             },
         ),
     ]
+    fixtures[1]["device_registry"].append(
+        {
+            "device_id": "sensor-02",
+            "key_id": "device-root-v2",
+            "signing_key": "lab-secret-02",
+            "trust_anchor": "lab-ca-2026",
+            "status": "revoked",
+            "not_before": "2026-03-12T19:05:00Z",
+            "not_after": None,
+            "metadata": {"profile": "revoked-spare"},
+        }
+    )
     fixtures[1]["verification_policy"]["require_monotonic_timestamps"] = True
     fixtures[1]["verification_policy"]["reference_time"] = "2026-03-12T19:10:00Z"
     fixtures[1]["verification_policy"]["max_record_age_seconds"] = 120
@@ -208,6 +220,13 @@ def test_benchmark_verification_fixture_corpus_summarizes_multiple_fixtures() ->
     }
     assert summary["aggregate"]["policy_coverage"]["active_controls_per_fixture"]["min"] == 3
     assert summary["aggregate"]["policy_coverage"]["active_controls_per_fixture"]["max"] == 6
+    assert summary["aggregate"]["enrollment_coverage"]["devices_per_fixture"] == {"min": 1, "max": 2, "mean": 1.5}
+    assert summary["aggregate"]["enrollment_coverage"]["used_devices_per_fixture"] == {"min": 1, "max": 1, "mean": 1}
+    assert summary["aggregate"]["enrollment_coverage"]["unused_devices_per_fixture"] == {"min": 0, "max": 1, "mean": 0.5}
+    assert summary["aggregate"]["enrollment_coverage"]["fixtures_with_windowed_enrollments"] == 1
+    assert summary["aggregate"]["enrollment_coverage"]["fixtures_with_mixed_statuses"] == 1
+    assert summary["aggregate"]["enrollment_coverage"]["fixtures_with_unused_registry_entries"] == 1
+    assert summary["aggregate"]["enrollment_coverage"]["status_counts"] == {"active": 2, "revoked": 1}
     assert summary["aggregate"]["total_records_per_iteration"] == 2
     assert summary["aggregate"]["throughput_iterations_per_second"]["min"] > 0
     assert summary["aggregate"]["latency_ns"]["max_p95"] >= summary["aggregate"]["latency_ns"]["min_p95"]
@@ -230,6 +249,7 @@ def test_benchmark_verification_fixture_corpus_summarizes_multiple_fixtures() ->
     assert "fixtures with verifier-ok outcomes on every iteration" in markdown
     assert "issue codes observed in corpus: stale_timestamp" in markdown
     assert "policy coverage: signatures 2/2, registry 2/2, anchors 2/2, freshness 1/2, future-skew 1/2" in markdown
+    assert "enrollment coverage: devices/fixture 1..2, windowed fixtures 1/2, mixed-status fixtures 1/2, unused registry entries 1/2, status totals active=2, revoked=1" in markdown
     assert "signatures, registry, anchors" in markdown
     assert "signatures, registry, anchors, monotonic, freshness, future-skew" in markdown
     assert "records over budget" in markdown
@@ -267,6 +287,18 @@ def test_benchmark_figure_pack_renders_svg_artifacts() -> None:
             },
         ),
     ]
+    fixtures[1]["device_registry"].append(
+        {
+            "device_id": "sensor-02",
+            "key_id": "device-root-v2",
+            "signing_key": "lab-secret-02",
+            "trust_anchor": "lab-ca-2026",
+            "status": "revoked",
+            "not_before": "2026-03-12T19:05:00Z",
+            "not_after": None,
+            "metadata": {"profile": "revoked-spare"},
+        }
+    )
     fixtures[1]["verification_policy"]["require_monotonic_timestamps"] = True
     fixtures[1]["verification_policy"]["reference_time"] = "2026-03-12T19:10:00Z"
     fixtures[1]["verification_policy"]["max_record_age_seconds"] = 120
@@ -334,6 +366,9 @@ def test_benchmark_figure_pack_renders_svg_artifacts() -> None:
     assert "lorawan-uplink" in notes
     assert "Policy coverage across the current corpus: signature enforcement 2/2, registry enforcement 2/2, trusted-anchor gating 2/2, freshness windows 1/2, future-skew guards 1/2." in notes
     assert "Active verifier controls per fixture span 3..6 controls" in notes
+    assert "Enrollment coverage per fixture spans 1..2 registry devices, with 1/2 fixtures carrying validity windows and 1/2 fixtures mixing enrollment statuses." in notes
+    assert "Used devices per replay span 1..1, while unused registry entries span 0..1 per fixture." in notes
+    assert "Aggregate enrollment status totals: active=2, revoked=1; devices with not_before windows span 0..1 per fixture, and not_after windows span 0..0." in notes
     assert "Payload-fit coverage" in notes
     assert "Over-budget payload pressure spans" in notes
     assert "cumulative excess bytes per fixture" in notes

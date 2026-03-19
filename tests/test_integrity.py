@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+import json
+from pathlib import Path
+
 import pytest
 
 from iot_data_integrity_protocol import (
@@ -830,3 +833,18 @@ def test_replay_verification_fixture_ok_tracks_actual_report_status() -> None:
     assert replay["matches_expected_report"] is True
     assert replay["report"]["ok"] is False
     assert replay["report"]["issues"][0]["code"] == "stale_timestamp"
+
+
+def test_checked_in_asymmetric_enrollment_fixture_replays_expected_report() -> None:
+    fixture_path = Path(__file__).resolve().parents[1] / "results" / "asymmetric-enrollment-fixture.json"
+    fixture = json.loads(fixture_path.read_text())
+
+    replay = replay_verification_fixture(fixture)
+
+    assert fixture["fixture_id"] == "lab-asymmetric-enrollment-window"
+    assert replay["ok"] is False
+    assert replay["matches_expected_report"] is True
+    assert replay["report"] == fixture["expected_report"]
+    assert replay["report"]["verified_records"] == 2
+    assert replay["report"]["issues"][0]["code"] == "device_enrollment_not_yet_valid"
+    assert replay["report"]["issues"][0]["device_id"] == "sensor-11"
