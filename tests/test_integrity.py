@@ -864,6 +864,22 @@ def test_checked_in_deep_fragmented_fixture_replays_expected_report() -> None:
     assert replay["report"]["issues"] == []
 
 
+def test_checked_in_non_monotonic_fixture_replays_expected_report() -> None:
+    fixture_path = Path(__file__).resolve().parents[1] / "results" / "non-monotonic-fixture.json"
+    fixture = json.loads(fixture_path.read_text())
+
+    replay = replay_verification_fixture(fixture)
+
+    assert fixture["fixture_id"] == "lab-non-monotonic-tail"
+    assert replay["ok"] is False
+    assert replay["matches_expected_report"] is True
+    assert replay["report"] == fixture["expected_report"]
+    assert replay["report"]["verified_records"] == 2
+    assert replay["report"]["issues"][0]["code"] == "non_monotonic_timestamp"
+    assert replay["report"]["issues"][0]["record_index"] == 2
+    assert replay["report"]["issues"][0]["details"]["previous_timestamp"] == "2026-03-12T19:05:20Z"
+
+
 def test_checked_in_untrusted_anchor_fixture_replays_expected_report() -> None:
     fixture_path = Path(__file__).resolve().parents[1] / "results" / "untrusted-anchor-fixture.json"
     fixture = json.loads(fixture_path.read_text())

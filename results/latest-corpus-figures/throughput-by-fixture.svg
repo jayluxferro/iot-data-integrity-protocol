@@ -1,56 +1,61 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="760" height="420" viewBox="0 0 760 420" role="img" aria-labelledby="title desc">
 <title>IoT verifier throughput and expected-report stability</title>
-<desc>Per-fixture replay throughput with expected-report agreement markers; 7/7 fixtures matched on every iteration.</desc>
+<desc>Per-fixture replay throughput with expected-report agreement markers; 8/8 fixtures matched on every iteration.</desc>
 <rect width="100%" height="100%" fill="#ffffff" />
 <text x="380.0" y="24" text-anchor="middle" font-size="20" font-family="Arial, sans-serif" fill="#0f172a">IoT verifier throughput and expected-report stability</text>
-<text x="380.0" y="45" text-anchor="middle" font-size="12" font-family="Arial, sans-serif" fill="#475569">Per-fixture replay throughput with expected-report agreement markers; 7/7 fixtures matched on every iteration.</text>
+<text x="380.0" y="45" text-anchor="middle" font-size="12" font-family="Arial, sans-serif" fill="#475569">Per-fixture replay throughput with expected-report agreement markers; 8/8 fixtures matched on every iteration.</text>
 <line x1="120" y1="52" x2="120" y2="336" stroke="#0f172a" stroke-width="2" />
 <line x1="120" y1="336" x2="724" y2="336" stroke="#0f172a" stroke-width="2" />
 <line x1="120" y1="336.00" x2="724" y2="336.00" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="4 4" />
 <text x="110" y="340.00" text-anchor="end" font-size="12" font-family="Arial, sans-serif" fill="#334155">0</text>
 <line x1="120" y1="265.00" x2="724" y2="265.00" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="4 4" />
-<text x="110" y="269.00" text-anchor="end" font-size="12" font-family="Arial, sans-serif" fill="#334155">34901</text>
+<text x="110" y="269.00" text-anchor="end" font-size="12" font-family="Arial, sans-serif" fill="#334155">34160</text>
 <line x1="120" y1="194.00" x2="724" y2="194.00" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="4 4" />
-<text x="110" y="198.00" text-anchor="end" font-size="12" font-family="Arial, sans-serif" fill="#334155">69801</text>
+<text x="110" y="198.00" text-anchor="end" font-size="12" font-family="Arial, sans-serif" fill="#334155">68320</text>
 <line x1="120" y1="123.00" x2="724" y2="123.00" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="4 4" />
-<text x="110" y="127.00" text-anchor="end" font-size="12" font-family="Arial, sans-serif" fill="#334155">104702</text>
+<text x="110" y="127.00" text-anchor="end" font-size="12" font-family="Arial, sans-serif" fill="#334155">102480</text>
 <line x1="120" y1="52.00" x2="724" y2="52.00" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="4 4" />
-<text x="110" y="56.00" text-anchor="end" font-size="12" font-family="Arial, sans-serif" fill="#334155">139603</text>
-<rect x="134.14" y="264.50" width="58.00" height="71.50" fill="#2563eb" rx="6" ry="6" />
-<text x="163.14" y="256.50" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#0f172a">35145.3</text>
-<text x="163.14" y="356.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#334155">1</text>
-<text x="163.14" y="372.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#64748b">lab-baseline-freshness-c</text>
-<circle cx="163.14" cy="66.00" r="6" fill="#1d4ed8" stroke="#0f172a" stroke-width="1" />
-<rect x="220.43" y="243.91" width="58.00" height="92.09" fill="#2563eb" rx="6" ry="6" />
-<text x="249.43" y="235.91" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#0f172a">45268.6</text>
-<text x="249.43" y="356.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#334155">2</text>
-<text x="249.43" y="372.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#64748b">lab-replay-window-expire</text>
-<circle cx="249.43" cy="66.00" r="6" fill="#1d4ed8" stroke="#0f172a" stroke-width="1" />
-<rect x="306.71" y="245.37" width="58.00" height="90.63" fill="#2563eb" rx="6" ry="6" />
-<text x="335.71" y="237.37" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#0f172a">44549.9</text>
-<text x="335.71" y="356.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#334155">3</text>
-<text x="335.71" y="372.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#64748b">lab-future-skew-rejected</text>
-<circle cx="335.71" cy="66.00" r="6" fill="#1d4ed8" stroke="#0f172a" stroke-width="1" />
-<rect x="393.00" y="297.39" width="58.00" height="38.61" fill="#2563eb" rx="6" ry="6" />
-<text x="422.00" y="289.39" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#0f172a">18981.0</text>
-<text x="422.00" y="356.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#334155">4</text>
-<text x="422.00" y="372.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#64748b">lab-enrollment-expired-t</text>
-<circle cx="422.00" cy="66.00" r="6" fill="#1d4ed8" stroke="#0f172a" stroke-width="1" />
-<rect x="479.29" y="297.89" width="58.00" height="38.11" fill="#2563eb" rx="6" ry="6" />
-<text x="508.29" y="289.89" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#0f172a">18731.9</text>
-<text x="508.29" y="356.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#334155">5</text>
-<text x="508.29" y="372.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#64748b">lab-asymmetric-enrollmen</text>
-<circle cx="508.29" cy="66.00" r="6" fill="#1d4ed8" stroke="#0f172a" stroke-width="1" />
-<rect x="565.57" y="316.12" width="58.00" height="19.88" fill="#2563eb" rx="6" ry="6" />
-<text x="594.57" y="308.12" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#0f172a">9771.9</text>
-<text x="594.57" y="356.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#334155">6</text>
-<text x="594.57" y="372.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#64748b">lab-deep-fragmented-ok-c</text>
-<circle cx="594.57" cy="66.00" r="6" fill="#1d4ed8" stroke="#0f172a" stroke-width="1" />
-<rect x="651.86" y="52.00" width="58.00" height="284.00" fill="#2563eb" rx="6" ry="6" />
-<text x="680.86" y="44.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#0f172a">139602.6</text>
-<text x="680.86" y="356.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#334155">7</text>
-<text x="680.86" y="372.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#64748b">lab-untrusted-anchor-rej</text>
-<circle cx="680.86" cy="66.00" r="6" fill="#1d4ed8" stroke="#0f172a" stroke-width="1" />
+<text x="110" y="56.00" text-anchor="end" font-size="12" font-family="Arial, sans-serif" fill="#334155">136640</text>
+<rect x="128.75" y="262.82" width="58.00" height="73.18" fill="#2563eb" rx="6" ry="6" />
+<text x="157.75" y="254.82" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#0f172a">35207.8</text>
+<text x="157.75" y="356.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#334155">1</text>
+<text x="157.75" y="372.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#64748b">lab-baseline-freshness-c</text>
+<circle cx="157.75" cy="66.00" r="6" fill="#1d4ed8" stroke="#0f172a" stroke-width="1" />
+<rect x="204.25" y="239.31" width="58.00" height="96.69" fill="#2563eb" rx="6" ry="6" />
+<text x="233.25" y="231.31" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#0f172a">46519.7</text>
+<text x="233.25" y="356.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#334155">2</text>
+<text x="233.25" y="372.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#64748b">lab-replay-window-expire</text>
+<circle cx="233.25" cy="66.00" r="6" fill="#1d4ed8" stroke="#0f172a" stroke-width="1" />
+<rect x="279.75" y="242.67" width="58.00" height="93.33" fill="#2563eb" rx="6" ry="6" />
+<text x="308.75" y="234.67" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#0f172a">44905.2</text>
+<text x="308.75" y="356.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#334155">3</text>
+<text x="308.75" y="372.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#64748b">lab-future-skew-rejected</text>
+<circle cx="308.75" cy="66.00" r="6" fill="#1d4ed8" stroke="#0f172a" stroke-width="1" />
+<rect x="355.25" y="296.07" width="58.00" height="39.93" fill="#2563eb" rx="6" ry="6" />
+<text x="384.25" y="288.07" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#0f172a">19209.0</text>
+<text x="384.25" y="356.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#334155">4</text>
+<text x="384.25" y="372.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#64748b">lab-enrollment-expired-t</text>
+<circle cx="384.25" cy="66.00" r="6" fill="#1d4ed8" stroke="#0f172a" stroke-width="1" />
+<rect x="430.75" y="297.04" width="58.00" height="38.96" fill="#2563eb" rx="6" ry="6" />
+<text x="459.75" y="289.04" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#0f172a">18744.6</text>
+<text x="459.75" y="356.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#334155">5</text>
+<text x="459.75" y="372.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#64748b">lab-asymmetric-enrollmen</text>
+<circle cx="459.75" cy="66.00" r="6" fill="#1d4ed8" stroke="#0f172a" stroke-width="1" />
+<rect x="506.25" y="313.34" width="58.00" height="22.66" fill="#2563eb" rx="6" ry="6" />
+<text x="535.25" y="305.34" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#0f172a">10904.3</text>
+<text x="535.25" y="356.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#334155">6</text>
+<text x="535.25" y="372.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#64748b">lab-deep-fragmented-ok-c</text>
+<circle cx="535.25" cy="66.00" r="6" fill="#1d4ed8" stroke="#0f172a" stroke-width="1" />
+<rect x="581.75" y="293.63" width="58.00" height="42.37" fill="#2563eb" rx="6" ry="6" />
+<text x="610.75" y="285.63" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#0f172a">20383.3</text>
+<text x="610.75" y="356.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#334155">7</text>
+<text x="610.75" y="372.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#64748b">lab-non-monotonic-tail</text>
+<circle cx="610.75" cy="66.00" r="6" fill="#1d4ed8" stroke="#0f172a" stroke-width="1" />
+<rect x="657.25" y="52.00" width="58.00" height="284.00" fill="#2563eb" rx="6" ry="6" />
+<text x="686.25" y="44.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#0f172a">136639.7</text>
+<text x="686.25" y="356.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#334155">8</text>
+<text x="686.25" y="372.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#64748b">lab-untrusted-anchor-rej</text>
+<circle cx="686.25" cy="66.00" r="6" fill="#1d4ed8" stroke="#0f172a" stroke-width="1" />
 <rect x="120.00" y="378.00" width="12" height="12" fill="#2563eb" rx="2" ry="2" />
 <text x="138.00" y="388.00" font-size="11" font-family="Arial, sans-serif" fill="#334155">throughput (iterations/s)</text>
 <circle cx="342.00" cy="384.00" r="6" fill="#1d4ed8" stroke="#0f172a" stroke-width="1" />

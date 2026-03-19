@@ -7,80 +7,89 @@
 <line x1="120" y1="52" x2="120" y2="336" stroke="#0f172a" stroke-width="2" />
 <line x1="120" y1="336" x2="724" y2="336" stroke="#0f172a" stroke-width="2" />
 <text x="110.00" y="79.67" text-anchor="end" font-size="12" font-family="Arial, sans-serif" fill="#334155">signatures</text>
-<text x="734.00" y="79.67" font-size="11" font-family="Arial, sans-serif" fill="#475569">7/7</text>
-<rect x="124.00" y="56.00" width="78.29" height="39.33" fill="#1d4ed8" stroke="#0f172a" stroke-width="1" rx="6" ry="6" />
-<rect x="210.29" y="56.00" width="78.29" height="39.33" fill="#1d4ed8" stroke="#0f172a" stroke-width="1" rx="6" ry="6" />
-<rect x="296.57" y="56.00" width="78.29" height="39.33" fill="#1d4ed8" stroke="#0f172a" stroke-width="1" rx="6" ry="6" />
-<rect x="382.86" y="56.00" width="78.29" height="39.33" fill="#1d4ed8" stroke="#0f172a" stroke-width="1" rx="6" ry="6" />
-<rect x="469.14" y="56.00" width="78.29" height="39.33" fill="#1d4ed8" stroke="#0f172a" stroke-width="1" rx="6" ry="6" />
-<rect x="555.43" y="56.00" width="78.29" height="39.33" fill="#1d4ed8" stroke="#0f172a" stroke-width="1" rx="6" ry="6" />
-<rect x="641.71" y="56.00" width="78.29" height="39.33" fill="#1d4ed8" stroke="#0f172a" stroke-width="1" rx="6" ry="6" />
+<text x="734.00" y="79.67" font-size="11" font-family="Arial, sans-serif" fill="#475569">8/8</text>
+<rect x="124.00" y="56.00" width="67.50" height="39.33" fill="#1d4ed8" stroke="#0f172a" stroke-width="1" rx="6" ry="6" />
+<rect x="199.50" y="56.00" width="67.50" height="39.33" fill="#1d4ed8" stroke="#0f172a" stroke-width="1" rx="6" ry="6" />
+<rect x="275.00" y="56.00" width="67.50" height="39.33" fill="#1d4ed8" stroke="#0f172a" stroke-width="1" rx="6" ry="6" />
+<rect x="350.50" y="56.00" width="67.50" height="39.33" fill="#1d4ed8" stroke="#0f172a" stroke-width="1" rx="6" ry="6" />
+<rect x="426.00" y="56.00" width="67.50" height="39.33" fill="#1d4ed8" stroke="#0f172a" stroke-width="1" rx="6" ry="6" />
+<rect x="501.50" y="56.00" width="67.50" height="39.33" fill="#1d4ed8" stroke="#0f172a" stroke-width="1" rx="6" ry="6" />
+<rect x="577.00" y="56.00" width="67.50" height="39.33" fill="#1d4ed8" stroke="#0f172a" stroke-width="1" rx="6" ry="6" />
+<rect x="652.50" y="56.00" width="67.50" height="39.33" fill="#1d4ed8" stroke="#0f172a" stroke-width="1" rx="6" ry="6" />
 <text x="110.00" y="127.00" text-anchor="end" font-size="12" font-family="Arial, sans-serif" fill="#334155">registry</text>
-<text x="734.00" y="127.00" font-size="11" font-family="Arial, sans-serif" fill="#475569">7/7</text>
-<rect x="124.00" y="103.33" width="78.29" height="39.33" fill="#1d4ed8" stroke="#0f172a" stroke-width="1" rx="6" ry="6" />
-<rect x="210.29" y="103.33" width="78.29" height="39.33" fill="#1d4ed8" stroke="#0f172a" stroke-width="1" rx="6" ry="6" />
-<rect x="296.57" y="103.33" width="78.29" height="39.33" fill="#1d4ed8" stroke="#0f172a" stroke-width="1" rx="6" ry="6" />
-<rect x="382.86" y="103.33" width="78.29" height="39.33" fill="#1d4ed8" stroke="#0f172a" stroke-width="1" rx="6" ry="6" />
-<rect x="469.14" y="103.33" width="78.29" height="39.33" fill="#1d4ed8" stroke="#0f172a" stroke-width="1" rx="6" ry="6" />
-<rect x="555.43" y="103.33" width="78.29" height="39.33" fill="#1d4ed8" stroke="#0f172a" stroke-width="1" rx="6" ry="6" />
-<rect x="641.71" y="103.33" width="78.29" height="39.33" fill="#1d4ed8" stroke="#0f172a" stroke-width="1" rx="6" ry="6" />
+<text x="734.00" y="127.00" font-size="11" font-family="Arial, sans-serif" fill="#475569">8/8</text>
+<rect x="124.00" y="103.33" width="67.50" height="39.33" fill="#1d4ed8" stroke="#0f172a" stroke-width="1" rx="6" ry="6" />
+<rect x="199.50" y="103.33" width="67.50" height="39.33" fill="#1d4ed8" stroke="#0f172a" stroke-width="1" rx="6" ry="6" />
+<rect x="275.00" y="103.33" width="67.50" height="39.33" fill="#1d4ed8" stroke="#0f172a" stroke-width="1" rx="6" ry="6" />
+<rect x="350.50" y="103.33" width="67.50" height="39.33" fill="#1d4ed8" stroke="#0f172a" stroke-width="1" rx="6" ry="6" />
+<rect x="426.00" y="103.33" width="67.50" height="39.33" fill="#1d4ed8" stroke="#0f172a" stroke-width="1" rx="6" ry="6" />
+<rect x="501.50" y="103.33" width="67.50" height="39.33" fill="#1d4ed8" stroke="#0f172a" stroke-width="1" rx="6" ry="6" />
+<rect x="577.00" y="103.33" width="67.50" height="39.33" fill="#1d4ed8" stroke="#0f172a" stroke-width="1" rx="6" ry="6" />
+<rect x="652.50" y="103.33" width="67.50" height="39.33" fill="#1d4ed8" stroke="#0f172a" stroke-width="1" rx="6" ry="6" />
 <text x="110.00" y="174.33" text-anchor="end" font-size="12" font-family="Arial, sans-serif" fill="#334155">anchors</text>
-<text x="734.00" y="174.33" font-size="11" font-family="Arial, sans-serif" fill="#475569">7/7</text>
-<rect x="124.00" y="150.67" width="78.29" height="39.33" fill="#1d4ed8" stroke="#0f172a" stroke-width="1" rx="6" ry="6" />
-<rect x="210.29" y="150.67" width="78.29" height="39.33" fill="#1d4ed8" stroke="#0f172a" stroke-width="1" rx="6" ry="6" />
-<rect x="296.57" y="150.67" width="78.29" height="39.33" fill="#1d4ed8" stroke="#0f172a" stroke-width="1" rx="6" ry="6" />
-<rect x="382.86" y="150.67" width="78.29" height="39.33" fill="#1d4ed8" stroke="#0f172a" stroke-width="1" rx="6" ry="6" />
-<rect x="469.14" y="150.67" width="78.29" height="39.33" fill="#1d4ed8" stroke="#0f172a" stroke-width="1" rx="6" ry="6" />
-<rect x="555.43" y="150.67" width="78.29" height="39.33" fill="#1d4ed8" stroke="#0f172a" stroke-width="1" rx="6" ry="6" />
-<rect x="641.71" y="150.67" width="78.29" height="39.33" fill="#1d4ed8" stroke="#0f172a" stroke-width="1" rx="6" ry="6" />
+<text x="734.00" y="174.33" font-size="11" font-family="Arial, sans-serif" fill="#475569">8/8</text>
+<rect x="124.00" y="150.67" width="67.50" height="39.33" fill="#1d4ed8" stroke="#0f172a" stroke-width="1" rx="6" ry="6" />
+<rect x="199.50" y="150.67" width="67.50" height="39.33" fill="#1d4ed8" stroke="#0f172a" stroke-width="1" rx="6" ry="6" />
+<rect x="275.00" y="150.67" width="67.50" height="39.33" fill="#1d4ed8" stroke="#0f172a" stroke-width="1" rx="6" ry="6" />
+<rect x="350.50" y="150.67" width="67.50" height="39.33" fill="#1d4ed8" stroke="#0f172a" stroke-width="1" rx="6" ry="6" />
+<rect x="426.00" y="150.67" width="67.50" height="39.33" fill="#1d4ed8" stroke="#0f172a" stroke-width="1" rx="6" ry="6" />
+<rect x="501.50" y="150.67" width="67.50" height="39.33" fill="#1d4ed8" stroke="#0f172a" stroke-width="1" rx="6" ry="6" />
+<rect x="577.00" y="150.67" width="67.50" height="39.33" fill="#1d4ed8" stroke="#0f172a" stroke-width="1" rx="6" ry="6" />
+<rect x="652.50" y="150.67" width="67.50" height="39.33" fill="#1d4ed8" stroke="#0f172a" stroke-width="1" rx="6" ry="6" />
 <text x="110.00" y="221.67" text-anchor="end" font-size="12" font-family="Arial, sans-serif" fill="#334155">monotonic</text>
-<text x="734.00" y="221.67" font-size="11" font-family="Arial, sans-serif" fill="#475569">7/7</text>
-<rect x="124.00" y="198.00" width="78.29" height="39.33" fill="#1d4ed8" stroke="#0f172a" stroke-width="1" rx="6" ry="6" />
-<rect x="210.29" y="198.00" width="78.29" height="39.33" fill="#1d4ed8" stroke="#0f172a" stroke-width="1" rx="6" ry="6" />
-<rect x="296.57" y="198.00" width="78.29" height="39.33" fill="#1d4ed8" stroke="#0f172a" stroke-width="1" rx="6" ry="6" />
-<rect x="382.86" y="198.00" width="78.29" height="39.33" fill="#1d4ed8" stroke="#0f172a" stroke-width="1" rx="6" ry="6" />
-<rect x="469.14" y="198.00" width="78.29" height="39.33" fill="#1d4ed8" stroke="#0f172a" stroke-width="1" rx="6" ry="6" />
-<rect x="555.43" y="198.00" width="78.29" height="39.33" fill="#1d4ed8" stroke="#0f172a" stroke-width="1" rx="6" ry="6" />
-<rect x="641.71" y="198.00" width="78.29" height="39.33" fill="#1d4ed8" stroke="#0f172a" stroke-width="1" rx="6" ry="6" />
+<text x="734.00" y="221.67" font-size="11" font-family="Arial, sans-serif" fill="#475569">8/8</text>
+<rect x="124.00" y="198.00" width="67.50" height="39.33" fill="#1d4ed8" stroke="#0f172a" stroke-width="1" rx="6" ry="6" />
+<rect x="199.50" y="198.00" width="67.50" height="39.33" fill="#1d4ed8" stroke="#0f172a" stroke-width="1" rx="6" ry="6" />
+<rect x="275.00" y="198.00" width="67.50" height="39.33" fill="#1d4ed8" stroke="#0f172a" stroke-width="1" rx="6" ry="6" />
+<rect x="350.50" y="198.00" width="67.50" height="39.33" fill="#1d4ed8" stroke="#0f172a" stroke-width="1" rx="6" ry="6" />
+<rect x="426.00" y="198.00" width="67.50" height="39.33" fill="#1d4ed8" stroke="#0f172a" stroke-width="1" rx="6" ry="6" />
+<rect x="501.50" y="198.00" width="67.50" height="39.33" fill="#1d4ed8" stroke="#0f172a" stroke-width="1" rx="6" ry="6" />
+<rect x="577.00" y="198.00" width="67.50" height="39.33" fill="#1d4ed8" stroke="#0f172a" stroke-width="1" rx="6" ry="6" />
+<rect x="652.50" y="198.00" width="67.50" height="39.33" fill="#1d4ed8" stroke="#0f172a" stroke-width="1" rx="6" ry="6" />
 <text x="110.00" y="269.00" text-anchor="end" font-size="12" font-family="Arial, sans-serif" fill="#334155">freshness</text>
-<text x="734.00" y="269.00" font-size="11" font-family="Arial, sans-serif" fill="#475569">7/7</text>
-<rect x="124.00" y="245.33" width="78.29" height="39.33" fill="#1d4ed8" stroke="#0f172a" stroke-width="1" rx="6" ry="6" />
-<rect x="210.29" y="245.33" width="78.29" height="39.33" fill="#1d4ed8" stroke="#0f172a" stroke-width="1" rx="6" ry="6" />
-<rect x="296.57" y="245.33" width="78.29" height="39.33" fill="#1d4ed8" stroke="#0f172a" stroke-width="1" rx="6" ry="6" />
-<rect x="382.86" y="245.33" width="78.29" height="39.33" fill="#1d4ed8" stroke="#0f172a" stroke-width="1" rx="6" ry="6" />
-<rect x="469.14" y="245.33" width="78.29" height="39.33" fill="#1d4ed8" stroke="#0f172a" stroke-width="1" rx="6" ry="6" />
-<rect x="555.43" y="245.33" width="78.29" height="39.33" fill="#1d4ed8" stroke="#0f172a" stroke-width="1" rx="6" ry="6" />
-<rect x="641.71" y="245.33" width="78.29" height="39.33" fill="#1d4ed8" stroke="#0f172a" stroke-width="1" rx="6" ry="6" />
+<text x="734.00" y="269.00" font-size="11" font-family="Arial, sans-serif" fill="#475569">8/8</text>
+<rect x="124.00" y="245.33" width="67.50" height="39.33" fill="#1d4ed8" stroke="#0f172a" stroke-width="1" rx="6" ry="6" />
+<rect x="199.50" y="245.33" width="67.50" height="39.33" fill="#1d4ed8" stroke="#0f172a" stroke-width="1" rx="6" ry="6" />
+<rect x="275.00" y="245.33" width="67.50" height="39.33" fill="#1d4ed8" stroke="#0f172a" stroke-width="1" rx="6" ry="6" />
+<rect x="350.50" y="245.33" width="67.50" height="39.33" fill="#1d4ed8" stroke="#0f172a" stroke-width="1" rx="6" ry="6" />
+<rect x="426.00" y="245.33" width="67.50" height="39.33" fill="#1d4ed8" stroke="#0f172a" stroke-width="1" rx="6" ry="6" />
+<rect x="501.50" y="245.33" width="67.50" height="39.33" fill="#1d4ed8" stroke="#0f172a" stroke-width="1" rx="6" ry="6" />
+<rect x="577.00" y="245.33" width="67.50" height="39.33" fill="#1d4ed8" stroke="#0f172a" stroke-width="1" rx="6" ry="6" />
+<rect x="652.50" y="245.33" width="67.50" height="39.33" fill="#1d4ed8" stroke="#0f172a" stroke-width="1" rx="6" ry="6" />
 <text x="110.00" y="316.33" text-anchor="end" font-size="12" font-family="Arial, sans-serif" fill="#334155">future-skew</text>
-<text x="734.00" y="316.33" font-size="11" font-family="Arial, sans-serif" fill="#475569">6/7</text>
-<rect x="124.00" y="292.67" width="78.29" height="39.33" fill="#1d4ed8" stroke="#0f172a" stroke-width="1" rx="6" ry="6" />
-<rect x="210.29" y="292.67" width="78.29" height="39.33" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1" rx="6" ry="6" />
-<rect x="296.57" y="292.67" width="78.29" height="39.33" fill="#1d4ed8" stroke="#0f172a" stroke-width="1" rx="6" ry="6" />
-<rect x="382.86" y="292.67" width="78.29" height="39.33" fill="#1d4ed8" stroke="#0f172a" stroke-width="1" rx="6" ry="6" />
-<rect x="469.14" y="292.67" width="78.29" height="39.33" fill="#1d4ed8" stroke="#0f172a" stroke-width="1" rx="6" ry="6" />
-<rect x="555.43" y="292.67" width="78.29" height="39.33" fill="#1d4ed8" stroke="#0f172a" stroke-width="1" rx="6" ry="6" />
-<rect x="641.71" y="292.67" width="78.29" height="39.33" fill="#1d4ed8" stroke="#0f172a" stroke-width="1" rx="6" ry="6" />
-<text x="163.14" y="356.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#334155">1</text>
-<text x="163.14" y="372.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#64748b">lab-baseline-freshne</text>
-<text x="163.14" y="388.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#475569">6 ctrls</text>
-<text x="249.43" y="356.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#334155">2</text>
-<text x="249.43" y="372.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#64748b">lab-replay-window-ex</text>
-<text x="249.43" y="388.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#475569">5 ctrls</text>
-<text x="335.71" y="356.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#334155">3</text>
-<text x="335.71" y="372.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#64748b">lab-future-skew-reje</text>
-<text x="335.71" y="388.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#475569">6 ctrls</text>
-<text x="422.00" y="356.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#334155">4</text>
-<text x="422.00" y="372.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#64748b">lab-enrollment-expir</text>
-<text x="422.00" y="388.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#475569">6 ctrls</text>
-<text x="508.29" y="356.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#334155">5</text>
-<text x="508.29" y="372.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#64748b">lab-asymmetric-enrol</text>
-<text x="508.29" y="388.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#475569">6 ctrls</text>
-<text x="594.57" y="356.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#334155">6</text>
-<text x="594.57" y="372.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#64748b">lab-deep-fragmented-</text>
-<text x="594.57" y="388.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#475569">6 ctrls</text>
-<text x="680.86" y="356.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#334155">7</text>
-<text x="680.86" y="372.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#64748b">lab-untrusted-anchor</text>
-<text x="680.86" y="388.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#475569">6 ctrls</text>
+<text x="734.00" y="316.33" font-size="11" font-family="Arial, sans-serif" fill="#475569">7/8</text>
+<rect x="124.00" y="292.67" width="67.50" height="39.33" fill="#1d4ed8" stroke="#0f172a" stroke-width="1" rx="6" ry="6" />
+<rect x="199.50" y="292.67" width="67.50" height="39.33" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1" rx="6" ry="6" />
+<rect x="275.00" y="292.67" width="67.50" height="39.33" fill="#1d4ed8" stroke="#0f172a" stroke-width="1" rx="6" ry="6" />
+<rect x="350.50" y="292.67" width="67.50" height="39.33" fill="#1d4ed8" stroke="#0f172a" stroke-width="1" rx="6" ry="6" />
+<rect x="426.00" y="292.67" width="67.50" height="39.33" fill="#1d4ed8" stroke="#0f172a" stroke-width="1" rx="6" ry="6" />
+<rect x="501.50" y="292.67" width="67.50" height="39.33" fill="#1d4ed8" stroke="#0f172a" stroke-width="1" rx="6" ry="6" />
+<rect x="577.00" y="292.67" width="67.50" height="39.33" fill="#1d4ed8" stroke="#0f172a" stroke-width="1" rx="6" ry="6" />
+<rect x="652.50" y="292.67" width="67.50" height="39.33" fill="#1d4ed8" stroke="#0f172a" stroke-width="1" rx="6" ry="6" />
+<text x="157.75" y="356.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#334155">1</text>
+<text x="157.75" y="372.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#64748b">lab-baseline-freshne</text>
+<text x="157.75" y="388.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#475569">6 ctrls</text>
+<text x="233.25" y="356.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#334155">2</text>
+<text x="233.25" y="372.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#64748b">lab-replay-window-ex</text>
+<text x="233.25" y="388.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#475569">5 ctrls</text>
+<text x="308.75" y="356.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#334155">3</text>
+<text x="308.75" y="372.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#64748b">lab-future-skew-reje</text>
+<text x="308.75" y="388.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#475569">6 ctrls</text>
+<text x="384.25" y="356.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#334155">4</text>
+<text x="384.25" y="372.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#64748b">lab-enrollment-expir</text>
+<text x="384.25" y="388.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#475569">6 ctrls</text>
+<text x="459.75" y="356.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#334155">5</text>
+<text x="459.75" y="372.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#64748b">lab-asymmetric-enrol</text>
+<text x="459.75" y="388.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#475569">6 ctrls</text>
+<text x="535.25" y="356.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#334155">6</text>
+<text x="535.25" y="372.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#64748b">lab-deep-fragmented-</text>
+<text x="535.25" y="388.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#475569">6 ctrls</text>
+<text x="610.75" y="356.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#334155">7</text>
+<text x="610.75" y="372.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#64748b">lab-non-monotonic-ta</text>
+<text x="610.75" y="388.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#475569">6 ctrls</text>
+<text x="686.25" y="356.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#334155">8</text>
+<text x="686.25" y="372.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#64748b">lab-untrusted-anchor</text>
+<text x="686.25" y="388.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#475569">6 ctrls</text>
 <rect x="120.00" y="378.00" width="12" height="12" fill="#1d4ed8" rx="2" ry="2" />
 <text x="138.00" y="388.00" font-size="11" font-family="Arial, sans-serif" fill="#334155">control active in fixture policy</text>
 <rect x="356.00" y="378.00" width="12" height="12" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1" rx="2" ry="2" />

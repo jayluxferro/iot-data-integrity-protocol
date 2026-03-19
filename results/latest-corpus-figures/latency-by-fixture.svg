@@ -1,63 +1,69 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="760" height="420" viewBox="0 0 760 420" role="img" aria-labelledby="title desc">
 <title>IoT verifier latency by benchmark fixture</title>
-<desc>Mean and p95 replay latency across 7 fixtures; 250 measured iterations per fixture.</desc>
+<desc>Mean and p95 replay latency across 8 fixtures; 250 measured iterations per fixture.</desc>
 <rect width="100%" height="100%" fill="#ffffff" />
 <text x="380.0" y="24" text-anchor="middle" font-size="20" font-family="Arial, sans-serif" fill="#0f172a">IoT verifier latency by benchmark fixture</text>
-<text x="380.0" y="45" text-anchor="middle" font-size="12" font-family="Arial, sans-serif" fill="#475569">Mean and p95 replay latency across 7 fixtures; 250 measured iterations per fixture.</text>
+<text x="380.0" y="45" text-anchor="middle" font-size="12" font-family="Arial, sans-serif" fill="#475569">Mean and p95 replay latency across 8 fixtures; 250 measured iterations per fixture.</text>
 <line x1="120" y1="52" x2="120" y2="336" stroke="#0f172a" stroke-width="2" />
 <line x1="120" y1="336" x2="724" y2="336" stroke="#0f172a" stroke-width="2" />
 <line x1="120" y1="336.00" x2="724" y2="336.00" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="4 4" />
 <text x="110" y="340.00" text-anchor="end" font-size="12" font-family="Arial, sans-serif" fill="#334155">0</text>
 <line x1="120" y1="265.00" x2="724" y2="265.00" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="4 4" />
-<text x="110" y="269.00" text-anchor="end" font-size="12" font-family="Arial, sans-serif" fill="#334155">43162</text>
+<text x="110" y="269.00" text-anchor="end" font-size="12" font-family="Arial, sans-serif" fill="#334155">23368</text>
 <line x1="120" y1="194.00" x2="724" y2="194.00" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="4 4" />
-<text x="110" y="198.00" text-anchor="end" font-size="12" font-family="Arial, sans-serif" fill="#334155">86323</text>
+<text x="110" y="198.00" text-anchor="end" font-size="12" font-family="Arial, sans-serif" fill="#334155">46737</text>
 <line x1="120" y1="123.00" x2="724" y2="123.00" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="4 4" />
-<text x="110" y="127.00" text-anchor="end" font-size="12" font-family="Arial, sans-serif" fill="#334155">129484</text>
+<text x="110" y="127.00" text-anchor="end" font-size="12" font-family="Arial, sans-serif" fill="#334155">70106</text>
 <line x1="120" y1="52.00" x2="724" y2="52.00" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="4 4" />
-<text x="110" y="56.00" text-anchor="end" font-size="12" font-family="Arial, sans-serif" fill="#334155">172646</text>
-<rect x="123.14" y="289.80" width="32.00" height="46.20" fill="#0f766e" rx="6" ry="6" />
-<text x="139.14" y="281.80" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#0f172a">mean 28085</text>
-<rect x="171.14" y="288.05" width="32.00" height="47.95" fill="#7c3aed" rx="6" ry="6" />
-<text x="187.14" y="280.05" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#0f172a">p95 29148</text>
-<text x="163.14" y="356.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#334155">1</text>
-<text x="163.14" y="372.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#64748b">lab-baseline-freshness-c</text>
-<rect x="209.43" y="300.42" width="32.00" height="35.58" fill="#0f766e" rx="6" ry="6" />
-<text x="225.43" y="292.42" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#0f172a">mean 21627</text>
-<rect x="257.43" y="298.44" width="32.00" height="37.56" fill="#7c3aed" rx="6" ry="6" />
-<text x="273.43" y="290.44" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#0f172a">p95 22835</text>
-<text x="249.43" y="356.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#334155">2</text>
-<text x="249.43" y="372.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#64748b">lab-replay-window-expire</text>
-<rect x="295.71" y="299.89" width="32.00" height="36.11" fill="#0f766e" rx="6" ry="6" />
-<text x="311.71" y="291.89" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#0f172a">mean 21952</text>
-<rect x="343.71" y="298.17" width="32.00" height="37.83" fill="#7c3aed" rx="6" ry="6" />
-<text x="359.71" y="290.17" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#0f172a">p95 22997</text>
-<text x="335.71" y="356.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#334155">3</text>
-<text x="335.71" y="372.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#64748b">lab-future-skew-rejected</text>
-<rect x="382.00" y="250.23" width="32.00" height="85.77" fill="#0f766e" rx="6" ry="6" />
-<text x="398.00" y="242.23" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#0f172a">mean 52138</text>
-<rect x="430.00" y="247.89" width="32.00" height="88.11" fill="#7c3aed" rx="6" ry="6" />
-<text x="446.00" y="239.89" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#0f172a">p95 53560</text>
-<text x="422.00" y="356.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#334155">4</text>
-<text x="422.00" y="372.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#64748b">lab-enrollment-expired-t</text>
-<rect x="468.29" y="249.12" width="32.00" height="86.88" fill="#0f766e" rx="6" ry="6" />
-<text x="484.29" y="241.12" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#0f172a">mean 52814</text>
-<rect x="516.29" y="246.63" width="32.00" height="89.37" fill="#7c3aed" rx="6" ry="6" />
-<text x="532.29" y="238.63" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#0f172a">p95 54327</text>
-<text x="508.29" y="356.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#334155">5</text>
-<text x="508.29" y="372.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#64748b">lab-asymmetric-enrollmen</text>
-<rect x="554.57" y="168.47" width="32.00" height="167.53" fill="#0f766e" rx="6" ry="6" />
-<text x="570.57" y="160.47" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#0f172a">mean 101845</text>
-<rect x="602.57" y="52.00" width="32.00" height="284.00" fill="#7c3aed" rx="6" ry="6" />
-<text x="618.57" y="44.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#0f172a">p95 172646</text>
-<text x="594.57" y="356.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#334155">6</text>
-<text x="594.57" y="372.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#64748b">lab-deep-fragmented-ok-c</text>
-<rect x="640.86" y="324.74" width="32.00" height="11.26" fill="#0f766e" rx="6" ry="6" />
-<text x="656.86" y="316.74" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#0f172a">mean 6848</text>
-<rect x="688.86" y="324.39" width="32.00" height="11.61" fill="#7c3aed" rx="6" ry="6" />
-<text x="704.86" y="316.39" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#0f172a">p95 7058</text>
-<text x="680.86" y="356.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#334155">7</text>
-<text x="680.86" y="372.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#64748b">lab-untrusted-anchor-rej</text>
+<text x="110" y="56.00" text-anchor="end" font-size="12" font-family="Arial, sans-serif" fill="#334155">93474</text>
+<rect x="120.00" y="250.84" width="32.00" height="85.16" fill="#0f766e" rx="6" ry="6" />
+<text x="136.00" y="242.84" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#0f172a">mean 28030</text>
+<rect x="168.00" y="247.56" width="32.00" height="88.44" fill="#7c3aed" rx="6" ry="6" />
+<text x="184.00" y="239.56" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#0f172a">p95 29110</text>
+<text x="160.00" y="356.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#334155">1</text>
+<text x="160.00" y="372.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#64748b">lab-baseline-freshness-c</text>
+<rect x="195.50" y="272.11" width="32.00" height="63.89" fill="#0f766e" rx="6" ry="6" />
+<text x="211.50" y="264.11" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#0f172a">mean 21029</text>
+<rect x="243.50" y="269.52" width="32.00" height="66.48" fill="#7c3aed" rx="6" ry="6" />
+<text x="259.50" y="261.52" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#0f172a">p95 21881</text>
+<text x="235.50" y="356.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#334155">2</text>
+<text x="235.50" y="372.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#64748b">lab-replay-window-expire</text>
+<rect x="271.00" y="269.74" width="32.00" height="66.26" fill="#0f766e" rx="6" ry="6" />
+<text x="287.00" y="261.74" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#0f172a">mean 21807</text>
+<rect x="319.00" y="267.71" width="32.00" height="68.29" fill="#7c3aed" rx="6" ry="6" />
+<text x="335.00" y="259.71" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#0f172a">p95 22476</text>
+<text x="311.00" y="356.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#334155">3</text>
+<text x="311.00" y="372.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#64748b">lab-future-skew-rejected</text>
+<rect x="346.50" y="179.37" width="32.00" height="156.63" fill="#0f766e" rx="6" ry="6" />
+<text x="362.50" y="171.37" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#0f172a">mean 51552</text>
+<rect x="394.50" y="173.95" width="32.00" height="162.05" fill="#7c3aed" rx="6" ry="6" />
+<text x="410.50" y="165.95" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#0f172a">p95 53336</text>
+<text x="386.50" y="356.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#334155">4</text>
+<text x="386.50" y="372.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#64748b">lab-enrollment-expired-t</text>
+<rect x="422.00" y="175.50" width="32.00" height="160.50" fill="#0f766e" rx="6" ry="6" />
+<text x="438.00" y="167.50" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#0f172a">mean 52825</text>
+<rect x="470.00" y="170.36" width="32.00" height="165.64" fill="#7c3aed" rx="6" ry="6" />
+<text x="486.00" y="162.36" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#0f172a">p95 54517</text>
+<text x="462.00" y="356.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#334155">5</text>
+<text x="462.00" y="372.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#64748b">lab-asymmetric-enrollmen</text>
+<rect x="497.50" y="58.63" width="32.00" height="277.37" fill="#0f766e" rx="6" ry="6" />
+<text x="513.50" y="50.63" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#0f172a">mean 91292</text>
+<rect x="545.50" y="52.00" width="32.00" height="284.00" fill="#7c3aed" rx="6" ry="6" />
+<text x="561.50" y="44.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#0f172a">p95 93474</text>
+<text x="537.50" y="356.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#334155">6</text>
+<text x="537.50" y="372.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#64748b">lab-deep-fragmented-ok-c</text>
+<rect x="573.00" y="188.44" width="32.00" height="147.56" fill="#0f766e" rx="6" ry="6" />
+<text x="589.00" y="180.44" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#0f172a">mean 48566</text>
+<rect x="621.00" y="184.48" width="32.00" height="151.52" fill="#7c3aed" rx="6" ry="6" />
+<text x="637.00" y="176.48" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#0f172a">p95 49871</text>
+<text x="613.00" y="356.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#334155">7</text>
+<text x="613.00" y="372.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#64748b">lab-non-monotonic-tail</text>
+<rect x="648.50" y="314.74" width="32.00" height="21.26" fill="#0f766e" rx="6" ry="6" />
+<text x="664.50" y="306.74" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#0f172a">mean 6999</text>
+<rect x="696.50" y="314.31" width="32.00" height="21.69" fill="#7c3aed" rx="6" ry="6" />
+<text x="712.50" y="306.31" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#0f172a">p95 7140</text>
+<text x="688.50" y="356.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#334155">8</text>
+<text x="688.50" y="372.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#64748b">lab-untrusted-anchor-rej</text>
 <rect x="120.00" y="378.00" width="12" height="12" fill="#0f766e" rx="2" ry="2" />
 <text x="138.00" y="388.00" font-size="11" font-family="Arial, sans-serif" fill="#334155">mean latency (ns)</text>
 <rect x="290.00" y="378.00" width="12" height="12" fill="#7c3aed" rx="2" ry="2" />

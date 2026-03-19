@@ -1,0 +1,104 @@
+{
+  "device_registry": [
+    {
+      "device_id": "sensor-40",
+      "key_id": "device-root-v40",
+      "metadata": {
+        "profile": "monotonic-tail-regression",
+        "site": "rack-h1"
+      },
+      "not_after": null,
+      "not_before": null,
+      "signing_key": "lab-secret-40",
+      "status": "active",
+      "trust_anchor": "lab-ca-2026"
+    }
+  ],
+  "expected_report": {
+    "issues": [
+      {
+        "code": "non_monotonic_timestamp",
+        "details": {
+          "observed_timestamp": "2026-03-12T19:05:10Z",
+          "previous_timestamp": "2026-03-12T19:05:20Z"
+        },
+        "device_id": "sensor-40",
+        "message": "Record timestamp must be strictly newer than the prior record.",
+        "record_index": 2
+      }
+    ],
+    "ok": false,
+    "verified_records": 2
+  },
+  "fixture_id": "lab-non-monotonic-tail",
+  "generated_at": "2026-03-19T08:40:00Z",
+  "metadata": {
+    "scenario": "late-chain-monotonicity-regression"
+  },
+  "records": [
+    {
+      "device_id": "sensor-40",
+      "key_id": "device-root-v40",
+      "payload": {
+        "battery": 91,
+        "humidity": 39,
+        "sequence": 1,
+        "temperature": 21.8,
+        "vibration_rms": 0.018
+      },
+      "prev_record_hash": null,
+      "record_hash": "ec239c3dc8416c70deb75ad59f857179046b98921f33b4794962283a64970e6e",
+      "signature": "87ea6ff31bb7942c2f745ba5824d6b2c9fbc882bf3f57ae1e4b20ebd2bcf1642",
+      "timestamp": "2026-03-12T19:05:00Z"
+    },
+    {
+      "device_id": "sensor-40",
+      "key_id": "device-root-v40",
+      "payload": {
+        "battery": 90,
+        "humidity": 40,
+        "sequence": 2,
+        "temperature": 22.0,
+        "vibration_rms": 0.019
+      },
+      "prev_record_hash": "ec239c3dc8416c70deb75ad59f857179046b98921f33b4794962283a64970e6e",
+      "record_hash": "24b04e107caad9ae5e91b9ed841838f7d38c88c8d380195d2024eeab8d63bbb0",
+      "signature": "281eda6ac5a9ae227d665091c8685738614bd95f6b1a198e2299038dd268288f",
+      "timestamp": "2026-03-12T19:05:20Z"
+    },
+    {
+      "device_id": "sensor-40",
+      "key_id": "device-root-v40",
+      "payload": {
+        "battery": 89,
+        "humidity": 41,
+        "sequence": 3,
+        "temperature": 22.2,
+        "vibration_rms": 0.021
+      },
+      "prev_record_hash": "24b04e107caad9ae5e91b9ed841838f7d38c88c8d380195d2024eeab8d63bbb0",
+      "record_hash": "e85feeab084cdbab7f0c65db1b76147e65a52119a520d2d6a118f97095aa12db",
+      "signature": "c71da344e3d46dd166d130950f624182d4590fe8eb4199729c92ab914db618ef",
+      "timestamp": "2026-03-12T19:05:10Z"
+    }
+  ],
+  "schema": "iot-verification-fixture/v1",
+  "signing_keys": null,
+  "transport_profile": {
+    "estimated_overhead_bytes": 28,
+    "max_payload_bytes": 768,
+    "name": "private-5g-uplink",
+    "notes": "Three-record private-5G uplink that stays within the declared payload budget but fails monotonic timestamp enforcement on the tail record."
+  },
+  "verification_policy": {
+    "max_future_skew_seconds": 10,
+    "max_record_age_seconds": 180,
+    "reference_time": "2026-03-12T19:05:40Z",
+    "require_monotonic_timestamps": true,
+    "require_registered_devices": true,
+    "require_signatures": true,
+    "trusted_anchors": [
+      "lab-ca-2026"
+    ]
+  }
+}

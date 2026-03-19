@@ -1,26 +1,26 @@
 # Figure notes
 
-- Corpus size: 7 fixtures, 250 measured iterations per fixture, 20 warmup iterations.
+- Corpus size: 8 fixtures, 250 measured iterations per fixture, 20 warmup iterations.
 - Per-fixture chain depth spans 1..5 records per iteration, so the current corpus is still shallow rather than a long-chain stress sweep.
-- Aggregate throughput spans 9771.921..139602.568 iterations/s.
-- Aggregate p95 replay latency spans 7058..172646 ns.
-- Fixtures in this figure pack: lab-baseline-freshness-chain, lab-replay-window-expired, lab-future-skew-rejected, lab-enrollment-expired-tail, lab-asymmetric-enrollment-window, lab-deep-fragmented-ok-chain, lab-untrusted-anchor-rejected.
-- Included transport profiles: ble-gateway-fragmented, ble-mesh-fragmented, lorawan-uplink, mqtt-qos1, nb-iot-uplink, thread-border-router, zigbee-mesh-uplink.
-- Policy coverage across the current corpus: signature enforcement 7/7, registry enforcement 7/7, trusted-anchor gating 7/7, monotonic timestamps 7/7, freshness windows 7/7, future-skew guards 6/7.
+- Aggregate throughput spans 10904.271..136639.723 iterations/s.
+- Aggregate p95 replay latency spans 7140..93474 ns.
+- Fixtures in this figure pack: lab-baseline-freshness-chain, lab-replay-window-expired, lab-future-skew-rejected, lab-enrollment-expired-tail, lab-asymmetric-enrollment-window, lab-deep-fragmented-ok-chain, lab-non-monotonic-tail, lab-untrusted-anchor-rejected.
+- Included transport profiles: ble-gateway-fragmented, ble-mesh-fragmented, lorawan-uplink, mqtt-qos1, nb-iot-uplink, private-5g-uplink, thread-border-router, zigbee-mesh-uplink.
+- Policy coverage across the current corpus: signature enforcement 8/8, registry enforcement 8/8, trusted-anchor gating 8/8, monotonic timestamps 8/8, freshness windows 8/8, future-skew guards 7/8.
 - Active verifier controls per fixture span 5..6 controls, which is still a narrow simulator-only policy matrix rather than a field-validated coverage sweep.
-- Enrollment coverage per fixture spans 1..3 registry devices, with 2/7 fixtures carrying validity windows and 1/7 fixtures mixing enrollment statuses.
+- Enrollment coverage per fixture spans 1..3 registry devices, with 2/8 fixtures carrying validity windows and 1/8 fixtures mixing enrollment statuses.
 - Used devices per replay span 1..2, while unused registry entries span 0..1 per fixture.
-- Aggregate enrollment status totals: active=8, revoked=1; devices with not_before windows span 0..1 per fixture, and not_after windows span 0..1.
+- Aggregate enrollment status totals: active=9, revoked=1; devices with not_before windows span 0..1 per fixture, and not_after windows span 0..1.
 - The enrollment coverage figure makes the asymmetry explicit: it plots used devices, unused registry entries, and windowed enrollments per fixture, so a larger registry no longer reads like broader exercised evidence unless the replay chain actually touches it.
 - Estimated wire cost per iteration spans 339..2796 bytes.
-- Maximum per-record payload utilization spans 73.633..512.5% of the declared transport ceiling.
-- Worst-case payload margin spans -386..135 bytes relative to declared per-record ceilings.
-- Payload-fit coverage: 2/7 transport-profiled fixtures fit within their declared per-record payload ceilings.
+- Maximum per-record payload utilization spans 55.469..512.5% of the declared transport ceiling.
+- Worst-case payload margin spans -386..342 bytes relative to declared per-record ceilings.
+- Payload-fit coverage: 3/8 transport-profiled fixtures fit within their declared per-record payload ceilings.
 - Over-budget payload pressure spans 0..386 excess bytes on the worst record per fixture, 0..1816 cumulative excess bytes per fixture, with 0..5 records per fixture exceeding the declared ceiling.
 - Worst-case fragmentation pressure spans 1..6 fragments per record, with 0..5 records per fixture requiring fragmentation.
 - Evidence depth remains simulator-grade: these figures come from deterministic replay fixtures and benchmark loops, not from hardware-in-the-loop device runs or field telemetry.
-- Corpus-level outcome stability: 2/7 fixtures (28.571%) stayed verifier-ok across all iterations, while 7/7 fixtures (100.0%) matched their expected report on every iteration.
-- Observed issue codes in the current corpus: device_enrollment_expired, device_enrollment_not_yet_valid, future_timestamp, stale_timestamp, untrusted_anchor.
-- Issue-bearing fixtures cover 5/7 corpus entries, with issue codes/fixture spanning 0..1 and fixture-level counts device_enrollment_expired=1, device_enrollment_not_yet_valid=1, future_timestamp=1, stale_timestamp=1, untrusted_anchor=1.
+- Corpus-level outcome stability: 2/8 fixtures (25.0%) stayed verifier-ok across all iterations, while 8/8 fixtures (100.0%) matched their expected report on every iteration.
+- Observed issue codes in the current corpus: device_enrollment_expired, device_enrollment_not_yet_valid, future_timestamp, non_monotonic_timestamp, stale_timestamp, untrusted_anchor.
+- Issue-bearing fixtures cover 6/8 corpus entries, with issue codes/fixture spanning 0..1 and fixture-level counts device_enrollment_expired=1, device_enrollment_not_yet_valid=1, future_timestamp=1, non_monotonic_timestamp=1, stale_timestamp=1, untrusted_anchor=1.
 - Control / issue co-coverage is still fixture-level only: a filled cell means the control was active in a fixture where the issue appeared, not that the control alone caused or detected that outcome.
 - Expected-report agreement is strong only for the included fixtures; broader claims still need more fixture diversity (especially hardware-backed traces and longer chains beyond this still simulator-heavy asymmetric-enrollment sample).
