@@ -11,6 +11,7 @@ iot-integrity-demo = "iot_data_integrity_protocol.demo:main"
 iot-integrity-benchmark = "iot_data_integrity_protocol.benchmark:main"
 iot-integrity-benchmark-corpus = "iot_data_integrity_protocol.benchmark:main_corpus"
 iot-integrity-manuscript = "iot_data_integrity_protocol.benchmark:main_figures"
+iot-integrity-enrollment-lineage = "iot_data_integrity_protocol.lineage:main"
 
 [build-system]
 requires = ["hatchling"]

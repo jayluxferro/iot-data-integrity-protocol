@@ -11,6 +11,7 @@ from typing import Any
 _ENROLLMENT_BUNDLE_SCHEMA = "iot-enrollment-bundle/v1"
 _ENROLLMENT_DELTA_SCHEMA = "iot-enrollment-delta/v1"
 _VERIFICATION_FIXTURE_SCHEMA = "iot-verification-fixture/v1"
+_SKIP_PREVIOUS_DELTA_HASH_VALIDATION = object()
 
 
 def _canonical_json(obj: dict[str, Any]) -> str:
@@ -19,6 +20,25 @@ def _canonical_json(obj: dict[str, Any]) -> str:
 
 def _sha256_hex(text: str) -> str:
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def _canonical_payload_hash(payload: dict[str, Any]) -> str:
+    return _sha256_hex(_canonical_json(payload))
+
+
+def _enrollment_delta_signature(payload: dict[str, Any], delta_signing_key: str) -> str:
+    return hmac.new(
+        delta_signing_key.encode("utf-8"),
+        _canonical_json(payload).encode("utf-8"),
+        hashlib.sha256,
+    ).hexdigest()
+
+
+def _stored_enrollment_delta_hash_matches(delta: dict[str, Any], payload: dict[str, Any]) -> bool:
+    stored_hash = delta.get("delta_hash")
+    if stored_hash is None:
+        return True
+    return hmac.compare_digest(str(stored_hash), _canonical_payload_hash(payload))
 
 
 def _optional_int(value: Any, *, field_name: str) -> int | None:
@@ -585,15 +605,12 @@ def export_enrollment_delta(
         "metadata": dict(metadata or {}),
     }
     canonical_payload = _canonicalize_delta_payload(payload)
-    signature = hmac.new(
-        delta_signing_key.encode("utf-8"),
-        _canonical_json(canonical_payload).encode("utf-8"),
-        hashlib.sha256,
-    ).hexdigest()
+    signature = _enrollment_delta_signature(canonical_payload, delta_signing_key)
+    delta_hash = _canonical_payload_hash(canonical_payload)
     return {
         **canonical_payload,
         "delta_signature": signature,
-        "delta_hash": _sha256_hex(_canonical_json(canonical_payload)),
+        "delta_hash": delta_hash,
     }
 
 
@@ -612,11 +629,9 @@ def verify_enrollment_delta(
         payload = _canonicalize_delta_payload(delta)
     except (KeyError, TypeError, ValueError):
         return False
-    expected_signature = hmac.new(
-        delta_signing_key.encode("utf-8"),
-        _canonical_json(payload).encode("utf-8"),
-        hashlib.sha256,
-    ).hexdigest()
+    if not _stored_enrollment_delta_hash_matches(delta, payload):
+        return False
+    expected_signature = _enrollment_delta_signature(payload, delta_signing_key)
     if signature is None:
         return True
     return hmac.compare_digest(str(signature), expected_signature)
@@ -629,25 +644,31 @@ def apply_enrollment_delta(
     delta_signing_key: str | None = None,
     require_signature: bool = True,
     allow_base_registry_mismatch: bool = False,
-    expected_previous_delta_hash: str | None = None,
+    expected_previous_delta_hash: str | None | object = _SKIP_PREVIOUS_DELTA_HASH_VALIDATION,
     expected_sequence_number: int | None = None,
 ) -> dict[str, DeviceEnrollment]:
     if delta.get("schema") != _ENROLLMENT_DELTA_SCHEMA:
         raise ValueError(f"unsupported enrollment delta schema: {delta.get('schema')!r}")
+
+    payload = _canonicalize_delta_payload(delta)
+    if not _stored_enrollment_delta_hash_matches(delta, payload):
+        raise ValueError("enrollment delta stored delta hash does not match the canonical payload")
     if require_signature:
         if delta_signing_key is None:
             raise ValueError("delta_signing_key is required when require_signature=True")
         if not verify_enrollment_delta(delta, delta_signing_key=delta_signing_key, require_signature=True):
             raise ValueError("enrollment delta signature verification failed")
 
-    payload = _canonicalize_delta_payload(delta)
+    if expected_sequence_number is not None and payload.get("sequence_number") != expected_sequence_number:
+        raise ValueError("enrollment delta sequence number does not match the expected value")
+    if (
+        expected_previous_delta_hash is not _SKIP_PREVIOUS_DELTA_HASH_VALIDATION
+        and expected_previous_delta_hash != payload.get("previous_delta_hash")
+    ):
+        raise ValueError("enrollment delta previous hash does not match the expected lineage")
     expected_base_hash = _registry_state_hash(device_registry)
     if not allow_base_registry_mismatch and payload["base_registry_hash"] != expected_base_hash:
         raise ValueError("enrollment delta base registry hash does not match the provided registry")
-    if expected_previous_delta_hash != payload.get("previous_delta_hash"):
-        raise ValueError("enrollment delta previous hash does not match the expected lineage")
-    if expected_sequence_number is not None and payload.get("sequence_number") != expected_sequence_number:
-        raise ValueError("enrollment delta sequence number does not match the expected value")
 
     updated_registry = dict(device_registry)
     for change in payload["changes"]:
@@ -670,7 +691,7 @@ def apply_enrollment_delta(
 
 def enrollment_delta_hash(delta: dict[str, Any]) -> str:
     payload = _canonicalize_delta_payload(delta)
-    return _sha256_hex(_canonical_json(payload))
+    return _canonical_payload_hash(payload)
 
 
 def apply_enrollment_delta_chain(
@@ -690,7 +711,9 @@ def apply_enrollment_delta_chain(
     next_sequence_number = initial_sequence_number
     for delta in deltas:
         expected_sequence_number = next_sequence_number if require_sequence else None
-        expected_previous_hash = previous_delta_hash if require_lineage else delta.get("previous_delta_hash")
+        expected_previous_hash = (
+            previous_delta_hash if require_lineage else _SKIP_PREVIOUS_DELTA_HASH_VALIDATION
+        )
         updated_registry = apply_enrollment_delta(
             updated_registry,
             delta,

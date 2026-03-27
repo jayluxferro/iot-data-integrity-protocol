@@ -5,16 +5,17 @@ Runnable scaffold for the *IoT Data Integrity* paper lane.
 ## Current implementation
 - deterministic record hashing for telemetry payloads
 - chained integrity metadata via `prev_record_hash`
-- optional HMAC-SHA256 authenticity layer with `key_id` + detached `signature`
+- optional HMAC-SHA256 authenticity layer with `key_id` + detached `signature` field used as a shared-secret authentication tag
 - device enrollment records with trust-anchor metadata, activation status, and optional validity windows (`not_before` / `not_after`)
-- signed enrollment-bundle export/load helpers so verifier-side device registries can be distributed as deterministic HMAC-protected artifacts
-- signed enrollment-delta export/apply helpers so revocation, key rotation, and device add/remove changes can be distributed incrementally instead of resending the full registry each time
+- HMAC-authenticated enrollment-bundle export/load helpers so verifier-side device registries can be distributed as deterministic lab artifacts
+- HMAC-authenticated enrollment-delta export/apply helpers so revocation, key rotation, and device add/remove changes can be distributed incrementally instead of resending the full registry each time
 - optional enrollment-delta sequence numbers plus previous-delta hashes so lab sync jobs can enforce ordered lineage instead of applying detached updates blindly
+- deterministic enrollment-delta lineage artifact generation so the repo can publish one checked-in verifier-side JSON/markdown evidence bundle covering ordered application, swapped-sequence rejection, and detached-previous-hash rejection
 - reproducible verification-fixture export/replay helpers so manuscript examples and replay-oriented benchmarks can pin an expected verifier report alongside the exact record chain, transport assumptions, and policy inputs
-- validation helper for record chains, including signature enforcement plus registry-based checks for active enrollment, key rotation mismatches, trusted anchors, enrollment validity windows, and optional timestamp freshness / monotonicity enforcement
+- validation helper for record chains, including HMAC-tag enforcement via `require_signatures` plus registry-based checks for active enrollment, key rotation mismatches, trusted anchors, enrollment validity windows, and optional timestamp freshness / monotonicity enforcement
 - structured verifier reports via `verify_chain_report(...)` so failures explain exactly which record/check failed
-- demo entrypoint showing signed chained telemetry records backed by a device registry
-- pytest coverage for valid chains, signature enforcement, tampering, broken linkage, enrollment mismatch, revoked devices, trust-anchor gating, and verifier-report output
+- demo entrypoint showing HMAC-authenticated chained telemetry records backed by a device registry
+- pytest coverage for valid chains, authenticity enforcement, tampering, broken linkage, enrollment mismatch, revoked devices, trust-anchor gating, and verifier-report output
 
 ## Layout
 - `src/iot_data_integrity_protocol/` integrity primitives
@@ -25,6 +26,9 @@ Runnable scaffold for the *IoT Data Integrity* paper lane.
 uv sync --group dev
 uv run pytest -q
 uv run iot-integrity-demo
+uv run iot-integrity-enrollment-lineage \
+  --output results/enrollment-delta-lineage-security.json \
+  --markdown-output results/enrollment-delta-lineage-security.md
 uv run iot-integrity-benchmark results/latest-verification-fixture.json --output results/latest-verification-benchmark.json
 uv run iot-integrity-manuscript results/latest-corpus-benchmark.json --output-dir results/latest-corpus-figures
 ```
@@ -76,7 +80,7 @@ assert report.to_dict() == {"ok": True, "verified_records": 1, "issues": []}
 - `require_monotonic_timestamps=True` enforces strictly increasing record timestamps across the chain
 - `reference_time=...` + `max_record_age_seconds=...` rejects stale telemetry outside the accepted freshness window
 - `reference_time=...` + `max_future_skew_seconds=...` rejects records that are too far ahead of verifier time
-- registry enrollments can also pin `not_before` / `not_after` windows so signed records are rejected if their timestamps fall outside the device credential validity interval
+- registry enrollments can also pin `not_before` / `not_after` windows so HMAC-authenticated records are rejected if their timestamps fall outside the device credential validity interval
 
 These checks are off by default so existing integrations remain compatible.
 
@@ -87,8 +91,8 @@ These checks are off by default so existing integrations remain compatible.
 - `device_id` — impacted device identity
 - `message` + `details` — human-readable explanation and structured fields for logs/UI
 
-## Signed enrollment bundles
-> Honest limitation: this scaffold still uses HMAC/shared-secret verification, so exported bundles contain verifier-side signing secrets. That is acceptable for a lab-side distribution artifact, but not a device-facing production PKI design.
+## HMAC-authenticated enrollment bundles
+> Honest limitation: this scaffold still uses shared-secret HMAC authentication, so exported bundle payloads are lab-side secret-bearing evidence: registry entries include verifier-side enrollment secrets. That is acceptable for a lab artifact, but not a device-facing production PKI design.
 
 ```python
 from iot_data_integrity_protocol import export_enrollment_bundle, load_enrollment_bundle
@@ -103,9 +107,9 @@ reloaded_registry = load_enrollment_bundle(bundle, bundle_signing_key="bundle-ro
 assert reloaded_registry["sensor-01"].trust_anchor == registry["sensor-01"].trust_anchor
 ```
 
-The exported bundle is deterministic, signature-protected, and preserves enrollment status (including revoked devices) plus optional validity windows.
+The exported bundle is deterministic, HMAC-authenticated, and preserves enrollment status (including revoked devices) plus optional validity windows.
 
-## Signed enrollment deltas
+## HMAC-authenticated enrollment deltas
 ```python
 from iot_data_integrity_protocol import apply_enrollment_delta, enrollment_delta_hash, export_enrollment_delta
 
@@ -138,7 +142,26 @@ assert updated_registry["sensor-01"].status == "revoked"
 assert delta["delta_hash"] == enrollment_delta_hash(delta)
 ```
 
-This incremental path is useful for revocation waves, staged key rotation, and lab sync jobs where resending the entire registry each time would be wasteful. When you ship multiple deltas, `sequence_number` and `previous_delta_hash` let you enforce ordered lineage instead of trusting delivery order alone.
+This incremental path is useful for revocation waves, staged key rotation, and lab sync jobs where resending the entire registry each time would be wasteful. `delta_hash` is a recorded canonical hash, so verification/application now reject deltas whose stored hash no longer matches the payload. Direct single-delta application skips previous-hash validation unless you pass `expected_previous_delta_hash=...`; ordered lineage enforcement still happens automatically in `apply_enrollment_delta_chain(...)`.
+
+## Enrollment-delta lineage artifact
+
+> Honest limitation: this checked-in artifact is verifier-side lab evidence for ordered HMAC-authenticated delta handling under shared secrets. The published JSON/markdown outputs are secret-bearing because the embedded registries and deltas still carry shared HMAC enrollment keys. It is not a production PKI design, and it does not claim a live enrollment service or field deployment.
+
+```bash
+uv run iot-integrity-enrollment-lineage \
+  --output results/enrollment-delta-lineage-security.json \
+  --markdown-output results/enrollment-delta-lineage-security.md
+```
+
+The generator writes:
+- `results/enrollment-delta-lineage-security.json` — machine-readable HMAC-authenticated delta-lineage evidence with the exact base registry, two ordered deltas, and a detached negative-control delta
+- `results/enrollment-delta-lineage-security.md` — concise manuscript-facing note summarizing the ordered two-delta success case, swapped-sequence rejection, detached-previous-hash rejection, and the secret-bearing evidence boundary
+
+The checked-in artifact is deterministic and bounded to three verifier-side cases:
+- an ordered two-delta lineage applies successfully
+- a swapped delivery order is rejected with a sequence-number error
+- a detached `previous_delta_hash` is rejected with a lineage error
 
 ## Reproducible verification fixtures
 ```python
@@ -201,7 +224,7 @@ The current figure pack writes:
 - `throughput-by-fixture.svg` — throughput bars with expected-report agreement markers
 - `transport-budget-by-fixture.svg` — maximum per-record payload utilization against each declared transport ceiling, with per-fixture margin/excess labels for explicit over-budget cases
 - `verification-outcomes-by-fixture.svg` — verifier-ok vs expected-report match rates, with per-fixture issue-code labels from the last replay report
-- `policy-coverage-by-fixture.svg` — verifier-policy heatmap showing which fixtures actually exercise signatures, registry checks, anchors, monotonicity, freshness, and future-skew guards
+- `policy-coverage-by-fixture.svg` — verifier-policy heatmap showing which fixtures actually exercise HMAC-tag checks, registry checks, anchors, monotonicity, freshness, and future-skew guards
 - `control-issue-coverage.svg` — fixture-level control/issue co-coverage matrix showing where active verifier controls overlap with observed negative issue codes; honest limitation: this is coverage evidence, not causal attribution
 - `enrollment-coverage-by-fixture.svg` — per-fixture used devices vs unused registry entries vs validity-windowed enrollments, so asymmetric enrollment evidence is visible instead of implied by registry size alone
 - `figure-notes.md` — honest manuscript notes on corpus size, declared transport envelopes, verifier-policy coverage, control/issue co-coverage limits, explicit over-budget pressure, verifier outcome coverage, simulator-only evidence depth, and remaining gaps

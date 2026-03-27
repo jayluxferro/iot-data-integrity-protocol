@@ -33,6 +33,7 @@ from .integrity import (
     verify_enrollment_bundle,
     verify_enrollment_delta,
 )
+from .lineage import build_enrollment_delta_lineage_artifact, render_enrollment_delta_lineage_markdown
 
 __all__ = [
     "ChainVerificationReport",
@@ -44,6 +45,7 @@ __all__ = [
     "benchmark_verification_fixture",
     "benchmark_verification_fixture_corpus",
     "build_benchmark_figure_pack",
+    "build_enrollment_delta_lineage_artifact",
     "render_benchmark_control_issue_svg",
     "render_benchmark_corpus_markdown",
     "render_benchmark_corpus_shape_svg",
@@ -54,6 +56,7 @@ __all__ = [
     "render_benchmark_policy_svg",
     "render_benchmark_throughput_svg",
     "render_benchmark_transport_svg",
+    "render_enrollment_delta_lineage_markdown",
     "build_record",
     "enrollment_delta_hash",
     "enroll_device",

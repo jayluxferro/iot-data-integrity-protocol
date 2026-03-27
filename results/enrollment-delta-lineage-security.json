@@ -1,0 +1,252 @@
+{
+  "artifact_id": "lab-enrollment-delta-lineage-security",
+  "deltas": {
+    "delta_one": {
+      "base_registry_hash": "26330cf3e3873d96e31de75c625535e5b64e4f8acb9ae0a7dda5bbdf9a1dd105",
+      "changes": [
+        {
+          "device": {
+            "device_id": "sensor-01",
+            "key_id": "device-root-v1",
+            "metadata": {
+              "reason": "suspected-cloning",
+              "site": "rack-a3"
+            },
+            "not_after": null,
+            "not_before": null,
+            "signing_key": "lab-secret-01",
+            "status": "revoked",
+            "trust_anchor": "lab-ca-2026"
+          },
+          "op": "upsert"
+        }
+      ],
+      "delta_hash": "8ec542190a1650c90a23a41fa359b77be89d38b2f80f3879de624565ee8bdb7e",
+      "delta_key_id": "delta-root-v1",
+      "delta_signature": "8e89f3dca209287fad6620dbcc229ce2eac77b41ee3b31226039d8f3258b2c66",
+      "generated_at": "2026-03-12T21:00:00Z",
+      "metadata": {
+        "change": "revoke-sensor-01",
+        "lab": "sperix"
+      },
+      "previous_delta_hash": null,
+      "schema": "iot-enrollment-delta/v1",
+      "sequence_number": 1
+    },
+    "delta_two": {
+      "base_registry_hash": "3593c22c0f7e985e925cbc567bc24b1d62821ca949d6facc82ce50eaf82f3100",
+      "changes": [
+        {
+          "device": {
+            "device_id": "sensor-02",
+            "key_id": "device-root-v2",
+            "metadata": {
+              "firmware": "1.0.0",
+              "site": "rack-b1"
+            },
+            "not_after": null,
+            "not_before": null,
+            "signing_key": "lab-secret-02",
+            "status": "active",
+            "trust_anchor": "lab-ca-2026"
+          },
+          "op": "upsert"
+        }
+      ],
+      "delta_hash": "cde0e4d568ba99e038ec309fdcf2711ea27633d15b0460e4d1979e0f1f122cc0",
+      "delta_key_id": "delta-root-v1",
+      "delta_signature": "8d043d0637122cca83ac0b0acbdbf248c1e17309d8379197a838b2d17f33d1ce",
+      "generated_at": "2026-03-12T21:05:00Z",
+      "metadata": {
+        "change": "add-sensor-02",
+        "lab": "sperix"
+      },
+      "previous_delta_hash": "8ec542190a1650c90a23a41fa359b77be89d38b2f80f3879de624565ee8bdb7e",
+      "schema": "iot-enrollment-delta/v1",
+      "sequence_number": 2
+    },
+    "detached_delta_two": {
+      "base_registry_hash": "3593c22c0f7e985e925cbc567bc24b1d62821ca949d6facc82ce50eaf82f3100",
+      "changes": [
+        {
+          "device": {
+            "device_id": "sensor-02",
+            "key_id": "device-root-v2",
+            "metadata": {
+              "firmware": "1.0.0",
+              "site": "rack-b1"
+            },
+            "not_after": null,
+            "not_before": null,
+            "signing_key": "lab-secret-02",
+            "status": "active",
+            "trust_anchor": "lab-ca-2026"
+          },
+          "op": "upsert"
+        }
+      ],
+      "delta_hash": "75d1a1685b508b9507416852b6d547a71f6488dc8686be7b918932ac557daba0",
+      "delta_key_id": "delta-root-v1",
+      "delta_signature": "af4abc882e9c29359378d15a92b5ea24a9ef5ca2c009d5303b3ff18476662817",
+      "generated_at": "2026-03-12T21:05:00Z",
+      "metadata": {
+        "change": "add-sensor-02",
+        "lab": "sperix"
+      },
+      "previous_delta_hash": "67c294f4b096104a733909fee98808b4ac40a6f5001f558fa28000a469285251",
+      "schema": "iot-enrollment-delta/v1",
+      "sequence_number": 2
+    }
+  },
+  "detached_lineage_rejection": {
+    "attempted_delta_hashes": [
+      "8ec542190a1650c90a23a41fa359b77be89d38b2f80f3879de624565ee8bdb7e",
+      "75d1a1685b508b9507416852b6d547a71f6488dc8686be7b918932ac557daba0"
+    ],
+    "attempted_sequence_numbers": [
+      1,
+      2
+    ],
+    "error_code": "previous_delta_hash_mismatch",
+    "expected_previous_delta_hash": "8ec542190a1650c90a23a41fa359b77be89d38b2f80f3879de624565ee8bdb7e",
+    "message": "enrollment delta previous hash does not match the expected lineage",
+    "observed_previous_delta_hash": "67c294f4b096104a733909fee98808b4ac40a6f5001f558fa28000a469285251",
+    "ok": false
+  },
+  "generated_at": "2026-03-12T22:10:00Z",
+  "ordered_lineage": {
+    "applied_delta_hashes": [
+      "8ec542190a1650c90a23a41fa359b77be89d38b2f80f3879de624565ee8bdb7e",
+      "cde0e4d568ba99e038ec309fdcf2711ea27633d15b0460e4d1979e0f1f122cc0"
+    ],
+    "applied_sequence_numbers": [
+      1,
+      2
+    ],
+    "expected_final_registry_hash": "c256c40dc807854cc2c943b31ee47e32e824f96403ee026e05dbdc6f7fd9b0f4",
+    "final_device_ids": [
+      "sensor-01",
+      "sensor-02"
+    ],
+    "final_registry": [
+      {
+        "device_id": "sensor-01",
+        "key_id": "device-root-v1",
+        "metadata": {
+          "reason": "suspected-cloning",
+          "site": "rack-a3"
+        },
+        "not_after": null,
+        "not_before": null,
+        "signing_key": "lab-secret-01",
+        "status": "revoked",
+        "trust_anchor": "lab-ca-2026"
+      },
+      {
+        "device_id": "sensor-02",
+        "key_id": "device-root-v2",
+        "metadata": {
+          "firmware": "1.0.0",
+          "site": "rack-b1"
+        },
+        "not_after": null,
+        "not_before": null,
+        "signing_key": "lab-secret-02",
+        "status": "active",
+        "trust_anchor": "lab-ca-2026"
+      }
+    ],
+    "message": "ordered enrollment delta lineage applied successfully",
+    "observed_final_registry_hash": "c256c40dc807854cc2c943b31ee47e32e824f96403ee026e05dbdc6f7fd9b0f4",
+    "ok": true
+  },
+  "registries": {
+    "after_delta_one": [
+      {
+        "device_id": "sensor-01",
+        "key_id": "device-root-v1",
+        "metadata": {
+          "reason": "suspected-cloning",
+          "site": "rack-a3"
+        },
+        "not_after": null,
+        "not_before": null,
+        "signing_key": "lab-secret-01",
+        "status": "revoked",
+        "trust_anchor": "lab-ca-2026"
+      }
+    ],
+    "after_delta_one_hash": "3593c22c0f7e985e925cbc567bc24b1d62821ca949d6facc82ce50eaf82f3100",
+    "after_delta_two": [
+      {
+        "device_id": "sensor-01",
+        "key_id": "device-root-v1",
+        "metadata": {
+          "reason": "suspected-cloning",
+          "site": "rack-a3"
+        },
+        "not_after": null,
+        "not_before": null,
+        "signing_key": "lab-secret-01",
+        "status": "revoked",
+        "trust_anchor": "lab-ca-2026"
+      },
+      {
+        "device_id": "sensor-02",
+        "key_id": "device-root-v2",
+        "metadata": {
+          "firmware": "1.0.0",
+          "site": "rack-b1"
+        },
+        "not_after": null,
+        "not_before": null,
+        "signing_key": "lab-secret-02",
+        "status": "active",
+        "trust_anchor": "lab-ca-2026"
+      }
+    ],
+    "after_delta_two_hash": "c256c40dc807854cc2c943b31ee47e32e824f96403ee026e05dbdc6f7fd9b0f4",
+    "base_registry": [
+      {
+        "device_id": "sensor-01",
+        "key_id": "device-root-v1",
+        "metadata": {
+          "firmware": "1.0.0",
+          "site": "rack-a3"
+        },
+        "not_after": null,
+        "not_before": null,
+        "signing_key": "lab-secret-01",
+        "status": "active",
+        "trust_anchor": "lab-ca-2026"
+      }
+    ],
+    "base_registry_hash": "26330cf3e3873d96e31de75c625535e5b64e4f8acb9ae0a7dda5bbdf9a1dd105"
+  },
+  "schema": "iot-enrollment-delta-lineage-evidence/v1",
+  "scope": {
+    "evidence_class": "verifier-side-lab-artifact",
+    "limitations": [
+      "Verifier-side lab evidence only; no live enrollment service or deployment telemetry is claimed.",
+      "Enrollment deltas are authenticated with shared HMAC secrets rather than a production PKI.",
+      "The embedded registries and deltas carry shared enrollment secrets, so the JSON and markdown outputs are lab-side secret-bearing evidence.",
+      "The artifact records deterministic acceptance and rejection behavior only and makes no timing claims."
+    ],
+    "signature_model": "deterministic HMAC-SHA256 shared-secret enrollment-delta authentication tags"
+  },
+  "swapped_sequence_rejection": {
+    "attempted_delta_hashes": [
+      "cde0e4d568ba99e038ec309fdcf2711ea27633d15b0460e4d1979e0f1f122cc0",
+      "8ec542190a1650c90a23a41fa359b77be89d38b2f80f3879de624565ee8bdb7e"
+    ],
+    "attempted_sequence_numbers": [
+      2,
+      1
+    ],
+    "error_code": "sequence_number_mismatch",
+    "expected_sequence_number": 1,
+    "message": "enrollment delta sequence number does not match the expected value",
+    "observed_sequence_number": 2,
+    "ok": false
+  }
+}
