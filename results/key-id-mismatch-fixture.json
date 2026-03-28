@@ -1,0 +1,72 @@
+{
+  "schema": "iot-verification-fixture/v1",
+  "fixture_id": "lab-key-id-mismatch-rejected",
+  "generated_at": "2026-03-12T19:01:30Z",
+  "records": [
+    {
+      "device_id": "sensor-21",
+      "timestamp": "2026-03-12T19:01:00Z",
+      "payload": {
+        "humidity": 41,
+        "temperature": 24.7
+      },
+      "prev_record_hash": null,
+      "record_hash": "77e1dc9835b65c210d7761cd9c13dcafd2ef2b653bf0c75a0517e9cdb79bc7c6",
+      "key_id": "device-root-v1",
+      "signature": "e343c4bf756e1fc2458bb8816c3917457009718b9523ab397665db47b6a8eebb"
+    }
+  ],
+  "device_registry": [
+    {
+      "device_id": "sensor-21",
+      "key_id": "device-root-v2",
+      "signing_key": "lab-secret-21",
+      "trust_anchor": "lab-ca-2026",
+      "status": "active",
+      "not_before": null,
+      "not_after": null,
+      "metadata": {
+        "rotation_state": "expected-v2",
+        "site": "rack-c2"
+      }
+    }
+  ],
+  "signing_keys": null,
+  "verification_policy": {
+    "require_signatures": true,
+    "require_registered_devices": true,
+    "trusted_anchors": [
+      "lab-ca-2026"
+    ],
+    "require_monotonic_timestamps": true,
+    "reference_time": "2026-03-12T19:01:30Z",
+    "max_record_age_seconds": 120,
+    "max_future_skew_seconds": 5
+  },
+  "expected_report": {
+    "ok": false,
+    "verified_records": 0,
+    "issues": [
+      {
+        "code": "key_id_mismatch",
+        "record_index": 0,
+        "device_id": "sensor-21",
+        "message": "Record key_id does not match the enrolled device key.",
+        "details": {
+          "expected_key_id": "device-root-v2",
+          "observed_key_id": "device-root-v1"
+        }
+      }
+    ]
+  },
+  "metadata": {
+    "scenario": "key-ID mismatch negative control",
+    "notes": "Record signature remains valid under the shared secret, but the enrolled key_id expects the device-root-v2 identifier."
+  },
+  "transport_profile": {
+    "name": "coap-udp-uplink",
+    "max_payload_bytes": 384,
+    "estimated_overhead_bytes": 12,
+    "notes": "Single-record CoAP/UDP uplink sized to isolate an enrolled key-ID mismatch control while remaining within the declared payload budget."
+  }
+}

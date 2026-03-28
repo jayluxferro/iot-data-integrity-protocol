@@ -1,9 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="760" height="420" viewBox="0 0 760 420" role="img" aria-labelledby="title desc">
 <title>IoT verification outcome stability by fixture</title>
-<desc>Verifier-ok and expected-report agreement rates across 8 fixtures; issue labels reflect the last replay report.</desc>
+<desc>Verifier-ok and expected-report agreement rates across 9 fixtures; issue labels reflect the last replay report.</desc>
 <rect width="100%" height="100%" fill="#ffffff" />
 <text x="380.0" y="24" text-anchor="middle" font-size="20" font-family="Arial, sans-serif" fill="#0f172a">IoT verification outcome stability by fixture</text>
-<text x="380.0" y="45" text-anchor="middle" font-size="12" font-family="Arial, sans-serif" fill="#475569">Verifier-ok and expected-report agreement rates across 8 fixtures; issue labels reflect the last replay report.</text>
+<text x="380.0" y="45" text-anchor="middle" font-size="12" font-family="Arial, sans-serif" fill="#475569">Verifier-ok and expected-report agreement rates across 9 fixtures; issue labels reflect the last replay report.</text>
 <line x1="120" y1="52" x2="120" y2="336" stroke="#0f172a" stroke-width="2" />
 <line x1="120" y1="336" x2="724" y2="336" stroke="#0f172a" stroke-width="2" />
 <line x1="120" y1="336.00" x2="724" y2="336.00" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="4 4" />
@@ -16,62 +16,69 @@
 <text x="110" y="127.00" text-anchor="end" font-size="12" font-family="Arial, sans-serif" fill="#334155">75%</text>
 <line x1="120" y1="52.00" x2="724" y2="52.00" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="4 4" />
 <text x="110" y="56.00" text-anchor="end" font-size="12" font-family="Arial, sans-serif" fill="#334155">100%</text>
-<rect x="125.75" y="52.00" width="24.00" height="284.00" fill="#0f766e" rx="6" ry="6" />
-<rect x="161.75" y="52.00" width="24.00" height="284.00" fill="#7c3aed" rx="6" ry="6" />
-<text x="137.75" y="44.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#0f172a">100.0</text>
-<text x="173.75" y="44.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#0f172a">100.0</text>
-<text x="157.75" y="356.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#334155">1</text>
-<text x="157.75" y="372.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#64748b">lab-baseline-freshness-c</text>
-<text x="157.75" y="388.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#475569">issue none</text>
-<rect x="201.25" y="336.00" width="24.00" height="0.00" fill="#0f766e" rx="6" ry="6" />
-<rect x="237.25" y="52.00" width="24.00" height="284.00" fill="#7c3aed" rx="6" ry="6" />
-<text x="213.25" y="328.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#0f172a">0.0</text>
-<text x="249.25" y="44.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#0f172a">100.0</text>
-<text x="233.25" y="356.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#334155">2</text>
-<text x="233.25" y="372.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#64748b">lab-replay-window-expire</text>
-<text x="233.25" y="388.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#475569">issue stale_timestamp</text>
-<rect x="276.75" y="336.00" width="24.00" height="0.00" fill="#0f766e" rx="6" ry="6" />
-<rect x="312.75" y="52.00" width="24.00" height="284.00" fill="#7c3aed" rx="6" ry="6" />
-<text x="288.75" y="328.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#0f172a">0.0</text>
-<text x="324.75" y="44.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#0f172a">100.0</text>
-<text x="308.75" y="356.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#334155">3</text>
-<text x="308.75" y="372.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#64748b">lab-future-skew-rejected</text>
-<text x="308.75" y="388.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#475569">issue future_timestamp</text>
-<rect x="352.25" y="336.00" width="24.00" height="0.00" fill="#0f766e" rx="6" ry="6" />
-<rect x="388.25" y="52.00" width="24.00" height="284.00" fill="#7c3aed" rx="6" ry="6" />
-<text x="364.25" y="328.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#0f172a">0.0</text>
-<text x="400.25" y="44.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#0f172a">100.0</text>
-<text x="384.25" y="356.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#334155">4</text>
-<text x="384.25" y="372.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#64748b">lab-enrollment-expired-t</text>
-<text x="384.25" y="388.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#475569">issue device_enrollment_expired</text>
-<rect x="427.75" y="336.00" width="24.00" height="0.00" fill="#0f766e" rx="6" ry="6" />
-<rect x="463.75" y="52.00" width="24.00" height="284.00" fill="#7c3aed" rx="6" ry="6" />
-<text x="439.75" y="328.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#0f172a">0.0</text>
-<text x="475.75" y="44.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#0f172a">100.0</text>
-<text x="459.75" y="356.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#334155">5</text>
-<text x="459.75" y="372.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#64748b">lab-asymmetric-enrollmen</text>
-<text x="459.75" y="388.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#475569">issue device_enrollment_not_yet_valid</text>
-<rect x="503.25" y="52.00" width="24.00" height="284.00" fill="#0f766e" rx="6" ry="6" />
-<rect x="539.25" y="52.00" width="24.00" height="284.00" fill="#7c3aed" rx="6" ry="6" />
-<text x="515.25" y="44.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#0f172a">100.0</text>
-<text x="551.25" y="44.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#0f172a">100.0</text>
-<text x="535.25" y="356.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#334155">6</text>
-<text x="535.25" y="372.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#64748b">lab-deep-fragmented-ok-c</text>
-<text x="535.25" y="388.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#475569">issue none</text>
-<rect x="578.75" y="336.00" width="24.00" height="0.00" fill="#0f766e" rx="6" ry="6" />
-<rect x="614.75" y="52.00" width="24.00" height="284.00" fill="#7c3aed" rx="6" ry="6" />
-<text x="590.75" y="328.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#0f172a">0.0</text>
-<text x="626.75" y="44.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#0f172a">100.0</text>
-<text x="610.75" y="356.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#334155">7</text>
-<text x="610.75" y="372.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#64748b">lab-non-monotonic-tail</text>
-<text x="610.75" y="388.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#475569">issue non_monotonic_timestamp</text>
-<rect x="654.25" y="336.00" width="24.00" height="0.00" fill="#0f766e" rx="6" ry="6" />
-<rect x="690.25" y="52.00" width="24.00" height="284.00" fill="#7c3aed" rx="6" ry="6" />
-<text x="666.25" y="328.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#0f172a">0.0</text>
-<text x="702.25" y="44.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#0f172a">100.0</text>
-<text x="686.25" y="356.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#334155">8</text>
-<text x="686.25" y="372.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#64748b">lab-untrusted-anchor-rej</text>
-<text x="686.25" y="388.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#475569">issue untrusted_anchor</text>
+<rect x="121.56" y="52.00" width="24.00" height="284.00" fill="#0f766e" rx="6" ry="6" />
+<rect x="157.56" y="52.00" width="24.00" height="284.00" fill="#7c3aed" rx="6" ry="6" />
+<text x="133.56" y="44.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#0f172a">100.0</text>
+<text x="169.56" y="44.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#0f172a">100.0</text>
+<text x="153.56" y="356.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#334155">1</text>
+<text x="153.56" y="372.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#64748b">lab-baseline-freshness-c</text>
+<text x="153.56" y="388.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#475569">issue none</text>
+<rect x="188.67" y="336.00" width="24.00" height="0.00" fill="#0f766e" rx="6" ry="6" />
+<rect x="224.67" y="52.00" width="24.00" height="284.00" fill="#7c3aed" rx="6" ry="6" />
+<text x="200.67" y="328.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#0f172a">0.0</text>
+<text x="236.67" y="44.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#0f172a">100.0</text>
+<text x="220.67" y="356.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#334155">2</text>
+<text x="220.67" y="372.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#64748b">lab-replay-window-expire</text>
+<text x="220.67" y="388.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#475569">issue stale_timestamp</text>
+<rect x="255.78" y="336.00" width="24.00" height="0.00" fill="#0f766e" rx="6" ry="6" />
+<rect x="291.78" y="52.00" width="24.00" height="284.00" fill="#7c3aed" rx="6" ry="6" />
+<text x="267.78" y="328.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#0f172a">0.0</text>
+<text x="303.78" y="44.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#0f172a">100.0</text>
+<text x="287.78" y="356.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#334155">3</text>
+<text x="287.78" y="372.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#64748b">lab-future-skew-rejected</text>
+<text x="287.78" y="388.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#475569">issue future_timestamp</text>
+<rect x="322.89" y="336.00" width="24.00" height="0.00" fill="#0f766e" rx="6" ry="6" />
+<rect x="358.89" y="52.00" width="24.00" height="284.00" fill="#7c3aed" rx="6" ry="6" />
+<text x="334.89" y="328.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#0f172a">0.0</text>
+<text x="370.89" y="44.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#0f172a">100.0</text>
+<text x="354.89" y="356.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#334155">4</text>
+<text x="354.89" y="372.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#64748b">lab-enrollment-expired-t</text>
+<text x="354.89" y="388.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#475569">issue device_enrollment_expired</text>
+<rect x="390.00" y="336.00" width="24.00" height="0.00" fill="#0f766e" rx="6" ry="6" />
+<rect x="426.00" y="52.00" width="24.00" height="284.00" fill="#7c3aed" rx="6" ry="6" />
+<text x="402.00" y="328.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#0f172a">0.0</text>
+<text x="438.00" y="44.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#0f172a">100.0</text>
+<text x="422.00" y="356.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#334155">5</text>
+<text x="422.00" y="372.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#64748b">lab-asymmetric-enrollmen</text>
+<text x="422.00" y="388.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#475569">issue device_enrollment_not_yet_valid</text>
+<rect x="457.11" y="52.00" width="24.00" height="284.00" fill="#0f766e" rx="6" ry="6" />
+<rect x="493.11" y="52.00" width="24.00" height="284.00" fill="#7c3aed" rx="6" ry="6" />
+<text x="469.11" y="44.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#0f172a">100.0</text>
+<text x="505.11" y="44.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#0f172a">100.0</text>
+<text x="489.11" y="356.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#334155">6</text>
+<text x="489.11" y="372.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#64748b">lab-deep-fragmented-ok-c</text>
+<text x="489.11" y="388.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#475569">issue none</text>
+<rect x="524.22" y="336.00" width="24.00" height="0.00" fill="#0f766e" rx="6" ry="6" />
+<rect x="560.22" y="52.00" width="24.00" height="284.00" fill="#7c3aed" rx="6" ry="6" />
+<text x="536.22" y="328.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#0f172a">0.0</text>
+<text x="572.22" y="44.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#0f172a">100.0</text>
+<text x="556.22" y="356.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#334155">7</text>
+<text x="556.22" y="372.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#64748b">lab-non-monotonic-tail</text>
+<text x="556.22" y="388.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#475569">issue non_monotonic_timestamp</text>
+<rect x="591.33" y="336.00" width="24.00" height="0.00" fill="#0f766e" rx="6" ry="6" />
+<rect x="627.33" y="52.00" width="24.00" height="284.00" fill="#7c3aed" rx="6" ry="6" />
+<text x="603.33" y="328.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#0f172a">0.0</text>
+<text x="639.33" y="44.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#0f172a">100.0</text>
+<text x="623.33" y="356.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#334155">8</text>
+<text x="623.33" y="372.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#64748b">lab-untrusted-anchor-rej</text>
+<text x="623.33" y="388.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#475569">issue untrusted_anchor</text>
+<rect x="658.44" y="336.00" width="24.00" height="0.00" fill="#0f766e" rx="6" ry="6" />
+<rect x="694.44" y="52.00" width="24.00" height="284.00" fill="#7c3aed" rx="6" ry="6" />
+<text x="670.44" y="328.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#0f172a">0.0</text>
+<text x="706.44" y="44.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#0f172a">100.0</text>
+<text x="690.44" y="356.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#334155">9</text>
+<text x="690.44" y="372.00" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#64748b">lab-key-id-mismatch-reje</text>
+<text x="690.44" y="388.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#475569">issue key_id_mismatch</text>
 <rect x="120.00" y="378.00" width="12" height="12" fill="#0f766e" rx="2" ry="2" />
 <text x="138.00" y="388.00" font-size="11" font-family="Arial, sans-serif" fill="#334155">verifier-ok iteration rate</text>
 <rect x="340.00" y="378.00" width="12" height="12" fill="#7c3aed" rx="2" ry="2" />
