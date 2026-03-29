@@ -34,7 +34,9 @@ def _enrollment_delta_signature(payload: dict[str, Any], delta_signing_key: str)
     ).hexdigest()
 
 
-def _stored_enrollment_delta_hash_matches(delta: dict[str, Any], payload: dict[str, Any]) -> bool:
+def _stored_enrollment_delta_hash_matches(
+    delta: dict[str, Any], payload: dict[str, Any]
+) -> bool:
     stored_hash = delta.get("delta_hash")
     if stored_hash is None:
         return True
@@ -169,7 +171,9 @@ class IntegrityRecord:
             ).hexdigest()
         return self
 
-    def verify(self, signing_key: str | None = None, require_signature: bool = False) -> bool:
+    def verify(
+        self, signing_key: str | None = None, require_signature: bool = False
+    ) -> bool:
         if not self.record_hash:
             return False
         if self.record_hash != _sha256_hex(_canonical_json(self.core_fields())):
@@ -256,8 +260,13 @@ def _enrollment_bundle_device_payload(enrollment: DeviceEnrollment) -> dict[str,
     }
 
 
-def _registry_payload(device_registry: dict[str, DeviceEnrollment]) -> list[dict[str, Any]]:
-    return [_enrollment_bundle_device_payload(device_registry[device_id]) for device_id in sorted(device_registry)]
+def _registry_payload(
+    device_registry: dict[str, DeviceEnrollment],
+) -> list[dict[str, Any]]:
+    return [
+        _enrollment_bundle_device_payload(device_registry[device_id])
+        for device_id in sorted(device_registry)
+    ]
 
 
 def _registry_state_hash(device_registry: dict[str, DeviceEnrollment]) -> str:
@@ -274,13 +283,17 @@ def _canonicalize_delta_payload(delta: dict[str, Any]) -> dict[str, Any]:
             raise ValueError("enrollment delta changes must be dictionaries")
         operation = str(entry.get("op") or "")
         if operation == "remove":
-            canonical_changes.append({"op": "remove", "device_id": str(entry["device_id"])})
+            canonical_changes.append(
+                {"op": "remove", "device_id": str(entry["device_id"])}
+            )
             continue
         if operation != "upsert":
             raise ValueError(f"unsupported enrollment delta operation: {operation!r}")
         device = entry.get("device")
         if not isinstance(device, dict):
-            raise ValueError("upsert enrollment delta changes must include a device payload")
+            raise ValueError(
+                "upsert enrollment delta changes must include a device payload"
+            )
         canonical_changes.append(
             {
                 "op": "upsert",
@@ -306,9 +319,13 @@ def _canonicalize_delta_payload(delta: dict[str, Any]) -> dict[str, Any]:
         "schema": str(delta.get("schema") or _ENROLLMENT_DELTA_SCHEMA),
         "delta_key_id": str(delta["delta_key_id"]),
         "generated_at": str(delta["generated_at"]),
-        "sequence_number": _optional_int(delta.get("sequence_number"), field_name="sequence_number"),
+        "sequence_number": _optional_int(
+            delta.get("sequence_number"), field_name="sequence_number"
+        ),
         "previous_delta_hash": (
-            None if delta.get("previous_delta_hash") is None else str(delta.get("previous_delta_hash"))
+            None
+            if delta.get("previous_delta_hash") is None
+            else str(delta.get("previous_delta_hash"))
         ),
         "base_registry_hash": str(delta["base_registry_hash"]),
         "changes": canonical_changes,
@@ -354,7 +371,9 @@ def export_enrollment_bundle(
     generated_at: str | datetime | None = None,
     metadata: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    normalized_generated_at = _format_timestamp(_normalize_reference_time(generated_at) or datetime.now(timezone.utc))
+    normalized_generated_at = _format_timestamp(
+        _normalize_reference_time(generated_at) or datetime.now(timezone.utc)
+    )
     assert normalized_generated_at is not None
     payload = {
         "schema": _ENROLLMENT_BUNDLE_SCHEMA,
@@ -403,11 +422,17 @@ def load_enrollment_bundle(
     require_signature: bool = True,
 ) -> dict[str, DeviceEnrollment]:
     if bundle.get("schema") != _ENROLLMENT_BUNDLE_SCHEMA:
-        raise ValueError(f"unsupported enrollment bundle schema: {bundle.get('schema')!r}")
+        raise ValueError(
+            f"unsupported enrollment bundle schema: {bundle.get('schema')!r}"
+        )
     if require_signature:
         if bundle_signing_key is None:
-            raise ValueError("bundle_signing_key is required when require_signature=True")
-        if not verify_enrollment_bundle(bundle, bundle_signing_key=bundle_signing_key, require_signature=True):
+            raise ValueError(
+                "bundle_signing_key is required when require_signature=True"
+            )
+        if not verify_enrollment_bundle(
+            bundle, bundle_signing_key=bundle_signing_key, require_signature=True
+        ):
             raise ValueError("enrollment bundle signature verification failed")
     payload = _canonicalize_bundle_payload(bundle)
     registry: dict[str, DeviceEnrollment] = {}
@@ -430,15 +455,26 @@ def _integrity_record_from_dict(payload: dict[str, Any]) -> IntegrityRecord:
         device_id=str(payload["device_id"]),
         timestamp=str(payload["timestamp"]),
         payload=dict(payload["payload"]),
-        prev_record_hash=(None if payload.get("prev_record_hash") is None else str(payload.get("prev_record_hash"))),
-        record_hash=(None if payload.get("record_hash") is None else str(payload.get("record_hash"))),
+        prev_record_hash=(
+            None
+            if payload.get("prev_record_hash") is None
+            else str(payload.get("prev_record_hash"))
+        ),
+        record_hash=(
+            None
+            if payload.get("record_hash") is None
+            else str(payload.get("record_hash"))
+        ),
         key_id=(None if payload.get("key_id") is None else str(payload.get("key_id"))),
-        signature=(None if payload.get("signature") is None else str(payload.get("signature"))),
+        signature=(
+            None if payload.get("signature") is None else str(payload.get("signature"))
+        ),
     )
 
 
-
-def _device_registry_from_payload(devices: list[dict[str, Any]]) -> dict[str, DeviceEnrollment]:
+def _device_registry_from_payload(
+    devices: list[dict[str, Any]],
+) -> dict[str, DeviceEnrollment]:
     registry: dict[str, DeviceEnrollment] = {}
     for entry in devices:
         enrollment = enroll_device(
@@ -453,7 +489,6 @@ def _device_registry_from_payload(devices: list[dict[str, Any]]) -> dict[str, De
         )
         registry[enrollment.device_id] = enrollment
     return registry
-
 
 
 def export_verification_fixture(
@@ -473,9 +508,13 @@ def export_verification_fixture(
     metadata: dict[str, Any] | None = None,
     transport_profile: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    normalized_generated_at = _format_timestamp(_normalize_reference_time(generated_at) or datetime.now(timezone.utc))
+    normalized_generated_at = _format_timestamp(
+        _normalize_reference_time(generated_at) or datetime.now(timezone.utc)
+    )
     assert normalized_generated_at is not None
-    normalized_reference_time = _format_timestamp(_normalize_reference_time(reference_time))
+    normalized_reference_time = _format_timestamp(
+        _normalize_reference_time(reference_time)
+    )
     report = verify_chain_report(
         records,
         signing_keys=signing_keys,
@@ -493,12 +532,18 @@ def export_verification_fixture(
         "fixture_id": fixture_id,
         "generated_at": normalized_generated_at,
         "records": [record.to_dict() for record in records],
-        "device_registry": None if device_registry is None else _registry_payload(device_registry),
-        "signing_keys": None if signing_keys is None else {device_id: signing_keys[device_id] for device_id in sorted(signing_keys)},
+        "device_registry": None
+        if device_registry is None
+        else _registry_payload(device_registry),
+        "signing_keys": None
+        if signing_keys is None
+        else {device_id: signing_keys[device_id] for device_id in sorted(signing_keys)},
         "verification_policy": {
             "require_signatures": require_signatures,
             "require_registered_devices": require_registered_devices,
-            "trusted_anchors": None if trusted_anchors is None else sorted(trusted_anchors),
+            "trusted_anchors": None
+            if trusted_anchors is None
+            else sorted(trusted_anchors),
             "require_monotonic_timestamps": require_monotonic_timestamps,
             "reference_time": normalized_reference_time,
             "max_record_age_seconds": max_record_age_seconds,
@@ -510,10 +555,11 @@ def export_verification_fixture(
     }
 
 
-
 def replay_verification_fixture(fixture: dict[str, Any]) -> dict[str, Any]:
     if fixture.get("schema") != _VERIFICATION_FIXTURE_SCHEMA:
-        raise ValueError(f"unsupported verification fixture schema: {fixture.get('schema')!r}")
+        raise ValueError(
+            f"unsupported verification fixture schema: {fixture.get('schema')!r}"
+        )
     records_payload = fixture.get("records")
     if not isinstance(records_payload, list):
         raise ValueError("verification fixture must contain a list of records")
@@ -523,31 +569,49 @@ def replay_verification_fixture(fixture: dict[str, Any]) -> dict[str, Any]:
     device_registry = None
     if registry_payload is not None:
         if not isinstance(registry_payload, list):
-            raise ValueError("verification fixture device_registry must be a list when provided")
-        device_registry = _device_registry_from_payload([dict(entry) for entry in registry_payload])
+            raise ValueError(
+                "verification fixture device_registry must be a list when provided"
+            )
+        device_registry = _device_registry_from_payload(
+            [dict(entry) for entry in registry_payload]
+        )
     signing_keys_payload = fixture.get("signing_keys")
     signing_keys = None
     if signing_keys_payload is not None:
         if not isinstance(signing_keys_payload, dict):
-            raise ValueError("verification fixture signing_keys must be a mapping when provided")
-        signing_keys = {str(device_id): str(key) for device_id, key in signing_keys_payload.items()}
+            raise ValueError(
+                "verification fixture signing_keys must be a mapping when provided"
+            )
+        signing_keys = {
+            str(device_id): str(key) for device_id, key in signing_keys_payload.items()
+        }
     trusted_anchors_payload = policy.get("trusted_anchors")
     trusted_anchors = None
     if trusted_anchors_payload is not None:
         if not isinstance(trusted_anchors_payload, list):
-            raise ValueError("verification fixture trusted_anchors must be a list when provided")
+            raise ValueError(
+                "verification fixture trusted_anchors must be a list when provided"
+            )
         trusted_anchors = {str(anchor) for anchor in trusted_anchors_payload}
     report = verify_chain_report(
         records,
         signing_keys=signing_keys,
         require_signatures=bool(policy.get("require_signatures", False)),
         device_registry=device_registry,
-        require_registered_devices=bool(policy.get("require_registered_devices", False)),
+        require_registered_devices=bool(
+            policy.get("require_registered_devices", False)
+        ),
         trusted_anchors=trusted_anchors,
-        require_monotonic_timestamps=bool(policy.get("require_monotonic_timestamps", False)),
+        require_monotonic_timestamps=bool(
+            policy.get("require_monotonic_timestamps", False)
+        ),
         reference_time=policy.get("reference_time"),
-        max_record_age_seconds=_optional_int(policy.get("max_record_age_seconds"), field_name="max_record_age_seconds"),
-        max_future_skew_seconds=_optional_int(policy.get("max_future_skew_seconds"), field_name="max_future_skew_seconds"),
+        max_record_age_seconds=_optional_int(
+            policy.get("max_record_age_seconds"), field_name="max_record_age_seconds"
+        ),
+        max_future_skew_seconds=_optional_int(
+            policy.get("max_future_skew_seconds"), field_name="max_future_skew_seconds"
+        ),
     )
     actual_report = report.to_dict()
     expected_report = fixture.get("expected_report")
@@ -557,18 +621,29 @@ def replay_verification_fixture(fixture: dict[str, Any]) -> dict[str, Any]:
         "generated_at": fixture.get("generated_at"),
         "verification_policy": {
             "require_signatures": bool(policy.get("require_signatures", False)),
-            "require_registered_devices": bool(policy.get("require_registered_devices", False)),
-            "trusted_anchors": None if trusted_anchors is None else sorted(trusted_anchors),
-            "require_monotonic_timestamps": bool(policy.get("require_monotonic_timestamps", False)),
+            "require_registered_devices": bool(
+                policy.get("require_registered_devices", False)
+            ),
+            "trusted_anchors": None
+            if trusted_anchors is None
+            else sorted(trusted_anchors),
+            "require_monotonic_timestamps": bool(
+                policy.get("require_monotonic_timestamps", False)
+            ),
             "reference_time": policy.get("reference_time"),
-            "max_record_age_seconds": _optional_int(policy.get("max_record_age_seconds"), field_name="max_record_age_seconds"),
-            "max_future_skew_seconds": _optional_int(policy.get("max_future_skew_seconds"), field_name="max_future_skew_seconds"),
+            "max_record_age_seconds": _optional_int(
+                policy.get("max_record_age_seconds"),
+                field_name="max_record_age_seconds",
+            ),
+            "max_future_skew_seconds": _optional_int(
+                policy.get("max_future_skew_seconds"),
+                field_name="max_future_skew_seconds",
+            ),
         },
         "report": actual_report,
         "expected_report": expected_report,
         "matches_expected_report": actual_report == expected_report,
     }
-
 
 
 def export_enrollment_delta(
@@ -582,12 +657,22 @@ def export_enrollment_delta(
     previous_delta_hash: str | None = None,
     metadata: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    normalized_generated_at = _format_timestamp(_normalize_reference_time(generated_at) or datetime.now(timezone.utc))
+    normalized_generated_at = _format_timestamp(
+        _normalize_reference_time(generated_at) or datetime.now(timezone.utc)
+    )
     assert normalized_generated_at is not None
     changes: list[dict[str, Any]] = []
     for device_id in sorted(set(base_registry) | set(updated_registry)):
-        base_payload = _enrollment_bundle_device_payload(base_registry[device_id]) if device_id in base_registry else None
-        updated_payload = _enrollment_bundle_device_payload(updated_registry[device_id]) if device_id in updated_registry else None
+        base_payload = (
+            _enrollment_bundle_device_payload(base_registry[device_id])
+            if device_id in base_registry
+            else None
+        )
+        updated_payload = (
+            _enrollment_bundle_device_payload(updated_registry[device_id])
+            if device_id in updated_registry
+            else None
+        )
         if updated_payload is None:
             changes.append({"op": "remove", "device_id": device_id})
             continue
@@ -644,31 +729,53 @@ def apply_enrollment_delta(
     delta_signing_key: str | None = None,
     require_signature: bool = True,
     allow_base_registry_mismatch: bool = False,
-    expected_previous_delta_hash: str | None | object = _SKIP_PREVIOUS_DELTA_HASH_VALIDATION,
+    expected_previous_delta_hash: str
+    | None
+    | object = _SKIP_PREVIOUS_DELTA_HASH_VALIDATION,
     expected_sequence_number: int | None = None,
 ) -> dict[str, DeviceEnrollment]:
     if delta.get("schema") != _ENROLLMENT_DELTA_SCHEMA:
-        raise ValueError(f"unsupported enrollment delta schema: {delta.get('schema')!r}")
+        raise ValueError(
+            f"unsupported enrollment delta schema: {delta.get('schema')!r}"
+        )
 
     payload = _canonicalize_delta_payload(delta)
     if not _stored_enrollment_delta_hash_matches(delta, payload):
-        raise ValueError("enrollment delta stored delta hash does not match the canonical payload")
+        raise ValueError(
+            "enrollment delta stored delta hash does not match the canonical payload"
+        )
     if require_signature:
         if delta_signing_key is None:
-            raise ValueError("delta_signing_key is required when require_signature=True")
-        if not verify_enrollment_delta(delta, delta_signing_key=delta_signing_key, require_signature=True):
+            raise ValueError(
+                "delta_signing_key is required when require_signature=True"
+            )
+        if not verify_enrollment_delta(
+            delta, delta_signing_key=delta_signing_key, require_signature=True
+        ):
             raise ValueError("enrollment delta signature verification failed")
 
-    if expected_sequence_number is not None and payload.get("sequence_number") != expected_sequence_number:
-        raise ValueError("enrollment delta sequence number does not match the expected value")
+    if (
+        expected_sequence_number is not None
+        and payload.get("sequence_number") != expected_sequence_number
+    ):
+        raise ValueError(
+            "enrollment delta sequence number does not match the expected value"
+        )
     if (
         expected_previous_delta_hash is not _SKIP_PREVIOUS_DELTA_HASH_VALIDATION
         and expected_previous_delta_hash != payload.get("previous_delta_hash")
     ):
-        raise ValueError("enrollment delta previous hash does not match the expected lineage")
+        raise ValueError(
+            "enrollment delta previous hash does not match the expected lineage"
+        )
     expected_base_hash = _registry_state_hash(device_registry)
-    if not allow_base_registry_mismatch and payload["base_registry_hash"] != expected_base_hash:
-        raise ValueError("enrollment delta base registry hash does not match the provided registry")
+    if (
+        not allow_base_registry_mismatch
+        and payload["base_registry_hash"] != expected_base_hash
+    ):
+        raise ValueError(
+            "enrollment delta base registry hash does not match the provided registry"
+        )
 
     updated_registry = dict(device_registry)
     for change in payload["changes"]:
@@ -712,7 +819,9 @@ def apply_enrollment_delta_chain(
     for delta in deltas:
         expected_sequence_number = next_sequence_number if require_sequence else None
         expected_previous_hash = (
-            previous_delta_hash if require_lineage else _SKIP_PREVIOUS_DELTA_HASH_VALIDATION
+            previous_delta_hash
+            if require_lineage
+            else _SKIP_PREVIOUS_DELTA_HASH_VALIDATION
         )
         updated_registry = apply_enrollment_delta(
             updated_registry,
@@ -814,11 +923,17 @@ def verify_chain_report(
                                 record_index=record_index,
                                 device_id=record.device_id,
                                 message="Record key_id does not match the enrolled device key.",
-                                details={"expected_key_id": enrollment.key_id, "observed_key_id": record.key_id},
+                                details={
+                                    "expected_key_id": enrollment.key_id,
+                                    "observed_key_id": record.key_id,
+                                },
                             ),
                         ),
                     )
-                if trusted_anchors is not None and enrollment.trust_anchor not in trusted_anchors:
+                if (
+                    trusted_anchors is not None
+                    and enrollment.trust_anchor not in trusted_anchors
+                ):
                     return ChainVerificationReport(
                         ok=False,
                         verified_records=record_index,
@@ -888,7 +1003,10 @@ def verify_chain_report(
                         record_index=record_index,
                         device_id=record.device_id,
                         message="Record payload does not match the recorded hash.",
-                        details={"expected_record_hash": expected_record_hash, "observed_record_hash": record.record_hash},
+                        details={
+                            "expected_record_hash": expected_record_hash,
+                            "observed_record_hash": record.record_hash,
+                        },
                     ),
                 ),
             )
@@ -922,7 +1040,10 @@ def verify_chain_report(
                         record_index=record_index,
                         device_id=record.device_id,
                         message="Record prev_record_hash does not match the prior record hash.",
-                        details={"expected_prev_record_hash": previous_hash, "observed_prev_record_hash": record.prev_record_hash},
+                        details={
+                            "expected_prev_record_hash": previous_hash,
+                            "observed_prev_record_hash": record.prev_record_hash,
+                        },
                     ),
                 ),
             )
@@ -956,7 +1077,9 @@ def verify_chain_report(
                             message="Record timestamp predates the device enrollment validity window.",
                             details={
                                 "not_before": enrollment.not_before,
-                                "observed_timestamp": _format_timestamp(parsed_timestamp),
+                                "observed_timestamp": _format_timestamp(
+                                    parsed_timestamp
+                                ),
                             },
                         ),
                     ),
@@ -975,12 +1098,18 @@ def verify_chain_report(
                             message="Record timestamp exceeds the device enrollment validity window.",
                             details={
                                 "not_after": enrollment.not_after,
-                                "observed_timestamp": _format_timestamp(parsed_timestamp),
+                                "observed_timestamp": _format_timestamp(
+                                    parsed_timestamp
+                                ),
                             },
                         ),
                     ),
                 )
-        if require_monotonic_timestamps and previous_timestamp is not None and parsed_timestamp <= previous_timestamp:
+        if (
+            require_monotonic_timestamps
+            and previous_timestamp is not None
+            and parsed_timestamp <= previous_timestamp
+        ):
             return ChainVerificationReport(
                 ok=False,
                 verified_records=record_index,
@@ -991,8 +1120,12 @@ def verify_chain_report(
                         device_id=record.device_id,
                         message="Record timestamp must be strictly newer than the prior record.",
                         details={
-                            "previous_timestamp": previous_timestamp.isoformat().replace("+00:00", "Z"),
-                            "observed_timestamp": parsed_timestamp.isoformat().replace("+00:00", "Z"),
+                            "previous_timestamp": previous_timestamp.isoformat().replace(
+                                "+00:00", "Z"
+                            ),
+                            "observed_timestamp": parsed_timestamp.isoformat().replace(
+                                "+00:00", "Z"
+                            ),
                         },
                     ),
                 ),
@@ -1010,16 +1143,25 @@ def verify_chain_report(
                             device_id=record.device_id,
                             message="Record timestamp falls outside the allowed freshness window.",
                             details={
-                                "reference_time": normalized_reference_time.isoformat().replace("+00:00", "Z"),
-                                "observed_timestamp": parsed_timestamp.isoformat().replace("+00:00", "Z"),
+                                "reference_time": normalized_reference_time.isoformat().replace(
+                                    "+00:00", "Z"
+                                ),
+                                "observed_timestamp": parsed_timestamp.isoformat().replace(
+                                    "+00:00", "Z"
+                                ),
                                 "age_seconds": age_seconds,
                                 "max_record_age_seconds": max_record_age_seconds,
                             },
                         ),
                     ),
                 )
-        if normalized_reference_time is not None and max_future_skew_seconds is not None:
-            future_seconds = (parsed_timestamp - normalized_reference_time).total_seconds()
+        if (
+            normalized_reference_time is not None
+            and max_future_skew_seconds is not None
+        ):
+            future_seconds = (
+                parsed_timestamp - normalized_reference_time
+            ).total_seconds()
             if future_seconds > max_future_skew_seconds:
                 return ChainVerificationReport(
                     ok=False,
@@ -1031,8 +1173,12 @@ def verify_chain_report(
                             device_id=record.device_id,
                             message="Record timestamp exceeds the allowed future clock skew.",
                             details={
-                                "reference_time": normalized_reference_time.isoformat().replace("+00:00", "Z"),
-                                "observed_timestamp": parsed_timestamp.isoformat().replace("+00:00", "Z"),
+                                "reference_time": normalized_reference_time.isoformat().replace(
+                                    "+00:00", "Z"
+                                ),
+                                "observed_timestamp": parsed_timestamp.isoformat().replace(
+                                    "+00:00", "Z"
+                                ),
                                 "future_seconds": future_seconds,
                                 "max_future_skew_seconds": max_future_skew_seconds,
                             },

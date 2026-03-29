@@ -23,7 +23,6 @@ _DELTA_SIGNING_KEY = "delta-root-secret"
 _DELTA_KEY_ID = "delta-root-v1"
 
 
-
 def _lineage_registries() -> tuple[
     dict[str, DeviceEnrollment],
     dict[str, DeviceEnrollment],
@@ -59,7 +58,6 @@ def _lineage_registries() -> tuple[
         ),
     }
     return base_registry, first_registry, second_registry
-
 
 
 def _lineage_deltas(
@@ -99,7 +97,6 @@ def _lineage_deltas(
     return delta_one, delta_two, detached_delta_two
 
 
-
 def _classify_error(message: str) -> str:
     normalized = message.lower()
     if "sequence number" in normalized:
@@ -109,7 +106,6 @@ def _classify_error(message: str) -> str:
     if "base registry hash" in normalized:
         return "base_registry_hash_mismatch"
     return "unexpected_error"
-
 
 
 def _apply_scenario(
@@ -138,10 +134,11 @@ def _apply_scenario(
     }
 
 
-
 def build_enrollment_delta_lineage_artifact() -> dict[str, Any]:
     base_registry, first_registry, second_registry = _lineage_registries()
-    delta_one, delta_two, detached_delta_two = _lineage_deltas(base_registry, first_registry, second_registry)
+    delta_one, delta_two, detached_delta_two = _lineage_deltas(
+        base_registry, first_registry, second_registry
+    )
 
     ordered_lineage = {
         "applied_sequence_numbers": [1, 2],
@@ -158,7 +155,10 @@ def build_enrollment_delta_lineage_artifact() -> dict[str, Any]:
     }
     detached_lineage_rejection = {
         "attempted_sequence_numbers": [1, 2],
-        "attempted_delta_hashes": [delta_one["delta_hash"], detached_delta_two["delta_hash"]],
+        "attempted_delta_hashes": [
+            delta_one["delta_hash"],
+            detached_delta_two["delta_hash"],
+        ],
         "expected_previous_delta_hash": delta_one["delta_hash"],
         "observed_previous_delta_hash": str(detached_delta_two["previous_delta_hash"]),
         **_apply_scenario(base_registry, [delta_one, detached_delta_two]),
@@ -197,7 +197,6 @@ def build_enrollment_delta_lineage_artifact() -> dict[str, Any]:
     }
 
 
-
 def render_enrollment_delta_lineage_markdown(artifact: dict[str, Any]) -> str:
     ordered = artifact["ordered_lineage"]
     swapped = artifact["swapped_sequence_rejection"]
@@ -208,7 +207,9 @@ def render_enrollment_delta_lineage_markdown(artifact: dict[str, Any]) -> str:
         f"- Artifact ID: `{artifact['artifact_id']}`",
         f"- Scope: {artifact['scope']['evidence_class']} using {artifact['scope']['signature_model']}.",
     ]
-    lines.extend(f"- Limitation: {limitation}" for limitation in artifact["scope"]["limitations"])
+    lines.extend(
+        f"- Limitation: {limitation}" for limitation in artifact["scope"]["limitations"]
+    )
     lines.extend(
         [
             "",
@@ -244,13 +245,15 @@ def render_enrollment_delta_lineage_markdown(artifact: dict[str, Any]) -> str:
     return "\n".join(lines)
 
 
-
 def _parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Build a deterministic IoT enrollment-delta lineage security artifact")
+    parser = argparse.ArgumentParser(
+        description="Build a deterministic IoT enrollment-delta lineage security artifact"
+    )
     parser.add_argument("--output", help="Optional output path for the JSON artifact")
-    parser.add_argument("--markdown-output", help="Optional output path for the markdown summary")
+    parser.add_argument(
+        "--markdown-output", help="Optional output path for the markdown summary"
+    )
     return parser.parse_args()
-
 
 
 def _write_output(path: str | None, payload: str) -> None:
@@ -259,7 +262,6 @@ def _write_output(path: str | None, payload: str) -> None:
     output_path = Path(path)
     output_path.parent.mkdir(parents=True, exist_ok=True)
     output_path.write_text(payload + "\n")
-
 
 
 def main() -> None:

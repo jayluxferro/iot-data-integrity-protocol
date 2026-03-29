@@ -33,7 +33,10 @@ from .integrity import (
     verify_enrollment_bundle,
     verify_enrollment_delta,
 )
-from .lineage import build_enrollment_delta_lineage_artifact, render_enrollment_delta_lineage_markdown
+from .lineage import (
+    build_enrollment_delta_lineage_artifact,
+    render_enrollment_delta_lineage_markdown,
+)
 
 __all__ = [
     "ChainVerificationReport",

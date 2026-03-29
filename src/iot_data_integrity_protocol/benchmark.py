@@ -12,7 +12,9 @@ from .integrity import replay_verification_fixture
 
 
 def _canonical_json_bytes(payload: dict[str, Any]) -> int:
-    return len(json.dumps(payload, sort_keys=True, separators=(",", ":")).encode("utf-8"))
+    return len(
+        json.dumps(payload, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    )
 
 
 def _fixture_transport_summary(fixture: dict[str, Any]) -> dict[str, Any] | None:
@@ -25,9 +27,7 @@ def _fixture_transport_summary(fixture: dict[str, Any]) -> dict[str, Any] | None
         return {"profile": dict(profile)}
 
     record_sizes = [
-        _canonical_json_bytes(record)
-        for record in records
-        if isinstance(record, dict)
+        _canonical_json_bytes(record) for record in records if isinstance(record, dict)
     ]
     if not record_sizes:
         return {"profile": dict(profile)}
@@ -35,7 +35,9 @@ def _fixture_transport_summary(fixture: dict[str, Any]) -> dict[str, Any] | None
     max_payload_bytes = profile.get("max_payload_bytes")
     overhead_bytes = profile.get("estimated_overhead_bytes", 0)
     try:
-        normalized_max_payload_bytes = int(max_payload_bytes) if max_payload_bytes is not None else None
+        normalized_max_payload_bytes = (
+            int(max_payload_bytes) if max_payload_bytes is not None else None
+        )
     except (TypeError, ValueError):
         normalized_max_payload_bytes = None
     try:
@@ -48,22 +50,30 @@ def _fixture_transport_summary(fixture: dict[str, Any]) -> dict[str, Any] | None
     payload_overrun = None
     fragmentation = None
     if normalized_max_payload_bytes is not None and normalized_max_payload_bytes > 0:
-        utilization_samples = [size / normalized_max_payload_bytes * 100 for size in record_sizes]
+        utilization_samples = [
+            size / normalized_max_payload_bytes * 100 for size in record_sizes
+        ]
         payload_utilization = {
             "min_percent": round(min(utilization_samples), 3),
             "max_percent": round(max(utilization_samples), 3),
             "mean_percent": round(mean(utilization_samples), 3),
         }
         max_payload_margin_bytes = normalized_max_payload_bytes - max(record_sizes)
-        over_budget_samples = [max(0, size - normalized_max_payload_bytes) for size in record_sizes]
+        over_budget_samples = [
+            max(0, size - normalized_max_payload_bytes) for size in record_sizes
+        ]
         over_budget_records = [sample for sample in over_budget_samples if sample > 0]
         payload_overrun = {
             "records_over_budget": len(over_budget_records),
             "max_excess_bytes": max(over_budget_samples),
             "total_excess_bytes": sum(over_budget_samples),
-            "mean_excess_bytes": round(mean(over_budget_records), 3) if over_budget_records else 0.0,
+            "mean_excess_bytes": round(mean(over_budget_records), 3)
+            if over_budget_records
+            else 0.0,
         }
-        fragment_counts = [math.ceil(size / normalized_max_payload_bytes) for size in record_sizes]
+        fragment_counts = [
+            math.ceil(size / normalized_max_payload_bytes) for size in record_sizes
+        ]
         fragmented_records = [count for count in fragment_counts if count > 1]
         fragmentation = {
             "records_requiring_fragmentation": len(fragmented_records),
@@ -81,7 +91,9 @@ def _fixture_transport_summary(fixture: dict[str, Any]) -> dict[str, Any] | None
             "mean": round(mean(record_sizes), 3),
             "total": sum(record_sizes),
         },
-        "estimated_wire_bytes_per_iteration": sum(size + normalized_overhead_bytes for size in record_sizes),
+        "estimated_wire_bytes_per_iteration": sum(
+            size + normalized_overhead_bytes for size in record_sizes
+        ),
         "fits_max_payload": (
             None
             if normalized_max_payload_bytes is None
@@ -101,8 +113,12 @@ def _fixture_policy_summary(fixture: dict[str, Any]) -> dict[str, Any]:
     trusted_anchors = policy.get("trusted_anchors")
     has_reference_time = policy.get("reference_time") is not None
     has_trusted_anchor_policy = isinstance(trusted_anchors, list)
-    has_max_record_age = has_reference_time and policy.get("max_record_age_seconds") is not None
-    has_max_future_skew = has_reference_time and policy.get("max_future_skew_seconds") is not None
+    has_max_record_age = (
+        has_reference_time and policy.get("max_record_age_seconds") is not None
+    )
+    has_max_future_skew = (
+        has_reference_time and policy.get("max_future_skew_seconds") is not None
+    )
     active_controls: list[str] = []
     if bool(policy.get("require_signatures", False)):
         active_controls.append("signatures")
@@ -118,10 +134,16 @@ def _fixture_policy_summary(fixture: dict[str, Any]) -> dict[str, Any]:
         active_controls.append("future-skew")
     return {
         "require_signatures": bool(policy.get("require_signatures", False)),
-        "require_registered_devices": bool(policy.get("require_registered_devices", False)),
+        "require_registered_devices": bool(
+            policy.get("require_registered_devices", False)
+        ),
         "has_trusted_anchor_policy": has_trusted_anchor_policy,
-        "trusted_anchor_count": len(trusted_anchors) if isinstance(trusted_anchors, list) else 0,
-        "require_monotonic_timestamps": bool(policy.get("require_monotonic_timestamps", False)),
+        "trusted_anchor_count": len(trusted_anchors)
+        if isinstance(trusted_anchors, list)
+        else 0,
+        "require_monotonic_timestamps": bool(
+            policy.get("require_monotonic_timestamps", False)
+        ),
         "has_reference_time": has_reference_time,
         "has_max_record_age": has_max_record_age,
         "has_max_future_skew": has_max_future_skew,
@@ -141,8 +163,15 @@ def _aggregate_policy_coverage(per_fixture: list[dict[str, Any]]) -> dict[str, A
     ]
     counts: dict[str, int] = {}
     for field_name, label in control_keys:
-        counts[label] = sum(1 for item in per_fixture if bool((item.get("policy_summary") or {}).get(field_name, False)))
-    active_control_counts = [int((item.get("policy_summary") or {}).get("active_control_count", 0)) for item in per_fixture]
+        counts[label] = sum(
+            1
+            for item in per_fixture
+            if bool((item.get("policy_summary") or {}).get(field_name, False))
+        )
+    active_control_counts = [
+        int((item.get("policy_summary") or {}).get("active_control_count", 0))
+        for item in per_fixture
+    ]
     return {
         "counts": counts,
         "active_controls_per_fixture": {
@@ -161,7 +190,9 @@ def _fixture_enrollment_summary(fixture: dict[str, Any]) -> dict[str, Any]:
     used_device_ids = {
         str(record.get("device_id"))
         for record in records
-        if isinstance(records, list) and isinstance(record, dict) and record.get("device_id") is not None
+        if isinstance(records, list)
+        and isinstance(record, dict)
+        and record.get("device_id") is not None
     }
     status_counts: dict[str, int] = {}
     trust_anchors: set[str] = set()
@@ -191,25 +222,57 @@ def _fixture_enrollment_summary(fixture: dict[str, Any]) -> dict[str, Any]:
         "windowed_device_count": sum(
             1
             for entry in registry_entries
-            if isinstance(entry, dict) and (entry.get("not_before") is not None or entry.get("not_after") is not None)
+            if isinstance(entry, dict)
+            and (
+                entry.get("not_before") is not None
+                or entry.get("not_after") is not None
+            )
         ),
         "trust_anchor_count": len(trust_anchors),
     }
 
 
 def _aggregate_enrollment_coverage(per_fixture: list[dict[str, Any]]) -> dict[str, Any]:
-    device_counts = [int((item.get("enrollment_summary") or {}).get("device_count", 0)) for item in per_fixture]
-    used_device_counts = [int((item.get("enrollment_summary") or {}).get("used_device_count", 0)) for item in per_fixture]
-    unused_device_counts = [int((item.get("enrollment_summary") or {}).get("unused_device_count", 0)) for item in per_fixture]
-    status_diversities = [int((item.get("enrollment_summary") or {}).get("status_diversity", 0)) for item in per_fixture]
-    windowed_device_counts = [int((item.get("enrollment_summary") or {}).get("windowed_device_count", 0)) for item in per_fixture]
-    not_before_counts = [int((item.get("enrollment_summary") or {}).get("devices_with_not_before", 0)) for item in per_fixture]
-    not_after_counts = [int((item.get("enrollment_summary") or {}).get("devices_with_not_after", 0)) for item in per_fixture]
-    trust_anchor_counts = [int((item.get("enrollment_summary") or {}).get("trust_anchor_count", 0)) for item in per_fixture]
+    device_counts = [
+        int((item.get("enrollment_summary") or {}).get("device_count", 0))
+        for item in per_fixture
+    ]
+    used_device_counts = [
+        int((item.get("enrollment_summary") or {}).get("used_device_count", 0))
+        for item in per_fixture
+    ]
+    unused_device_counts = [
+        int((item.get("enrollment_summary") or {}).get("unused_device_count", 0))
+        for item in per_fixture
+    ]
+    status_diversities = [
+        int((item.get("enrollment_summary") or {}).get("status_diversity", 0))
+        for item in per_fixture
+    ]
+    windowed_device_counts = [
+        int((item.get("enrollment_summary") or {}).get("windowed_device_count", 0))
+        for item in per_fixture
+    ]
+    not_before_counts = [
+        int((item.get("enrollment_summary") or {}).get("devices_with_not_before", 0))
+        for item in per_fixture
+    ]
+    not_after_counts = [
+        int((item.get("enrollment_summary") or {}).get("devices_with_not_after", 0))
+        for item in per_fixture
+    ]
+    trust_anchor_counts = [
+        int((item.get("enrollment_summary") or {}).get("trust_anchor_count", 0))
+        for item in per_fixture
+    ]
     aggregate_status_counts: dict[str, int] = {}
     for item in per_fixture:
-        for status, count in ((item.get("enrollment_summary") or {}).get("status_counts") or {}).items():
-            aggregate_status_counts[str(status)] = aggregate_status_counts.get(str(status), 0) + int(count)
+        for status, count in (
+            (item.get("enrollment_summary") or {}).get("status_counts") or {}
+        ).items():
+            aggregate_status_counts[str(status)] = aggregate_status_counts.get(
+                str(status), 0
+            ) + int(count)
     return {
         "devices_per_fixture": {
             "min": min(device_counts),
@@ -231,9 +294,15 @@ def _aggregate_enrollment_coverage(per_fixture: list[dict[str, Any]]) -> dict[st
             "max": max(status_diversities),
             "mean": round(mean(status_diversities), 3),
         },
-        "fixtures_with_mixed_statuses": sum(1 for value in status_diversities if value > 1),
-        "fixtures_with_windowed_enrollments": sum(1 for value in windowed_device_counts if value > 0),
-        "fixtures_with_unused_registry_entries": sum(1 for value in unused_device_counts if value > 0),
+        "fixtures_with_mixed_statuses": sum(
+            1 for value in status_diversities if value > 1
+        ),
+        "fixtures_with_windowed_enrollments": sum(
+            1 for value in windowed_device_counts if value > 0
+        ),
+        "fixtures_with_unused_registry_entries": sum(
+            1 for value in unused_device_counts if value > 0
+        ),
         "windowed_devices_per_fixture": {
             "min": min(windowed_device_counts),
             "max": max(windowed_device_counts),
@@ -259,7 +328,10 @@ def _aggregate_enrollment_coverage(per_fixture: list[dict[str, Any]]) -> dict[st
 
 
 def _aggregate_issue_coverage(per_fixture: list[dict[str, Any]]) -> dict[str, Any]:
-    issue_code_sets = [sorted(set(str(code) for code in item.get("issue_codes", []))) for item in per_fixture]
+    issue_code_sets = [
+        sorted(set(str(code) for code in item.get("issue_codes", [])))
+        for item in per_fixture
+    ]
     issue_code_counts: dict[str, int] = {}
     for codes in issue_code_sets:
         for code in codes:
@@ -278,19 +350,30 @@ def _aggregate_issue_coverage(per_fixture: list[dict[str, Any]]) -> dict[str, An
     }
 
 
-def _aggregate_control_issue_coverage(per_fixture: list[dict[str, Any]]) -> dict[str, Any]:
-    issue_codes = sorted({str(code) for item in per_fixture for code in item.get("issue_codes", [])})
+def _aggregate_control_issue_coverage(
+    per_fixture: list[dict[str, Any]],
+) -> dict[str, Any]:
+    issue_codes = sorted(
+        {str(code) for item in per_fixture for code in item.get("issue_codes", [])}
+    )
     coverage: dict[str, dict[str, Any]] = {}
     for control in _CONTROL_ORDER:
         fixtures_with_control = 0
         fixtures_with_issues = 0
         issue_counts = {code: 0 for code in issue_codes}
         for item in per_fixture:
-            active_controls = [str(entry) for entry in ((item.get("policy_summary") or {}).get("active_controls") or [])]
+            active_controls = [
+                str(entry)
+                for entry in (
+                    (item.get("policy_summary") or {}).get("active_controls") or []
+                )
+            ]
             if control not in active_controls:
                 continue
             fixtures_with_control += 1
-            observed_issue_codes = sorted({str(code) for code in item.get("issue_codes", [])})
+            observed_issue_codes = sorted(
+                {str(code) for code in item.get("issue_codes", [])}
+            )
             if observed_issue_codes:
                 fixtures_with_issues += 1
             for code in observed_issue_codes:
@@ -307,7 +390,14 @@ def _aggregate_control_issue_coverage(per_fixture: list[dict[str, Any]]) -> dict
 
 
 _CORPUS_BENCHMARK_SCHEMA = "iot-verification-benchmark-corpus/v1"
-_CONTROL_ORDER = ["signatures", "registry", "anchors", "monotonic", "freshness", "future-skew"]
+_CONTROL_ORDER = [
+    "signatures",
+    "registry",
+    "anchors",
+    "monotonic",
+    "freshness",
+    "future-skew",
+]
 _SVG_WIDTH = 760
 _SVG_HEIGHT = 420
 _PLOT_LEFT = 120
@@ -389,15 +479,21 @@ def benchmark_verification_fixture(
         "iterations": iterations,
         "warmup_iterations": warmup_iterations,
         "records_per_iteration": len(records) if isinstance(records, list) else None,
-        "verification_policy": verification_policy if isinstance(verification_policy, dict) else None,
+        "verification_policy": verification_policy
+        if isinstance(verification_policy, dict)
+        else None,
         "transport_summary": transport_summary,
         "matches_expected_report_count": matches_expected_report_count,
-        "matches_expected_report_rate": round(matches_expected_report_count / iterations * 100, 3),
+        "matches_expected_report_rate": round(
+            matches_expected_report_count / iterations * 100, 3
+        ),
         "verified_ok_count": verified_ok_count,
         "verified_ok_rate": round(verified_ok_count / iterations * 100, 3),
         "issue_codes": sorted(set(_issue_codes(last_replay))),
         "total_duration_ns": total_duration_ns,
-        "throughput_iterations_per_second": round(iterations / (total_duration_ns / 1_000_000_000), 3),
+        "throughput_iterations_per_second": round(
+            iterations / (total_duration_ns / 1_000_000_000), 3
+        ),
         "latency_ns": {
             "min": min(latencies_ns),
             "max": max(latencies_ns),
@@ -438,23 +534,44 @@ def benchmark_verification_fixture_corpus(
         summary["enrollment_summary"] = _fixture_enrollment_summary(fixture)
         per_fixture.append(summary)
 
-    throughputs = [float(item["throughput_iterations_per_second"]) for item in per_fixture]
+    throughputs = [
+        float(item["throughput_iterations_per_second"]) for item in per_fixture
+    ]
     mean_latencies = [float(item["latency_ns"]["mean"]) for item in per_fixture]
     p95_latencies = [int(item["latency_ns"]["p95"]) for item in per_fixture]
-    records_per_iteration = [int(item["records_per_iteration"] or 0) for item in per_fixture]
-    matching_fixtures = sum(1 for item in per_fixture if item["matches_expected_report_count"] == item["iterations"])
-    verified_ok_fixtures = sum(1 for item in per_fixture if item["verified_ok_count"] == item["iterations"])
-    transport_fixtures = [item["transport_summary"] for item in per_fixture if isinstance(item.get("transport_summary"), dict)]
+    records_per_iteration = [
+        int(item["records_per_iteration"] or 0) for item in per_fixture
+    ]
+    matching_fixtures = sum(
+        1
+        for item in per_fixture
+        if item["matches_expected_report_count"] == item["iterations"]
+    )
+    verified_ok_fixtures = sum(
+        1 for item in per_fixture if item["verified_ok_count"] == item["iterations"]
+    )
+    transport_fixtures = [
+        item["transport_summary"]
+        for item in per_fixture
+        if isinstance(item.get("transport_summary"), dict)
+    ]
     policy_coverage = _aggregate_policy_coverage(per_fixture)
     enrollment_coverage = _aggregate_enrollment_coverage(per_fixture)
     issue_coverage = _aggregate_issue_coverage(per_fixture)
     control_issue_coverage = _aggregate_control_issue_coverage(per_fixture)
-    wire_bytes = [int(item["estimated_wire_bytes_per_iteration"]) for item in transport_fixtures if "estimated_wire_bytes_per_iteration" in item]
-    fitting_fixtures = sum(1 for item in transport_fixtures if item.get("fits_max_payload") is True)
+    wire_bytes = [
+        int(item["estimated_wire_bytes_per_iteration"])
+        for item in transport_fixtures
+        if "estimated_wire_bytes_per_iteration" in item
+    ]
+    fitting_fixtures = sum(
+        1 for item in transport_fixtures if item.get("fits_max_payload") is True
+    )
     payload_utilization_maxima = [
         float(item["payload_utilization"]["max_percent"])
         for item in transport_fixtures
-        if isinstance(item.get("payload_utilization"), dict) and "max_percent" in item["payload_utilization"]
+        if isinstance(item.get("payload_utilization"), dict)
+        and "max_percent" in item["payload_utilization"]
     ]
     payload_margins = [
         int(item["max_payload_margin_bytes"])
@@ -464,35 +581,43 @@ def benchmark_verification_fixture_corpus(
     over_budget_record_counts = [
         int(item["payload_overrun"]["records_over_budget"])
         for item in transport_fixtures
-        if isinstance(item.get("payload_overrun"), dict) and item["payload_overrun"].get("records_over_budget") is not None
+        if isinstance(item.get("payload_overrun"), dict)
+        and item["payload_overrun"].get("records_over_budget") is not None
     ]
     payload_excess_maxima = [
         int(item["payload_overrun"]["max_excess_bytes"])
         for item in transport_fixtures
-        if isinstance(item.get("payload_overrun"), dict) and item["payload_overrun"].get("max_excess_bytes") is not None
+        if isinstance(item.get("payload_overrun"), dict)
+        and item["payload_overrun"].get("max_excess_bytes") is not None
     ]
     payload_excess_totals = [
         int(item["payload_overrun"]["total_excess_bytes"])
         for item in transport_fixtures
-        if isinstance(item.get("payload_overrun"), dict) and item["payload_overrun"].get("total_excess_bytes") is not None
+        if isinstance(item.get("payload_overrun"), dict)
+        and item["payload_overrun"].get("total_excess_bytes") is not None
     ]
     fragment_maxima = [
         int(item["fragmentation"]["max_fragments_per_record"])
         for item in transport_fixtures
-        if isinstance(item.get("fragmentation"), dict) and item["fragmentation"].get("max_fragments_per_record") is not None
+        if isinstance(item.get("fragmentation"), dict)
+        and item["fragmentation"].get("max_fragments_per_record") is not None
     ]
     fragmented_record_counts = [
         int(item["fragmentation"]["records_requiring_fragmentation"])
         for item in transport_fixtures
-        if isinstance(item.get("fragmentation"), dict) and item["fragmentation"].get("records_requiring_fragmentation") is not None
+        if isinstance(item.get("fragmentation"), dict)
+        and item["fragmentation"].get("records_requiring_fragmentation") is not None
     ]
     fragment_iteration_totals = [
         int(item["fragmentation"]["estimated_fragments_per_iteration"])
         for item in transport_fixtures
-        if isinstance(item.get("fragmentation"), dict) and item["fragmentation"].get("estimated_fragments_per_iteration") is not None
+        if isinstance(item.get("fragmentation"), dict)
+        and item["fragmentation"].get("estimated_fragments_per_iteration") is not None
     ]
 
-    all_issue_codes = sorted({code for item in per_fixture for code in item.get("issue_codes", [])})
+    all_issue_codes = sorted(
+        {code for item in per_fixture for code in item.get("issue_codes", [])}
+    )
 
     return {
         "schema": _CORPUS_BENCHMARK_SCHEMA,
@@ -502,13 +627,19 @@ def benchmark_verification_fixture_corpus(
         "fixtures": per_fixture,
         "aggregate": {
             "matching_fixtures": matching_fixtures,
-            "matching_fixture_rate": round(matching_fixtures / len(per_fixture) * 100, 3),
+            "matching_fixture_rate": round(
+                matching_fixtures / len(per_fixture) * 100, 3
+            ),
             "verified_ok_fixtures": verified_ok_fixtures,
-            "verified_ok_fixture_rate": round(verified_ok_fixtures / len(per_fixture) * 100, 3),
+            "verified_ok_fixture_rate": round(
+                verified_ok_fixtures / len(per_fixture) * 100, 3
+            ),
             "issue_codes": all_issue_codes,
             "issue_coverage": issue_coverage,
             "control_issue_coverage": control_issue_coverage,
-            "total_records_per_iteration": sum(item["records_per_iteration"] or 0 for item in per_fixture),
+            "total_records_per_iteration": sum(
+                item["records_per_iteration"] or 0 for item in per_fixture
+            ),
             "records_per_iteration": {
                 "min": min(records_per_iteration),
                 "max": max(records_per_iteration),
@@ -529,22 +660,30 @@ def benchmark_verification_fixture_corpus(
             "transport_profiles": {
                 "profile_count": len(transport_fixtures),
                 "payload_fitting_fixtures": fitting_fixtures,
-                "wire_bytes_per_iteration": None if not wire_bytes else {
+                "wire_bytes_per_iteration": None
+                if not wire_bytes
+                else {
                     "min": min(wire_bytes),
                     "max": max(wire_bytes),
                     "mean": round(mean(wire_bytes), 3),
                 },
-                "payload_utilization_max_percent": None if not payload_utilization_maxima else {
+                "payload_utilization_max_percent": None
+                if not payload_utilization_maxima
+                else {
                     "min": round(min(payload_utilization_maxima), 3),
                     "max": round(max(payload_utilization_maxima), 3),
                     "mean": round(mean(payload_utilization_maxima), 3),
                 },
-                "max_payload_margin_bytes": None if not payload_margins else {
+                "max_payload_margin_bytes": None
+                if not payload_margins
+                else {
                     "min": min(payload_margins),
                     "max": max(payload_margins),
                     "mean": round(mean(payload_margins), 3),
                 },
-                "payload_overrun": None if not payload_excess_maxima else {
+                "payload_overrun": None
+                if not payload_excess_maxima
+                else {
                     "records_over_budget": {
                         "min": min(over_budget_record_counts),
                         "max": max(over_budget_record_counts),
@@ -561,7 +700,9 @@ def benchmark_verification_fixture_corpus(
                         "mean": round(mean(payload_excess_totals), 3),
                     },
                 },
-                "fragmentation": None if not fragment_maxima else {
+                "fragmentation": None
+                if not fragment_maxima
+                else {
                     "max_fragments_per_record": {
                         "min": min(fragment_maxima),
                         "max": max(fragment_maxima),
@@ -578,11 +719,13 @@ def benchmark_verification_fixture_corpus(
                         "mean": round(mean(fragment_iteration_totals), 3),
                     },
                 },
-                "names": sorted({
-                    str(item.get("profile", {}).get("name"))
-                    for item in transport_fixtures
-                    if item.get("profile", {}).get("name")
-                }),
+                "names": sorted(
+                    {
+                        str(item.get("profile", {}).get("name"))
+                        for item in transport_fixtures
+                        if item.get("profile", {}).get("name")
+                    }
+                ),
             },
         },
     }
@@ -590,7 +733,9 @@ def benchmark_verification_fixture_corpus(
 
 def render_benchmark_corpus_markdown(summary: dict[str, Any]) -> str:
     if summary.get("schema") != _CORPUS_BENCHMARK_SCHEMA:
-        raise ValueError(f"unsupported corpus benchmark schema: {summary.get('schema')!r}")
+        raise ValueError(
+            f"unsupported corpus benchmark schema: {summary.get('schema')!r}"
+        )
 
     lines = [
         "# IoT verification benchmark corpus",
@@ -659,7 +804,9 @@ def render_benchmark_corpus_markdown(summary: dict[str, Any]) -> str:
         "| --- | --- | --- | ---: | ---: | ---: | ---: | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |",
     ]
     for fixture in summary["fixtures"]:
-        fixture_label = fixture.get("fixture_id") or f"fixture-{fixture['fixture_index']}"
+        fixture_label = (
+            fixture.get("fixture_id") or f"fixture-{fixture['fixture_index']}"
+        )
         if fixture.get("fixture_path"):
             fixture_label = f"{fixture_label} (`{fixture['fixture_path']}`)"
         transport_summary = fixture.get("transport_summary") or {}
@@ -682,9 +829,13 @@ def render_benchmark_corpus_markdown(summary: dict[str, Any]) -> str:
                 throughput=fixture.get("throughput_iterations_per_second"),
                 mean_latency=fixture["latency_ns"]["mean"],
                 p95_latency=fixture["latency_ns"]["p95"],
-                wire_bytes=transport_summary.get("estimated_wire_bytes_per_iteration", "n/a"),
+                wire_bytes=transport_summary.get(
+                    "estimated_wire_bytes_per_iteration", "n/a"
+                ),
                 payload_utilization=(
-                    transport_summary.get("payload_utilization", {}).get("max_percent", "n/a")
+                    transport_summary.get("payload_utilization", {}).get(
+                        "max_percent", "n/a"
+                    )
                     if isinstance(transport_summary.get("payload_utilization"), dict)
                     else "n/a"
                 ),
@@ -710,8 +861,10 @@ def render_benchmark_corpus_markdown(summary: dict[str, Any]) -> str:
                     else "n/a"
                 ),
                 payload_fit=(
-                    "yes" if transport_summary.get("fits_max_payload") is True
-                    else "no" if transport_summary.get("fits_max_payload") is False
+                    "yes"
+                    if transport_summary.get("fits_max_payload") is True
+                    else "no"
+                    if transport_summary.get("fits_max_payload") is False
                     else "n/a"
                 ),
             )
@@ -731,7 +884,10 @@ def _escape(value: object) -> str:
 
 
 def _figure_plot_dimensions() -> tuple[float, float]:
-    return (_SVG_WIDTH - _PLOT_LEFT - _PLOT_RIGHT, _SVG_HEIGHT - _PLOT_TOP - _PLOT_BOTTOM)
+    return (
+        _SVG_WIDTH - _PLOT_LEFT - _PLOT_RIGHT,
+        _SVG_HEIGHT - _PLOT_TOP - _PLOT_BOTTOM,
+    )
 
 
 def _bar_x(index: int, total: int, *, bar_width: float, cluster_width: float) -> float:
@@ -782,7 +938,9 @@ def _issue_codes(entry: dict[str, Any] | None) -> list[str]:
 
 
 def _issue_code_label(fixture: dict[str, Any]) -> str:
-    codes = _issue_codes((fixture.get("last_replay") or fixture) if isinstance(fixture, dict) else None)
+    codes = _issue_codes(
+        (fixture.get("last_replay") or fixture) if isinstance(fixture, dict) else None
+    )
     if not codes:
         return "none"
     unique_codes = sorted(set(codes))
@@ -793,12 +951,16 @@ def _issue_code_label(fixture: dict[str, Any]) -> str:
 
 def _resolved_control_issue_coverage(summary: dict[str, Any]) -> dict[str, Any]:
     aggregate = summary.get("aggregate") if isinstance(summary, dict) else None
-    coverage = aggregate.get("control_issue_coverage") if isinstance(aggregate, dict) else None
+    coverage = (
+        aggregate.get("control_issue_coverage") if isinstance(aggregate, dict) else None
+    )
     if isinstance(coverage, dict) and isinstance(coverage.get("controls"), dict):
         return coverage
     fixtures = summary.get("fixtures") if isinstance(summary, dict) else None
     if isinstance(fixtures, list):
-        return _aggregate_control_issue_coverage([fixture for fixture in fixtures if isinstance(fixture, dict)])
+        return _aggregate_control_issue_coverage(
+            [fixture for fixture in fixtures if isinstance(fixture, dict)]
+        )
     return {
         "issue_codes": [],
         "controls": {
@@ -814,10 +976,13 @@ def _resolved_control_issue_coverage(summary: dict[str, Any]) -> dict[str, Any]:
 
 def render_benchmark_latency_svg(summary: dict[str, Any]) -> str:
     if summary.get("schema") != _CORPUS_BENCHMARK_SCHEMA:
-        raise ValueError(f"unsupported corpus benchmark schema: {summary.get('schema')!r}")
+        raise ValueError(
+            f"unsupported corpus benchmark schema: {summary.get('schema')!r}"
+        )
     fixtures = summary["fixtures"]
     max_latency = max(
-        max(float(fixture["latency_ns"]["mean"]), float(fixture["latency_ns"]["p95"])) for fixture in fixtures
+        max(float(fixture["latency_ns"]["mean"]), float(fixture["latency_ns"]["p95"]))
+        for fixture in fixtures
     )
     plot_width, plot_height = _figure_plot_dimensions()
     pieces = _svg_header(
@@ -840,8 +1005,12 @@ def render_benchmark_latency_svg(summary: dict[str, Any]) -> str:
     bar_width = 32.0
     cluster_width = bar_width * 2 + 16.0
     for index, fixture in enumerate(fixtures):
-        x = _bar_x(index, len(fixtures), bar_width=bar_width, cluster_width=cluster_width)
-        fixture_label = fixture.get("fixture_id") or f"fixture-{fixture['fixture_index']}"
+        x = _bar_x(
+            index, len(fixtures), bar_width=bar_width, cluster_width=cluster_width
+        )
+        fixture_label = (
+            fixture.get("fixture_id") or f"fixture-{fixture['fixture_index']}"
+        )
         mean_latency = float(fixture["latency_ns"]["mean"])
         p95_latency = float(fixture["latency_ns"]["p95"])
         for offset, value, color, label in [
@@ -879,9 +1048,13 @@ def render_benchmark_latency_svg(summary: dict[str, Any]) -> str:
 
 def render_benchmark_throughput_svg(summary: dict[str, Any]) -> str:
     if summary.get("schema") != _CORPUS_BENCHMARK_SCHEMA:
-        raise ValueError(f"unsupported corpus benchmark schema: {summary.get('schema')!r}")
+        raise ValueError(
+            f"unsupported corpus benchmark schema: {summary.get('schema')!r}"
+        )
     fixtures = summary["fixtures"]
-    max_throughput = max(float(fixture["throughput_iterations_per_second"]) for fixture in fixtures)
+    max_throughput = max(
+        float(fixture["throughput_iterations_per_second"]) for fixture in fixtures
+    )
     plot_width, plot_height = _figure_plot_dimensions()
     pieces = _svg_header(
         title="IoT verifier throughput and expected-report stability",
@@ -904,8 +1077,12 @@ def render_benchmark_throughput_svg(summary: dict[str, Any]) -> str:
     cluster_width = bar_width
     marker_base_y = _PLOT_TOP + 14
     for index, fixture in enumerate(fixtures):
-        x = _bar_x(index, len(fixtures), bar_width=bar_width, cluster_width=cluster_width)
-        fixture_label = fixture.get("fixture_id") or f"fixture-{fixture['fixture_index']}"
+        x = _bar_x(
+            index, len(fixtures), bar_width=bar_width, cluster_width=cluster_width
+        )
+        fixture_label = (
+            fixture.get("fixture_id") or f"fixture-{fixture['fixture_index']}"
+        )
         throughput = float(fixture["throughput_iterations_per_second"])
         height = _bar_height(throughput, max_throughput)
         y = _PLOT_TOP + plot_height - height
@@ -948,7 +1125,9 @@ def render_benchmark_throughput_svg(summary: dict[str, Any]) -> str:
 
 def render_benchmark_transport_svg(summary: dict[str, Any]) -> str:
     if summary.get("schema") != _CORPUS_BENCHMARK_SCHEMA:
-        raise ValueError(f"unsupported corpus benchmark schema: {summary.get('schema')!r}")
+        raise ValueError(
+            f"unsupported corpus benchmark schema: {summary.get('schema')!r}"
+        )
     fixtures = summary["fixtures"]
     utilization_values = []
     for fixture in fixtures:
@@ -984,14 +1163,22 @@ def render_benchmark_transport_svg(summary: dict[str, Any]) -> str:
     bar_width = 58.0
     cluster_width = bar_width
     for index, fixture in enumerate(fixtures):
-        x = _bar_x(index, len(fixtures), bar_width=bar_width, cluster_width=cluster_width)
-        fixture_label = fixture.get("fixture_id") or f"fixture-{fixture['fixture_index']}"
+        x = _bar_x(
+            index, len(fixtures), bar_width=bar_width, cluster_width=cluster_width
+        )
+        fixture_label = (
+            fixture.get("fixture_id") or f"fixture-{fixture['fixture_index']}"
+        )
         transport_summary = fixture.get("transport_summary") or {}
         payload_utilization = transport_summary.get("payload_utilization") or {}
         utilization = float(payload_utilization.get("max_percent", 0.0))
         height = _bar_height(utilization, max_utilization)
         y = _PLOT_TOP + plot_height - height
-        fill = _BAR_COLORS["ok"] if transport_summary.get("fits_max_payload") is True else _BAR_COLORS["expected_mismatch"]
+        fill = (
+            _BAR_COLORS["ok"]
+            if transport_summary.get("fits_max_payload") is True
+            else _BAR_COLORS["expected_mismatch"]
+        )
         pieces.append(
             f'<rect x="{x:.2f}" y="{y:.2f}" width="{bar_width:.2f}" height="{height:.2f}" fill="{fill}" rx="6" ry="6" />'
         )
@@ -1007,14 +1194,24 @@ def render_benchmark_transport_svg(summary: dict[str, Any]) -> str:
         margin = transport_summary.get("max_payload_margin_bytes")
         payload_overrun = transport_summary.get("payload_overrun") or {}
         fragmentation = transport_summary.get("fragmentation") or {}
-        max_fragments = fragmentation.get("max_fragments_per_record") if isinstance(fragmentation, dict) else None
+        max_fragments = (
+            fragmentation.get("max_fragments_per_record")
+            if isinstance(fragmentation, dict)
+            else None
+        )
         if margin is not None:
             margin_label = f"margin {margin} B"
-            detail_label = f"max frags {max_fragments}" if max_fragments is not None else None
-            if isinstance(payload_overrun, dict) and payload_overrun.get("max_excess_bytes", 0):
+            detail_label = (
+                f"max frags {max_fragments}" if max_fragments is not None else None
+            )
+            if isinstance(payload_overrun, dict) and payload_overrun.get(
+                "max_excess_bytes", 0
+            ):
                 margin_label = f"excess {payload_overrun['max_excess_bytes']} B"
                 records_over_budget = payload_overrun.get("records_over_budget", 0)
-                total_excess_bytes = payload_overrun.get("total_excess_bytes", payload_overrun["max_excess_bytes"])
+                total_excess_bytes = payload_overrun.get(
+                    "total_excess_bytes", payload_overrun["max_excess_bytes"]
+                )
                 detail_label = f"over {records_over_budget} rec / {total_excess_bytes} B · frags {max_fragments}"
             pieces.append(
                 f'<text x="{x + bar_width / 2:.2f}" y="{_PLOT_TOP + plot_height + 52:.2f}" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#475569">{_escape(margin_label)}</text>'
@@ -1042,7 +1239,9 @@ def render_benchmark_transport_svg(summary: dict[str, Any]) -> str:
 
 def render_benchmark_outcomes_svg(summary: dict[str, Any]) -> str:
     if summary.get("schema") != _CORPUS_BENCHMARK_SCHEMA:
-        raise ValueError(f"unsupported corpus benchmark schema: {summary.get('schema')!r}")
+        raise ValueError(
+            f"unsupported corpus benchmark schema: {summary.get('schema')!r}"
+        )
     fixtures = summary["fixtures"]
     plot_width, plot_height = _figure_plot_dimensions()
     pieces = _svg_header(
@@ -1065,8 +1264,12 @@ def render_benchmark_outcomes_svg(summary: dict[str, Any]) -> str:
     bar_width = 24.0
     cluster_width = 64.0
     for index, fixture in enumerate(fixtures):
-        x = _bar_x(index, len(fixtures), bar_width=bar_width, cluster_width=cluster_width)
-        fixture_label = fixture.get("fixture_id") or f"fixture-{fixture['fixture_index']}"
+        x = _bar_x(
+            index, len(fixtures), bar_width=bar_width, cluster_width=cluster_width
+        )
+        fixture_label = (
+            fixture.get("fixture_id") or f"fixture-{fixture['fixture_index']}"
+        )
         verified_ok_rate = float(fixture.get("verified_ok_rate", 0.0))
         match_rate = float(fixture.get("matches_expected_report_rate", 0.0))
         ok_height = _bar_height(verified_ok_rate, 100.0)
@@ -1113,7 +1316,9 @@ def render_benchmark_outcomes_svg(summary: dict[str, Any]) -> str:
 
 def render_benchmark_policy_svg(summary: dict[str, Any]) -> str:
     if summary.get("schema") != _CORPUS_BENCHMARK_SCHEMA:
-        raise ValueError(f"unsupported corpus benchmark schema: {summary.get('schema')!r}")
+        raise ValueError(
+            f"unsupported corpus benchmark schema: {summary.get('schema')!r}"
+        )
     fixtures = summary["fixtures"]
     rows = [
         ("signature_enforcement", "signatures"),
@@ -1166,7 +1371,9 @@ def render_benchmark_policy_svg(summary: dict[str, Any]) -> str:
             )
     for index, fixture in enumerate(fixtures):
         x = _PLOT_LEFT + index * cell_width + cell_width / 2
-        fixture_label = fixture.get("fixture_id") or f"fixture-{fixture['fixture_index']}"
+        fixture_label = (
+            fixture.get("fixture_id") or f"fixture-{fixture['fixture_index']}"
+        )
         pieces.append(
             f'<text x="{x:.2f}" y="{_PLOT_TOP + plot_height + 20:.2f}" text-anchor="middle" font-size="11" font-family="Arial, sans-serif" fill="#334155">{index + 1}</text>'
         )
@@ -1192,11 +1399,21 @@ def render_benchmark_policy_svg(summary: dict[str, Any]) -> str:
 
 def render_benchmark_control_issue_svg(summary: dict[str, Any]) -> str:
     if summary.get("schema") != _CORPUS_BENCHMARK_SCHEMA:
-        raise ValueError(f"unsupported corpus benchmark schema: {summary.get('schema')!r}")
+        raise ValueError(
+            f"unsupported corpus benchmark schema: {summary.get('schema')!r}"
+        )
     coverage = _resolved_control_issue_coverage(summary)
     issue_codes = [str(code) for code in coverage.get("issue_codes") or []]
     controls = [
-        (control, (coverage.get("controls") or {}).get(control) or {"fixtures_with_control": 0, "fixtures_with_issues": 0, "issue_counts": {}})
+        (
+            control,
+            (coverage.get("controls") or {}).get(control)
+            or {
+                "fixtures_with_control": 0,
+                "fixtures_with_issues": 0,
+                "issue_counts": {},
+            },
+        )
         for control in _CONTROL_ORDER
     ]
     plot_width, plot_height = _figure_plot_dimensions()
@@ -1278,13 +1495,28 @@ def render_benchmark_control_issue_svg(summary: dict[str, Any]) -> str:
 
 def render_benchmark_enrollment_svg(summary: dict[str, Any]) -> str:
     if summary.get("schema") != _CORPUS_BENCHMARK_SCHEMA:
-        raise ValueError(f"unsupported corpus benchmark schema: {summary.get('schema')!r}")
+        raise ValueError(
+            f"unsupported corpus benchmark schema: {summary.get('schema')!r}"
+        )
     fixtures = summary["fixtures"]
     enrollment_values = [
         max(
-            float((fixture.get("enrollment_summary") or {}).get("used_device_count", 0.0) or 0.0),
-            float((fixture.get("enrollment_summary") or {}).get("unused_device_count", 0.0) or 0.0),
-            float((fixture.get("enrollment_summary") or {}).get("windowed_device_count", 0.0) or 0.0),
+            float(
+                (fixture.get("enrollment_summary") or {}).get("used_device_count", 0.0)
+                or 0.0
+            ),
+            float(
+                (fixture.get("enrollment_summary") or {}).get(
+                    "unused_device_count", 0.0
+                )
+                or 0.0
+            ),
+            float(
+                (fixture.get("enrollment_summary") or {}).get(
+                    "windowed_device_count", 0.0
+                )
+                or 0.0
+            ),
         )
         for fixture in fixtures
     ]
@@ -1311,13 +1543,32 @@ def render_benchmark_enrollment_svg(summary: dict[str, Any]) -> str:
     bar_width = 22.0
     cluster_width = bar_width * 3 + 20.0
     for index, fixture in enumerate(fixtures):
-        x = _bar_x(index, len(fixtures), bar_width=bar_width, cluster_width=cluster_width)
-        fixture_label = fixture.get("fixture_id") or f"fixture-{fixture['fixture_index']}"
+        x = _bar_x(
+            index, len(fixtures), bar_width=bar_width, cluster_width=cluster_width
+        )
+        fixture_label = (
+            fixture.get("fixture_id") or f"fixture-{fixture['fixture_index']}"
+        )
         enrollment_summary = fixture.get("enrollment_summary") or {}
         values = [
-            (0.0, float(enrollment_summary.get("used_device_count", 0.0) or 0.0), _BAR_COLORS["enrollment_used"], "used"),
-            (bar_width + 10.0, float(enrollment_summary.get("unused_device_count", 0.0) or 0.0), _BAR_COLORS["enrollment_unused"], "unused"),
-            ((bar_width + 10.0) * 2, float(enrollment_summary.get("windowed_device_count", 0.0) or 0.0), _BAR_COLORS["enrollment_windowed"], "windowed"),
+            (
+                0.0,
+                float(enrollment_summary.get("used_device_count", 0.0) or 0.0),
+                _BAR_COLORS["enrollment_used"],
+                "used",
+            ),
+            (
+                bar_width + 10.0,
+                float(enrollment_summary.get("unused_device_count", 0.0) or 0.0),
+                _BAR_COLORS["enrollment_unused"],
+                "unused",
+            ),
+            (
+                (bar_width + 10.0) * 2,
+                float(enrollment_summary.get("windowed_device_count", 0.0) or 0.0),
+                _BAR_COLORS["enrollment_windowed"],
+                "windowed",
+            ),
         ]
         for offset, value, color, label in values:
             bar_height = _bar_height(value, max_devices)
@@ -1360,14 +1611,23 @@ def render_benchmark_enrollment_svg(summary: dict[str, Any]) -> str:
 
 def render_benchmark_corpus_shape_svg(summary: dict[str, Any]) -> str:
     if summary.get("schema") != _CORPUS_BENCHMARK_SCHEMA:
-        raise ValueError(f"unsupported corpus benchmark schema: {summary.get('schema')!r}")
+        raise ValueError(
+            f"unsupported corpus benchmark schema: {summary.get('schema')!r}"
+        )
     fixtures = summary["fixtures"]
     wire_values = [
-        float((fixture.get("transport_summary") or {}).get("estimated_wire_bytes_per_iteration", 0.0) or 0.0)
+        float(
+            (fixture.get("transport_summary") or {}).get(
+                "estimated_wire_bytes_per_iteration", 0.0
+            )
+            or 0.0
+        )
         for fixture in fixtures
     ]
     max_wire_value = max(wire_values) if wire_values else 1.0
-    max_records = max(float(fixture.get("records_per_iteration") or 0.0) for fixture in fixtures)
+    max_records = max(
+        float(fixture.get("records_per_iteration") or 0.0) for fixture in fixtures
+    )
     max_records = max(max_records, 1.0)
     plot_width, plot_height = _figure_plot_dimensions()
     pieces = _svg_header(
@@ -1390,10 +1650,19 @@ def render_benchmark_corpus_shape_svg(summary: dict[str, Any]) -> str:
     bar_width = 32.0
     cluster_width = bar_width * 2 + 16.0
     for index, fixture in enumerate(fixtures):
-        x = _bar_x(index, len(fixtures), bar_width=bar_width, cluster_width=cluster_width)
-        fixture_label = fixture.get("fixture_id") or f"fixture-{fixture['fixture_index']}"
+        x = _bar_x(
+            index, len(fixtures), bar_width=bar_width, cluster_width=cluster_width
+        )
+        fixture_label = (
+            fixture.get("fixture_id") or f"fixture-{fixture['fixture_index']}"
+        )
         record_depth = float(fixture.get("records_per_iteration") or 0.0)
-        wire_value = float((fixture.get("transport_summary") or {}).get("estimated_wire_bytes_per_iteration", 0.0) or 0.0)
+        wire_value = float(
+            (fixture.get("transport_summary") or {}).get(
+                "estimated_wire_bytes_per_iteration", 0.0
+            )
+            or 0.0
+        )
         record_height = _bar_height(record_depth, max_records)
         record_y = _PLOT_TOP + plot_height - record_height
         pieces.append(
@@ -1435,8 +1704,13 @@ def render_benchmark_corpus_shape_svg(summary: dict[str, Any]) -> str:
 
 def render_benchmark_figure_notes(summary: dict[str, Any]) -> str:
     if summary.get("schema") != _CORPUS_BENCHMARK_SCHEMA:
-        raise ValueError(f"unsupported corpus benchmark schema: {summary.get('schema')!r}")
-    fixture_labels = [fixture.get("fixture_id") or f"fixture-{fixture['fixture_index']}" for fixture in summary["fixtures"]]
+        raise ValueError(
+            f"unsupported corpus benchmark schema: {summary.get('schema')!r}"
+        )
+    fixture_labels = [
+        fixture.get("fixture_id") or f"fixture-{fixture['fixture_index']}"
+        for fixture in summary["fixtures"]
+    ]
     transport_profiles = summary["aggregate"].get("transport_profiles") or {}
     policy_coverage = summary["aggregate"].get("policy_coverage") or {}
     enrollment_coverage = summary["aggregate"].get("enrollment_coverage") or {}
@@ -1587,9 +1861,16 @@ def build_benchmark_figure_pack(summary: dict[str, Any]) -> dict[str, str]:
 
 
 def _parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Benchmark deterministic replay of an IoT verification fixture")
+    parser = argparse.ArgumentParser(
+        description="Benchmark deterministic replay of an IoT verification fixture"
+    )
     parser.add_argument("fixture", help="Path to a verification fixture JSON file")
-    parser.add_argument("--iterations", type=int, default=100, help="Measured replay iterations (default: 100)")
+    parser.add_argument(
+        "--iterations",
+        type=int,
+        default=100,
+        help="Measured replay iterations (default: 100)",
+    )
     parser.add_argument(
         "--warmup-iterations",
         type=int,
@@ -1601,24 +1882,43 @@ def _parse_args() -> argparse.Namespace:
 
 
 def _parse_corpus_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Benchmark a corpus of IoT verification fixtures and render a summary table")
-    parser.add_argument("fixtures", nargs="+", help="One or more verification fixture JSON files")
-    parser.add_argument("--iterations", type=int, default=100, help="Measured replay iterations per fixture (default: 100)")
+    parser = argparse.ArgumentParser(
+        description="Benchmark a corpus of IoT verification fixtures and render a summary table"
+    )
+    parser.add_argument(
+        "fixtures", nargs="+", help="One or more verification fixture JSON files"
+    )
+    parser.add_argument(
+        "--iterations",
+        type=int,
+        default=100,
+        help="Measured replay iterations per fixture (default: 100)",
+    )
     parser.add_argument(
         "--warmup-iterations",
         type=int,
         default=5,
         help="Warmup replay iterations before timing begins (default: 5)",
     )
-    parser.add_argument("--output", help="Optional output path for corpus benchmark JSON")
-    parser.add_argument("--markdown-output", help="Optional output path for rendered markdown summary")
+    parser.add_argument(
+        "--output", help="Optional output path for corpus benchmark JSON"
+    )
+    parser.add_argument(
+        "--markdown-output", help="Optional output path for rendered markdown summary"
+    )
     return parser.parse_args()
 
 
 def _parse_figure_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Render manuscript-ready SVG figures from a corpus benchmark summary")
+    parser = argparse.ArgumentParser(
+        description="Render manuscript-ready SVG figures from a corpus benchmark summary"
+    )
     parser.add_argument("summary", help="Path to a corpus benchmark JSON file")
-    parser.add_argument("--output-dir", required=True, help="Directory where SVGs and notes should be written")
+    parser.add_argument(
+        "--output-dir",
+        required=True,
+        help="Directory where SVGs and notes should be written",
+    )
     return parser.parse_args()
 
 
@@ -1672,7 +1972,13 @@ def main_figures() -> None:
         target_path = output_dir / name
         target_path.write_text(content)
         manifest[name] = str(target_path)
-    print(json.dumps({"summary": str(summary_path), "outputs": manifest}, sort_keys=True, indent=2))
+    print(
+        json.dumps(
+            {"summary": str(summary_path), "outputs": manifest},
+            sort_keys=True,
+            indent=2,
+        )
+    )
 
 
 if __name__ == "__main__":

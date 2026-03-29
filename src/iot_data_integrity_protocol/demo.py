@@ -45,7 +45,9 @@ def main() -> None:
     print(json.dumps({"device_enrollment": enrollment.to_dict()}, sort_keys=True))
     for record in chain:
         print(json.dumps(record.to_dict(), sort_keys=True))
-    print(f"chain_valid={verify_chain(chain, device_registry=DEVICE_REGISTRY, require_signatures=True, trusted_anchors={'lab-ca-2026'})}")
+    print(
+        f"chain_valid={verify_chain(chain, device_registry=DEVICE_REGISTRY, require_signatures=True, trusted_anchors={'lab-ca-2026'})}"
+    )
     print(json.dumps({"verification_report": report.to_dict()}, sort_keys=True))
 
 

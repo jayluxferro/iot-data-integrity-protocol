@@ -95,11 +95,25 @@ def test_benchmark_verification_fixture_reports_latency_stats() -> None:
     assert summary["transport_summary"]["max_payload_margin_bytes"] >= 0
     assert summary["transport_summary"]["payload_overrun"]["records_over_budget"] == 0
     assert summary["transport_summary"]["payload_overrun"]["max_excess_bytes"] == 0
-    assert summary["transport_summary"]["fragmentation"]["records_requiring_fragmentation"] == 0
-    assert summary["transport_summary"]["fragmentation"]["max_fragments_per_record"] == 1
-    assert summary["transport_summary"]["fragmentation"]["estimated_fragments_per_iteration"] == 1
+    assert (
+        summary["transport_summary"]["fragmentation"]["records_requiring_fragmentation"]
+        == 0
+    )
+    assert (
+        summary["transport_summary"]["fragmentation"]["max_fragments_per_record"] == 1
+    )
+    assert (
+        summary["transport_summary"]["fragmentation"][
+            "estimated_fragments_per_iteration"
+        ]
+        == 1
+    )
     assert summary["latency_ns"]["min"] > 0
-    assert summary["latency_ns"]["min"] <= summary["latency_ns"]["median"] <= summary["latency_ns"]["max"]
+    assert (
+        summary["latency_ns"]["min"]
+        <= summary["latency_ns"]["median"]
+        <= summary["latency_ns"]["max"]
+    )
     assert summary["latency_ns"]["p95"] >= summary["latency_ns"]["median"]
 
 
@@ -117,7 +131,9 @@ def test_benchmark_verification_fixture_tracks_expected_report_mismatches() -> N
     assert summary["last_replay"]["matches_expected_report"] is False
 
 
-def test_benchmark_verification_fixture_surfaces_issue_codes_for_non_ok_replays() -> None:
+def test_benchmark_verification_fixture_surfaces_issue_codes_for_non_ok_replays() -> (
+    None
+):
     fixture = _fixture()
     fixture["verification_policy"]["reference_time"] = "2026-03-12T19:10:00Z"
     fixture["verification_policy"]["max_record_age_seconds"] = 120
@@ -198,7 +214,9 @@ def test_benchmark_verification_fixture_corpus_summarizes_multiple_fixtures() ->
         ],
     }
 
-    summary = benchmark_verification_fixture_corpus(fixtures, iterations=4, warmup_iterations=1)
+    summary = benchmark_verification_fixture_corpus(
+        fixtures, iterations=4, warmup_iterations=1
+    )
 
     assert summary["schema"] == "iot-verification-benchmark-corpus/v1"
     assert summary["fixture_count"] == 2
@@ -261,41 +279,119 @@ def test_benchmark_verification_fixture_corpus_summarizes_multiple_fixtures() ->
         "freshness_window": 1,
         "future_skew_guard": 1,
     }
-    assert summary["aggregate"]["policy_coverage"]["active_controls_per_fixture"]["min"] == 3
-    assert summary["aggregate"]["policy_coverage"]["active_controls_per_fixture"]["max"] == 6
-    assert summary["aggregate"]["enrollment_coverage"]["devices_per_fixture"] == {"min": 1, "max": 2, "mean": 1.5}
-    assert summary["aggregate"]["enrollment_coverage"]["used_devices_per_fixture"] == {"min": 1, "max": 1, "mean": 1}
-    assert summary["aggregate"]["enrollment_coverage"]["unused_devices_per_fixture"] == {"min": 0, "max": 1, "mean": 0.5}
-    assert summary["aggregate"]["enrollment_coverage"]["fixtures_with_windowed_enrollments"] == 1
-    assert summary["aggregate"]["enrollment_coverage"]["fixtures_with_mixed_statuses"] == 1
-    assert summary["aggregate"]["enrollment_coverage"]["fixtures_with_unused_registry_entries"] == 1
-    assert summary["aggregate"]["enrollment_coverage"]["status_counts"] == {"active": 2, "revoked": 1}
+    assert (
+        summary["aggregate"]["policy_coverage"]["active_controls_per_fixture"]["min"]
+        == 3
+    )
+    assert (
+        summary["aggregate"]["policy_coverage"]["active_controls_per_fixture"]["max"]
+        == 6
+    )
+    assert summary["aggregate"]["enrollment_coverage"]["devices_per_fixture"] == {
+        "min": 1,
+        "max": 2,
+        "mean": 1.5,
+    }
+    assert summary["aggregate"]["enrollment_coverage"]["used_devices_per_fixture"] == {
+        "min": 1,
+        "max": 1,
+        "mean": 1,
+    }
+    assert summary["aggregate"]["enrollment_coverage"][
+        "unused_devices_per_fixture"
+    ] == {"min": 0, "max": 1, "mean": 0.5}
+    assert (
+        summary["aggregate"]["enrollment_coverage"][
+            "fixtures_with_windowed_enrollments"
+        ]
+        == 1
+    )
+    assert (
+        summary["aggregate"]["enrollment_coverage"]["fixtures_with_mixed_statuses"] == 1
+    )
+    assert (
+        summary["aggregate"]["enrollment_coverage"][
+            "fixtures_with_unused_registry_entries"
+        ]
+        == 1
+    )
+    assert summary["aggregate"]["enrollment_coverage"]["status_counts"] == {
+        "active": 2,
+        "revoked": 1,
+    }
     assert summary["aggregate"]["total_records_per_iteration"] == 2
     assert summary["aggregate"]["throughput_iterations_per_second"]["min"] > 0
-    assert summary["aggregate"]["latency_ns"]["max_p95"] >= summary["aggregate"]["latency_ns"]["min_p95"]
+    assert (
+        summary["aggregate"]["latency_ns"]["max_p95"]
+        >= summary["aggregate"]["latency_ns"]["min_p95"]
+    )
     assert summary["aggregate"]["transport_profiles"]["profile_count"] == 2
     assert summary["aggregate"]["transport_profiles"]["payload_fitting_fixtures"] == 1
-    assert summary["aggregate"]["transport_profiles"]["payload_utilization_max_percent"]["max"] > 100
-    assert summary["aggregate"]["transport_profiles"]["max_payload_margin_bytes"]["min"] < 0
-    assert summary["aggregate"]["transport_profiles"]["payload_overrun"]["records_over_budget"]["max"] == 1
-    assert summary["aggregate"]["transport_profiles"]["payload_overrun"]["max_excess_bytes"]["max"] > 0
-    assert summary["aggregate"]["transport_profiles"]["fragmentation"]["max_fragments_per_record"]["max"] > 1
-    assert summary["aggregate"]["transport_profiles"]["fragmentation"]["records_requiring_fragmentation"]["max"] == 1
-    assert [fixture["fixture_id"] for fixture in summary["fixtures"]] == ["benchmark-smoke-a", "benchmark-smoke-b"]
+    assert (
+        summary["aggregate"]["transport_profiles"]["payload_utilization_max_percent"][
+            "max"
+        ]
+        > 100
+    )
+    assert (
+        summary["aggregate"]["transport_profiles"]["max_payload_margin_bytes"]["min"]
+        < 0
+    )
+    assert (
+        summary["aggregate"]["transport_profiles"]["payload_overrun"][
+            "records_over_budget"
+        ]["max"]
+        == 1
+    )
+    assert (
+        summary["aggregate"]["transport_profiles"]["payload_overrun"][
+            "max_excess_bytes"
+        ]["max"]
+        > 0
+    )
+    assert (
+        summary["aggregate"]["transport_profiles"]["fragmentation"][
+            "max_fragments_per_record"
+        ]["max"]
+        > 1
+    )
+    assert (
+        summary["aggregate"]["transport_profiles"]["fragmentation"][
+            "records_requiring_fragmentation"
+        ]["max"]
+        == 1
+    )
+    assert [fixture["fixture_id"] for fixture in summary["fixtures"]] == [
+        "benchmark-smoke-a",
+        "benchmark-smoke-b",
+    ]
 
     markdown = render_benchmark_corpus_markdown(summary)
     assert "# IoT verification benchmark corpus" in markdown
     assert "benchmark-smoke-a" in markdown
     assert "mqtt-qos1" in markdown
-    assert "per-fixture record depth: min 1, mean 1, max 1 records/iteration" in markdown
+    assert (
+        "per-fixture record depth: min 1, mean 1, max 1 records/iteration" in markdown
+    )
     assert "benchmark-smoke-b" in markdown
     assert "fixtures with verifier-ok outcomes on every iteration" in markdown
     assert "issue codes observed in corpus: stale_timestamp" in markdown
-    assert "issue coverage: fixtures with issues 1/2, issue codes/fixture 0..1, fixture counts stale_timestamp=1" in markdown
-    assert "policy coverage: signatures 2/2, registry 2/2, anchors 2/2, monotonic 1/2, freshness 1/2, future-skew 1/2" in markdown
-    assert "enrollment coverage: devices/fixture 1..2, windowed fixtures 1/2, mixed-status fixtures 1/2, unused registry entries 1/2, status totals active=2, revoked=1" in markdown
+    assert (
+        "issue coverage: fixtures with issues 1/2, issue codes/fixture 0..1, fixture counts stale_timestamp=1"
+        in markdown
+    )
+    assert (
+        "policy coverage: signatures 2/2, registry 2/2, anchors 2/2, monotonic 1/2, freshness 1/2, future-skew 1/2"
+        in markdown
+    )
+    assert (
+        "enrollment coverage: devices/fixture 1..2, windowed fixtures 1/2, mixed-status fixtures 1/2, unused registry entries 1/2, status totals active=2, revoked=1"
+        in markdown
+    )
     assert "signatures, registry, anchors" in markdown
-    assert "signatures, registry, anchors, monotonic, freshness, future-skew" in markdown
+    assert (
+        "signatures, registry, anchors, monotonic, freshness, future-skew" in markdown
+    )
     assert "records over budget" in markdown
     assert "max payload excess bytes" in markdown
     assert "total payload excess bytes" in markdown
@@ -356,11 +452,18 @@ def test_benchmark_policy_coverage_matches_verifier_semantics() -> None:
     }
     assert summary["fixtures"][0]["policy_summary"]["has_trusted_anchor_policy"] is True
     assert summary["fixtures"][0]["policy_summary"]["trusted_anchor_count"] == 0
-    assert summary["fixtures"][0]["policy_summary"]["active_controls"] == ["signatures", "registry", "anchors"]
+    assert summary["fixtures"][0]["policy_summary"]["active_controls"] == [
+        "signatures",
+        "registry",
+        "anchors",
+    ]
     assert summary["fixtures"][1]["policy_summary"]["has_reference_time"] is False
     assert summary["fixtures"][1]["policy_summary"]["has_max_record_age"] is False
     assert summary["fixtures"][1]["policy_summary"]["has_max_future_skew"] is False
-    assert summary["fixtures"][1]["policy_summary"]["active_controls"] == ["signatures", "registry"]
+    assert summary["fixtures"][1]["policy_summary"]["active_controls"] == [
+        "signatures",
+        "registry",
+    ]
 
     policy_svg = render_benchmark_policy_svg(summary)
     assert policy_svg.count('fill="#1d4ed8"') == 6  # 5 active cells + 1 legend swatch
@@ -483,11 +586,23 @@ def test_benchmark_figure_pack_renders_svg_artifacts() -> None:
     assert "# Figure notes" in notes
     assert "Per-fixture chain depth spans 1..1 records per iteration" in notes
     assert "lorawan-uplink" in notes
-    assert "Policy coverage across the current corpus: signature enforcement 2/2, registry enforcement 2/2, trusted-anchor gating 2/2, monotonic timestamps 1/2, freshness windows 1/2, future-skew guards 1/2." in notes
+    assert (
+        "Policy coverage across the current corpus: signature enforcement 2/2, registry enforcement 2/2, trusted-anchor gating 2/2, monotonic timestamps 1/2, freshness windows 1/2, future-skew guards 1/2."
+        in notes
+    )
     assert "Active verifier controls per fixture span 3..6 controls" in notes
-    assert "Enrollment coverage per fixture spans 1..2 registry devices, with 1/2 fixtures carrying validity windows and 1/2 fixtures mixing enrollment statuses." in notes
-    assert "Used devices per replay span 1..1, while unused registry entries span 0..1 per fixture." in notes
-    assert "Aggregate enrollment status totals: active=2, revoked=1; devices with not_before windows span 0..1 per fixture, and not_after windows span 0..0." in notes
+    assert (
+        "Enrollment coverage per fixture spans 1..2 registry devices, with 1/2 fixtures carrying validity windows and 1/2 fixtures mixing enrollment statuses."
+        in notes
+    )
+    assert (
+        "Used devices per replay span 1..1, while unused registry entries span 0..1 per fixture."
+        in notes
+    )
+    assert (
+        "Aggregate enrollment status totals: active=2, revoked=1; devices with not_before windows span 0..1 per fixture, and not_after windows span 0..0."
+        in notes
+    )
     assert "The enrollment coverage figure makes the asymmetry explicit" in notes
     assert "Payload-fit coverage" in notes
     assert "Over-budget payload pressure spans" in notes
@@ -496,7 +611,10 @@ def test_benchmark_figure_pack_renders_svg_artifacts() -> None:
     assert "Maximum per-record payload utilization spans" in notes
     assert "Corpus-level outcome stability" in notes
     assert "Observed issue codes in the current corpus: stale_timestamp" in notes
-    assert "Issue-bearing fixtures cover 1/2 corpus entries, with issue codes/fixture spanning 0..1 and fixture-level counts stale_timestamp=1." in notes
+    assert (
+        "Issue-bearing fixtures cover 1/2 corpus entries, with issue codes/fixture spanning 0..1 and fixture-level counts stale_timestamp=1."
+        in notes
+    )
     assert "Control / issue co-coverage is still fixture-level only" in notes
     assert "simulator-grade" in notes
     assert set(figure_pack) == {
@@ -512,7 +630,9 @@ def test_benchmark_figure_pack_renders_svg_artifacts() -> None:
     }
 
 
-def test_benchmark_cli_writes_output_file(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
+def test_benchmark_cli_writes_output_file(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
     fixture_path = tmp_path / "fixture.json"
     output_path = tmp_path / "benchmark.json"
     fixture_path.write_text(json.dumps(_fixture(), sort_keys=True, indent=2))
@@ -550,8 +670,16 @@ def test_benchmark_corpus_cli_writes_json_and_markdown_outputs(
     fixture_b = tmp_path / "fixture-b.json"
     output_path = tmp_path / "corpus.json"
     markdown_path = tmp_path / "corpus.md"
-    fixture_a.write_text(json.dumps(_fixture(fixture_id="benchmark-smoke-a"), sort_keys=True, indent=2))
-    fixture_b.write_text(json.dumps(_fixture(fixture_id="benchmark-smoke-b", temperature=25.7), sort_keys=True, indent=2))
+    fixture_a.write_text(
+        json.dumps(_fixture(fixture_id="benchmark-smoke-a"), sort_keys=True, indent=2)
+    )
+    fixture_b.write_text(
+        json.dumps(
+            _fixture(fixture_id="benchmark-smoke-b", temperature=25.7),
+            sort_keys=True,
+            indent=2,
+        )
+    )
 
     monkeypatch.setattr(
         "sys.argv",

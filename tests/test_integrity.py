@@ -96,16 +96,19 @@ def test_chain_verification_accepts_monotonic_fresh_timestamps() -> None:
         key_id=DEVICE_REGISTRY["sensor-01"].key_id,
     )
 
-    assert verify_chain(
-        [first, second],
-        device_registry=DEVICE_REGISTRY,
-        require_signatures=True,
-        require_registered_devices=True,
-        require_monotonic_timestamps=True,
-        reference_time="2026-03-12T19:01:00Z",
-        max_record_age_seconds=120,
-        max_future_skew_seconds=5,
-    ) is True
+    assert (
+        verify_chain(
+            [first, second],
+            device_registry=DEVICE_REGISTRY,
+            require_signatures=True,
+            require_registered_devices=True,
+            require_monotonic_timestamps=True,
+            reference_time="2026-03-12T19:01:00Z",
+            max_record_age_seconds=120,
+            max_future_skew_seconds=5,
+        )
+        is True
+    )
 
 
 def test_chain_verification_rejects_non_monotonic_timestamps() -> None:
@@ -214,7 +217,6 @@ def test_chain_verification_rejects_records_before_enrollment_validity_window() 
     assert report.issues[0].details["not_before"] == "2026-03-12T19:05:00Z"
 
 
-
 def test_chain_verification_rejects_records_after_enrollment_expiry() -> None:
     windowed_registry = {
         "sensor-01": enroll_device(
@@ -262,7 +264,12 @@ def test_chain_verification_accepts_signed_records_with_known_keys() -> None:
         signing_key=SIGNING_KEYS["sensor-01"],
         key_id="device-root-v1",
     )
-    assert verify_chain([first, second], signing_keys=SIGNING_KEYS, require_signatures=True) is True
+    assert (
+        verify_chain(
+            [first, second], signing_keys=SIGNING_KEYS, require_signatures=True
+        )
+        is True
+    )
 
 
 def test_chain_verification_rejects_signed_record_tampering() -> None:
@@ -273,12 +280,18 @@ def test_chain_verification_rejects_signed_record_tampering() -> None:
         signing_key=SIGNING_KEYS["sensor-01"],
     )
     record.payload["temperature"] = 99.9
-    assert verify_chain([record], signing_keys=SIGNING_KEYS, require_signatures=True) is False
+    assert (
+        verify_chain([record], signing_keys=SIGNING_KEYS, require_signatures=True)
+        is False
+    )
 
 
 def test_chain_verification_rejects_missing_signature_when_required() -> None:
     record = build_record("sensor-01", "2026-03-12T19:00:00Z", {"temperature": 24.2})
-    assert verify_chain([record], signing_keys=SIGNING_KEYS, require_signatures=True) is False
+    assert (
+        verify_chain([record], signing_keys=SIGNING_KEYS, require_signatures=True)
+        is False
+    )
 
 
 def test_chain_verification_accepts_registry_backed_enrollment() -> None:
@@ -290,13 +303,16 @@ def test_chain_verification_accepts_registry_backed_enrollment() -> None:
         key_id=DEVICE_REGISTRY["sensor-01"].key_id,
     )
 
-    assert verify_chain(
-        [record],
-        device_registry=DEVICE_REGISTRY,
-        require_signatures=True,
-        require_registered_devices=True,
-        trusted_anchors={"lab-ca-2026"},
-    ) is True
+    assert (
+        verify_chain(
+            [record],
+            device_registry=DEVICE_REGISTRY,
+            require_signatures=True,
+            require_registered_devices=True,
+            trusted_anchors={"lab-ca-2026"},
+        )
+        is True
+    )
 
 
 def test_enrollment_bundle_round_trip_preserves_registry_state() -> None:
@@ -308,12 +324,23 @@ def test_enrollment_bundle_round_trip_preserves_registry_state() -> None:
         metadata={"lab": "sperix"},
     )
 
-    assert verify_enrollment_bundle(bundle, bundle_signing_key="bundle-root-secret") is True
+    assert (
+        verify_enrollment_bundle(bundle, bundle_signing_key="bundle-root-secret")
+        is True
+    )
 
-    reloaded_registry = load_enrollment_bundle(bundle, bundle_signing_key="bundle-root-secret")
+    reloaded_registry = load_enrollment_bundle(
+        bundle, bundle_signing_key="bundle-root-secret"
+    )
 
-    assert reloaded_registry["sensor-01"].to_dict() == DEVICE_REGISTRY["sensor-01"].to_dict()
-    assert reloaded_registry["sensor-01"].signing_key == DEVICE_REGISTRY["sensor-01"].signing_key
+    assert (
+        reloaded_registry["sensor-01"].to_dict()
+        == DEVICE_REGISTRY["sensor-01"].to_dict()
+    )
+    assert (
+        reloaded_registry["sensor-01"].signing_key
+        == DEVICE_REGISTRY["sensor-01"].signing_key
+    )
 
 
 def test_enrollment_bundle_detects_tampering() -> None:
@@ -325,7 +352,10 @@ def test_enrollment_bundle_detects_tampering() -> None:
     )
     bundle["devices"][0]["trust_anchor"] = "evil-ca"
 
-    assert verify_enrollment_bundle(bundle, bundle_signing_key="bundle-root-secret") is False
+    assert (
+        verify_enrollment_bundle(bundle, bundle_signing_key="bundle-root-secret")
+        is False
+    )
     with pytest.raises(ValueError, match="signature verification failed"):
         load_enrollment_bundle(bundle, bundle_signing_key="bundle-root-secret")
 
@@ -347,7 +377,9 @@ def test_enrollment_bundle_preserves_revoked_status() -> None:
         bundle_key_id="bundle-root-v1",
     )
 
-    reloaded_registry = load_enrollment_bundle(bundle, bundle_signing_key="bundle-root-secret")
+    reloaded_registry = load_enrollment_bundle(
+        bundle, bundle_signing_key="bundle-root-secret"
+    )
 
     assert reloaded_registry["sensor-01"].status == "revoked"
     assert reloaded_registry["sensor-01"].metadata["reason"] == "compromised"
@@ -424,8 +456,12 @@ def test_enrollment_delta_detects_tampering() -> None:
     )
     delta["changes"][0]["device"]["trust_anchor"] = "evil-ca"
 
-    assert verify_enrollment_delta(delta, delta_signing_key="delta-root-secret") is False
-    with pytest.raises(ValueError, match="stored delta hash|signature verification failed"):
+    assert (
+        verify_enrollment_delta(delta, delta_signing_key="delta-root-secret") is False
+    )
+    with pytest.raises(
+        ValueError, match="stored delta hash|signature verification failed"
+    ):
         apply_enrollment_delta(
             DEVICE_REGISTRY,
             delta,
@@ -565,7 +601,9 @@ def test_enrollment_delta_verification_rejects_tampered_delta_hash() -> None:
     )
     delta["delta_hash"] = "0" * 64
 
-    assert verify_enrollment_delta(delta, delta_signing_key="delta-root-secret") is False
+    assert (
+        verify_enrollment_delta(delta, delta_signing_key="delta-root-secret") is False
+    )
     with pytest.raises(ValueError, match="delta hash"):
         apply_enrollment_delta(
             DEVICE_REGISTRY,
@@ -574,7 +612,9 @@ def test_enrollment_delta_verification_rejects_tampered_delta_hash() -> None:
         )
 
 
-def test_apply_enrollment_delta_skips_previous_hash_validation_when_no_expectation_is_supplied() -> None:
+def test_apply_enrollment_delta_skips_previous_hash_validation_when_no_expectation_is_supplied() -> (
+    None
+):
     first_registry = {
         "sensor-01": enroll_device(
             "sensor-01",
@@ -621,7 +661,6 @@ def test_apply_enrollment_delta_skips_previous_hash_validation_when_no_expectati
     assert applied_registry["sensor-02"].metadata["site"] == "rack-b1"
 
 
-
 def test_enrollment_delta_chain_rejects_sequence_gaps() -> None:
     updated_registry = {
         "sensor-01": enroll_device(
@@ -657,12 +696,15 @@ def test_chain_verification_rejects_unknown_device_when_registry_required() -> N
         key_id="device-root-v9",
     )
 
-    assert verify_chain(
-        [record],
-        require_signatures=True,
-        device_registry=DEVICE_REGISTRY,
-        require_registered_devices=True,
-    ) is False
+    assert (
+        verify_chain(
+            [record],
+            require_signatures=True,
+            device_registry=DEVICE_REGISTRY,
+            require_registered_devices=True,
+        )
+        is False
+    )
 
 
 def test_chain_verification_rejects_key_rotation_mismatch() -> None:
@@ -674,12 +716,15 @@ def test_chain_verification_rejects_key_rotation_mismatch() -> None:
         key_id="device-root-v2",
     )
 
-    assert verify_chain(
-        [record],
-        device_registry=DEVICE_REGISTRY,
-        require_signatures=True,
-        require_registered_devices=True,
-    ) is False
+    assert (
+        verify_chain(
+            [record],
+            device_registry=DEVICE_REGISTRY,
+            require_signatures=True,
+            require_registered_devices=True,
+        )
+        is False
+    )
 
 
 def test_chain_verification_rejects_revoked_device() -> None:
@@ -700,12 +745,15 @@ def test_chain_verification_rejects_revoked_device() -> None:
         key_id="device-root-v1",
     )
 
-    assert verify_chain(
-        [record],
-        device_registry=revoked_registry,
-        require_signatures=True,
-        require_registered_devices=True,
-    ) is False
+    assert (
+        verify_chain(
+            [record],
+            device_registry=revoked_registry,
+            require_signatures=True,
+            require_registered_devices=True,
+        )
+        is False
+    )
 
 
 def test_chain_verification_rejects_untrusted_anchor() -> None:
@@ -717,13 +765,16 @@ def test_chain_verification_rejects_untrusted_anchor() -> None:
         key_id=DEVICE_REGISTRY["sensor-01"].key_id,
     )
 
-    assert verify_chain(
-        [record],
-        device_registry=DEVICE_REGISTRY,
-        require_signatures=True,
-        require_registered_devices=True,
-        trusted_anchors={"other-ca"},
-    ) is False
+    assert (
+        verify_chain(
+            [record],
+            device_registry=DEVICE_REGISTRY,
+            require_signatures=True,
+            require_registered_devices=True,
+            trusted_anchors={"other-ca"},
+        )
+        is False
+    )
 
 
 def test_chain_verification_report_explains_registry_failure() -> None:
@@ -911,7 +962,11 @@ def test_replay_verification_fixture_ok_tracks_actual_report_status() -> None:
 
 
 def test_checked_in_asymmetric_enrollment_fixture_replays_expected_report() -> None:
-    fixture_path = Path(__file__).resolve().parents[1] / "results" / "asymmetric-enrollment-fixture.json"
+    fixture_path = (
+        Path(__file__).resolve().parents[1]
+        / "results"
+        / "asymmetric-enrollment-fixture.json"
+    )
     fixture = json.loads(fixture_path.read_text())
 
     replay = replay_verification_fixture(fixture)
@@ -926,7 +981,9 @@ def test_checked_in_asymmetric_enrollment_fixture_replays_expected_report() -> N
 
 
 def test_checked_in_deep_fragmented_fixture_replays_expected_report() -> None:
-    fixture_path = Path(__file__).resolve().parents[1] / "results" / "deep-fragmented-fixture.json"
+    fixture_path = (
+        Path(__file__).resolve().parents[1] / "results" / "deep-fragmented-fixture.json"
+    )
     fixture = json.loads(fixture_path.read_text())
 
     replay = replay_verification_fixture(fixture)
@@ -940,7 +997,9 @@ def test_checked_in_deep_fragmented_fixture_replays_expected_report() -> None:
 
 
 def test_checked_in_non_monotonic_fixture_replays_expected_report() -> None:
-    fixture_path = Path(__file__).resolve().parents[1] / "results" / "non-monotonic-fixture.json"
+    fixture_path = (
+        Path(__file__).resolve().parents[1] / "results" / "non-monotonic-fixture.json"
+    )
     fixture = json.loads(fixture_path.read_text())
 
     replay = replay_verification_fixture(fixture)
@@ -952,11 +1011,39 @@ def test_checked_in_non_monotonic_fixture_replays_expected_report() -> None:
     assert replay["report"]["verified_records"] == 2
     assert replay["report"]["issues"][0]["code"] == "non_monotonic_timestamp"
     assert replay["report"]["issues"][0]["record_index"] == 2
-    assert replay["report"]["issues"][0]["details"]["previous_timestamp"] == "2026-03-12T19:05:20Z"
+    assert (
+        replay["report"]["issues"][0]["details"]["previous_timestamp"]
+        == "2026-03-12T19:05:20Z"
+    )
+
+
+def test_checked_in_missing_signature_fixture_replays_expected_report() -> None:
+    fixture_path = (
+        Path(__file__).resolve().parents[1]
+        / "results"
+        / "missing-signature-fixture.json"
+    )
+    fixture = json.loads(fixture_path.read_text())
+
+    replay = replay_verification_fixture(fixture)
+
+    assert fixture["fixture_id"] == "lab-missing-signature-rejected"
+    assert replay["ok"] is False
+    assert replay["matches_expected_report"] is True
+    assert replay["report"] == fixture["expected_report"]
+    assert replay["report"]["verified_records"] == 0
+    assert replay["report"]["issues"][0]["code"] == "missing_signature"
+    assert replay["report"]["issues"][0]["record_index"] == 0
+    assert replay["report"]["issues"][0]["device_id"] == "sensor-01"
+    assert replay["report"]["issues"][0]["details"] == {}
 
 
 def test_checked_in_untrusted_anchor_fixture_replays_expected_report() -> None:
-    fixture_path = Path(__file__).resolve().parents[1] / "results" / "untrusted-anchor-fixture.json"
+    fixture_path = (
+        Path(__file__).resolve().parents[1]
+        / "results"
+        / "untrusted-anchor-fixture.json"
+    )
     fixture = json.loads(fixture_path.read_text())
 
     replay = replay_verification_fixture(fixture)

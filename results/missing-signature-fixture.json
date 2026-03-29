@@ -1,0 +1,68 @@
+{
+  "schema": "iot-verification-fixture/v1",
+  "fixture_id": "lab-missing-signature-rejected",
+  "generated_at": "2026-03-29T11:15:00Z",
+  "records": [
+    {
+      "device_id": "sensor-01",
+      "timestamp": "2026-03-12T19:02:00Z",
+      "payload": {
+        "temperature": 24.2,
+        "humidity": 47
+      },
+      "prev_record_hash": null,
+      "record_hash": "3e68ec161c9f1595996810114214b6a7111589f310105bfc3f5c52c46fd8fdb3",
+      "key_id": "device-root-v1",
+      "signature": null
+    }
+  ],
+  "device_registry": [
+    {
+      "device_id": "sensor-01",
+      "key_id": "device-root-v1",
+      "signing_key": "lab-secret-01",
+      "trust_anchor": "lab-ca-2026",
+      "status": "active",
+      "not_before": null,
+      "not_after": null,
+      "metadata": {
+        "site": "rack-a3",
+        "channel": "ble-uplink"
+      }
+    }
+  ],
+  "signing_keys": null,
+  "verification_policy": {
+    "require_signatures": true,
+    "require_registered_devices": true,
+    "trusted_anchors": [
+      "lab-ca-2026"
+    ],
+    "require_monotonic_timestamps": false,
+    "reference_time": null,
+    "max_record_age_seconds": null,
+    "max_future_skew_seconds": null
+  },
+  "expected_report": {
+    "ok": false,
+    "verified_records": 0,
+    "issues": [
+      {
+        "code": "missing_signature",
+        "record_index": 0,
+        "device_id": "sensor-01",
+        "message": "Record signature is required but missing.",
+        "details": {}
+      }
+    ]
+  },
+  "metadata": {
+    "scenario": "unsigned telemetry should be rejected when verifier requires HMAC tags",
+    "security_focus": "authenticity enforcement"
+  },
+  "transport_profile": {
+    "name": "ble-gatt-uplink",
+    "max_payload_bytes": 160,
+    "estimated_overhead_bytes": 12
+  }
+}

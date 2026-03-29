@@ -25,78 +25,87 @@
 <text x="163.00" y="354.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#334155">status mix 1</text>
 <text x="163.00" y="368.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#475569">anchors 1</text>
 <text x="163.00" y="382.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#64748b">lab-baseline-freshne</text>
-<rect x="187.11" y="194.00" width="22.00" height="142.00" fill="#0f766e" rx="5" ry="5" />
-<text x="198.11" y="186.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#0f172a">used 1</text>
-<rect x="219.11" y="336.00" width="22.00" height="0.00" fill="#b45309" rx="5" ry="5" />
-<text x="230.11" y="328.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#0f172a">unused 0</text>
-<rect x="251.11" y="336.00" width="22.00" height="0.00" fill="#7c3aed" rx="5" ry="5" />
-<text x="262.11" y="328.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#0f172a">windowed 0</text>
-<text x="230.11" y="354.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#334155">status mix 1</text>
-<text x="230.11" y="368.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#475569">anchors 1</text>
-<text x="230.11" y="382.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#64748b">lab-replay-window-ex</text>
-<rect x="254.22" y="194.00" width="22.00" height="142.00" fill="#0f766e" rx="5" ry="5" />
-<text x="265.22" y="186.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#0f172a">used 1</text>
-<rect x="286.22" y="336.00" width="22.00" height="0.00" fill="#b45309" rx="5" ry="5" />
-<text x="297.22" y="328.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#0f172a">unused 0</text>
-<rect x="318.22" y="336.00" width="22.00" height="0.00" fill="#7c3aed" rx="5" ry="5" />
-<text x="329.22" y="328.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#0f172a">windowed 0</text>
-<text x="297.22" y="354.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#334155">status mix 1</text>
-<text x="297.22" y="368.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#475569">anchors 1</text>
-<text x="297.22" y="382.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#64748b">lab-future-skew-reje</text>
-<rect x="321.33" y="194.00" width="22.00" height="142.00" fill="#0f766e" rx="5" ry="5" />
-<text x="332.33" y="186.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#0f172a">used 1</text>
-<rect x="353.33" y="336.00" width="22.00" height="0.00" fill="#b45309" rx="5" ry="5" />
-<text x="364.33" y="328.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#0f172a">unused 0</text>
-<rect x="385.33" y="194.00" width="22.00" height="142.00" fill="#7c3aed" rx="5" ry="5" />
-<text x="396.33" y="186.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#0f172a">windowed 1</text>
-<text x="364.33" y="354.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#334155">status mix 1</text>
-<text x="364.33" y="368.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#475569">anchors 1</text>
-<text x="364.33" y="382.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#64748b">lab-enrollment-expir</text>
-<rect x="388.44" y="52.00" width="22.00" height="284.00" fill="#0f766e" rx="5" ry="5" />
-<text x="399.44" y="44.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#0f172a">used 2</text>
-<rect x="420.44" y="194.00" width="22.00" height="142.00" fill="#b45309" rx="5" ry="5" />
-<text x="431.44" y="186.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#0f172a">unused 1</text>
-<rect x="452.44" y="194.00" width="22.00" height="142.00" fill="#7c3aed" rx="5" ry="5" />
-<text x="463.44" y="186.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#0f172a">windowed 1</text>
-<text x="431.44" y="354.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#334155">status mix 2</text>
-<text x="431.44" y="368.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#475569">anchors 1</text>
-<text x="431.44" y="382.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#64748b">lab-asymmetric-enrol</text>
-<rect x="455.56" y="194.00" width="22.00" height="142.00" fill="#0f766e" rx="5" ry="5" />
-<text x="466.56" y="186.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#0f172a">used 1</text>
-<rect x="487.56" y="336.00" width="22.00" height="0.00" fill="#b45309" rx="5" ry="5" />
-<text x="498.56" y="328.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#0f172a">unused 0</text>
-<rect x="519.56" y="336.00" width="22.00" height="0.00" fill="#7c3aed" rx="5" ry="5" />
-<text x="530.56" y="328.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#0f172a">windowed 0</text>
-<text x="498.56" y="354.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#334155">status mix 1</text>
-<text x="498.56" y="368.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#475569">anchors 1</text>
-<text x="498.56" y="382.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#64748b">lab-deep-fragmented-</text>
-<rect x="522.67" y="194.00" width="22.00" height="142.00" fill="#0f766e" rx="5" ry="5" />
-<text x="533.67" y="186.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#0f172a">used 1</text>
-<rect x="554.67" y="336.00" width="22.00" height="0.00" fill="#b45309" rx="5" ry="5" />
-<text x="565.67" y="328.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#0f172a">unused 0</text>
-<rect x="586.67" y="336.00" width="22.00" height="0.00" fill="#7c3aed" rx="5" ry="5" />
-<text x="597.67" y="328.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#0f172a">windowed 0</text>
-<text x="565.67" y="354.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#334155">status mix 1</text>
-<text x="565.67" y="368.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#475569">anchors 1</text>
-<text x="565.67" y="382.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#64748b">lab-non-monotonic-ta</text>
-<rect x="589.78" y="194.00" width="22.00" height="142.00" fill="#0f766e" rx="5" ry="5" />
-<text x="600.78" y="186.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#0f172a">used 1</text>
-<rect x="621.78" y="336.00" width="22.00" height="0.00" fill="#b45309" rx="5" ry="5" />
-<text x="632.78" y="328.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#0f172a">unused 0</text>
-<rect x="653.78" y="336.00" width="22.00" height="0.00" fill="#7c3aed" rx="5" ry="5" />
-<text x="664.78" y="328.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#0f172a">windowed 0</text>
-<text x="632.78" y="354.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#334155">status mix 1</text>
-<text x="632.78" y="368.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#475569">anchors 1</text>
-<text x="632.78" y="382.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#64748b">lab-untrusted-anchor</text>
-<rect x="656.89" y="194.00" width="22.00" height="142.00" fill="#0f766e" rx="5" ry="5" />
-<text x="667.89" y="186.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#0f172a">used 1</text>
-<rect x="688.89" y="336.00" width="22.00" height="0.00" fill="#b45309" rx="5" ry="5" />
-<text x="699.89" y="328.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#0f172a">unused 0</text>
-<rect x="720.89" y="336.00" width="22.00" height="0.00" fill="#7c3aed" rx="5" ry="5" />
-<text x="731.89" y="328.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#0f172a">windowed 0</text>
-<text x="699.89" y="354.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#334155">status mix 1</text>
-<text x="699.89" y="368.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#475569">anchors 1</text>
-<text x="699.89" y="382.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#64748b">lab-key-id-mismatch-</text>
+<rect x="180.40" y="194.00" width="22.00" height="142.00" fill="#0f766e" rx="5" ry="5" />
+<text x="191.40" y="186.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#0f172a">used 1</text>
+<rect x="212.40" y="336.00" width="22.00" height="0.00" fill="#b45309" rx="5" ry="5" />
+<text x="223.40" y="328.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#0f172a">unused 0</text>
+<rect x="244.40" y="336.00" width="22.00" height="0.00" fill="#7c3aed" rx="5" ry="5" />
+<text x="255.40" y="328.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#0f172a">windowed 0</text>
+<text x="223.40" y="354.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#334155">status mix 1</text>
+<text x="223.40" y="368.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#475569">anchors 1</text>
+<text x="223.40" y="382.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#64748b">lab-replay-window-ex</text>
+<rect x="240.80" y="194.00" width="22.00" height="142.00" fill="#0f766e" rx="5" ry="5" />
+<text x="251.80" y="186.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#0f172a">used 1</text>
+<rect x="272.80" y="336.00" width="22.00" height="0.00" fill="#b45309" rx="5" ry="5" />
+<text x="283.80" y="328.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#0f172a">unused 0</text>
+<rect x="304.80" y="336.00" width="22.00" height="0.00" fill="#7c3aed" rx="5" ry="5" />
+<text x="315.80" y="328.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#0f172a">windowed 0</text>
+<text x="283.80" y="354.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#334155">status mix 1</text>
+<text x="283.80" y="368.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#475569">anchors 1</text>
+<text x="283.80" y="382.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#64748b">lab-future-skew-reje</text>
+<rect x="301.20" y="194.00" width="22.00" height="142.00" fill="#0f766e" rx="5" ry="5" />
+<text x="312.20" y="186.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#0f172a">used 1</text>
+<rect x="333.20" y="336.00" width="22.00" height="0.00" fill="#b45309" rx="5" ry="5" />
+<text x="344.20" y="328.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#0f172a">unused 0</text>
+<rect x="365.20" y="194.00" width="22.00" height="142.00" fill="#7c3aed" rx="5" ry="5" />
+<text x="376.20" y="186.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#0f172a">windowed 1</text>
+<text x="344.20" y="354.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#334155">status mix 1</text>
+<text x="344.20" y="368.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#475569">anchors 1</text>
+<text x="344.20" y="382.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#64748b">lab-enrollment-expir</text>
+<rect x="361.60" y="52.00" width="22.00" height="284.00" fill="#0f766e" rx="5" ry="5" />
+<text x="372.60" y="44.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#0f172a">used 2</text>
+<rect x="393.60" y="194.00" width="22.00" height="142.00" fill="#b45309" rx="5" ry="5" />
+<text x="404.60" y="186.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#0f172a">unused 1</text>
+<rect x="425.60" y="194.00" width="22.00" height="142.00" fill="#7c3aed" rx="5" ry="5" />
+<text x="436.60" y="186.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#0f172a">windowed 1</text>
+<text x="404.60" y="354.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#334155">status mix 2</text>
+<text x="404.60" y="368.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#475569">anchors 1</text>
+<text x="404.60" y="382.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#64748b">lab-asymmetric-enrol</text>
+<rect x="422.00" y="194.00" width="22.00" height="142.00" fill="#0f766e" rx="5" ry="5" />
+<text x="433.00" y="186.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#0f172a">used 1</text>
+<rect x="454.00" y="336.00" width="22.00" height="0.00" fill="#b45309" rx="5" ry="5" />
+<text x="465.00" y="328.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#0f172a">unused 0</text>
+<rect x="486.00" y="336.00" width="22.00" height="0.00" fill="#7c3aed" rx="5" ry="5" />
+<text x="497.00" y="328.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#0f172a">windowed 0</text>
+<text x="465.00" y="354.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#334155">status mix 1</text>
+<text x="465.00" y="368.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#475569">anchors 1</text>
+<text x="465.00" y="382.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#64748b">lab-deep-fragmented-</text>
+<rect x="482.40" y="194.00" width="22.00" height="142.00" fill="#0f766e" rx="5" ry="5" />
+<text x="493.40" y="186.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#0f172a">used 1</text>
+<rect x="514.40" y="336.00" width="22.00" height="0.00" fill="#b45309" rx="5" ry="5" />
+<text x="525.40" y="328.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#0f172a">unused 0</text>
+<rect x="546.40" y="336.00" width="22.00" height="0.00" fill="#7c3aed" rx="5" ry="5" />
+<text x="557.40" y="328.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#0f172a">windowed 0</text>
+<text x="525.40" y="354.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#334155">status mix 1</text>
+<text x="525.40" y="368.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#475569">anchors 1</text>
+<text x="525.40" y="382.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#64748b">lab-non-monotonic-ta</text>
+<rect x="542.80" y="194.00" width="22.00" height="142.00" fill="#0f766e" rx="5" ry="5" />
+<text x="553.80" y="186.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#0f172a">used 1</text>
+<rect x="574.80" y="336.00" width="22.00" height="0.00" fill="#b45309" rx="5" ry="5" />
+<text x="585.80" y="328.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#0f172a">unused 0</text>
+<rect x="606.80" y="336.00" width="22.00" height="0.00" fill="#7c3aed" rx="5" ry="5" />
+<text x="617.80" y="328.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#0f172a">windowed 0</text>
+<text x="585.80" y="354.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#334155">status mix 1</text>
+<text x="585.80" y="368.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#475569">anchors 1</text>
+<text x="585.80" y="382.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#64748b">lab-untrusted-anchor</text>
+<rect x="603.20" y="194.00" width="22.00" height="142.00" fill="#0f766e" rx="5" ry="5" />
+<text x="614.20" y="186.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#0f172a">used 1</text>
+<rect x="635.20" y="336.00" width="22.00" height="0.00" fill="#b45309" rx="5" ry="5" />
+<text x="646.20" y="328.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#0f172a">unused 0</text>
+<rect x="667.20" y="336.00" width="22.00" height="0.00" fill="#7c3aed" rx="5" ry="5" />
+<text x="678.20" y="328.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#0f172a">windowed 0</text>
+<text x="646.20" y="354.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#334155">status mix 1</text>
+<text x="646.20" y="368.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#475569">anchors 1</text>
+<text x="646.20" y="382.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#64748b">lab-key-id-mismatch-</text>
+<rect x="663.60" y="194.00" width="22.00" height="142.00" fill="#0f766e" rx="5" ry="5" />
+<text x="674.60" y="186.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#0f172a">used 1</text>
+<rect x="695.60" y="336.00" width="22.00" height="0.00" fill="#b45309" rx="5" ry="5" />
+<text x="706.60" y="328.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#0f172a">unused 0</text>
+<rect x="727.60" y="336.00" width="22.00" height="0.00" fill="#7c3aed" rx="5" ry="5" />
+<text x="738.60" y="328.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#0f172a">windowed 0</text>
+<text x="706.60" y="354.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#334155">status mix 1</text>
+<text x="706.60" y="368.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#475569">anchors 1</text>
+<text x="706.60" y="382.00" text-anchor="middle" font-size="10" font-family="Arial, sans-serif" fill="#64748b">lab-missing-signatur</text>
 <rect x="120.00" y="378.00" width="12" height="12" fill="#0f766e" rx="2" ry="2" />
 <text x="138.00" y="388.00" font-size="11" font-family="Arial, sans-serif" fill="#334155">devices used in replay chain</text>
 <rect x="330.00" y="378.00" width="12" height="12" fill="#b45309" rx="2" ry="2" />
