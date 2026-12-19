@@ -1,239 +1,250 @@
-# iot-data-integrity-protocol
+# IoT Data Integrity Protocol (Layer 2 PQC over Levis v2)
 
-Runnable scaffold for the *IoT Data Integrity* paper lane.
+Post-quantum crypto-agile data integrity, amortized chain-tip checkpointing, and secret-free public-key enrollment governance layered cleanly atop the converged **Levis v2** content-centric peer-to-peer IoT protocol.
 
-## Current implementation
-- deterministic record hashing for telemetry payloads
-- chained integrity metadata via `prev_record_hash`
-- optional HMAC-SHA256 authenticity layer with `key_id` + detached `signature` field used as a shared-secret authentication tag
-- device enrollment records with trust-anchor metadata, activation status, and optional validity windows (`not_before` / `not_after`)
-- HMAC-authenticated enrollment-bundle export/load helpers so verifier-side device registries can be distributed as deterministic lab artifacts
-- HMAC-authenticated enrollment-delta export/apply helpers so revocation, key rotation, and device add/remove changes can be distributed incrementally instead of resending the full registry each time
-- optional enrollment-delta sequence numbers plus previous-delta hashes so lab sync jobs can enforce ordered lineage instead of applying detached updates blindly
-- deterministic enrollment-delta lineage artifact generation so the repo can publish one checked-in verifier-side JSON/markdown evidence bundle covering ordered application, swapped-sequence rejection, and detached-previous-hash rejection
-- reproducible verification-fixture export/replay helpers so manuscript examples and replay-oriented benchmarks can pin an expected verifier report alongside the exact record chain, transport assumptions, and policy inputs
-- validation helper for record chains, including HMAC-tag enforcement via `require_signatures` plus registry-based checks for active enrollment, key-ID mismatches, trusted anchors, enrollment validity windows, and optional timestamp freshness / monotonicity enforcement
-- structured verifier reports via `verify_chain_report(...)` so failures explain exactly which record/check failed
-- demo entrypoint showing HMAC-authenticated chained telemetry records backed by a device registry
-- pytest coverage for valid chains, authenticity enforcement, tampering, broken linkage, enrollment mismatch, revoked devices, trust-anchor gating, and verifier-report output
+Companion Layer 1 Levis v2 repositories:
+- Python reference: [jayluxferro/p2p-icn-protocol](https://github.com/jayluxferro/p2p-icn-protocol)
+- Go v2 implementation: [jayluxferro/levis](https://github.com/jayluxferro/levis)
+- TypeScript/Node client: [jayluxferro/levis-ts-client](https://github.com/jayluxferro/levis-ts-client)
 
-## Layout
-- `src/iot_data_integrity_protocol/` integrity primitives
-- `tests/` chain verification checks
+---
 
-## Quick start
+## Architecture Overview
+
+This protocol separates Layer 1 content-centric transport from Layer 2 end-to-end integrity and enrollment governance without modifying Levis v2's frozen 39-byte binary wire header:
+
+| Layer | Component | Responsibilities |
+|---|---|---|
+| **Layer 2 (This Repo)** | **IoT Data Integrity & Enrollment Plane** | Deterministic SHA-256 record chaining (`record_hash`, `prev_record_hash`), crypto-agile signing (`hmac-sha256`, `ed25519`, `ml-dsa-44/65/87`, domain-separated hybrid `ed25519+ml-dsa-44`, `slh-dsa-sha2-128s`), amortized chain-tip PQC checkpointing ($K \ge 1$), secret-free public-key enrollment bundles (`v2`) with monotonic `bundle_epoch`/expiry, ordered delta lineage (`previous_delta_hash`), and structured fail-closed verification (`verify_chain_report`). |
+| **Layer 1 (Levis v2)** | **Content-Centric P2P Transport** | 28-byte BLAKE2b-224 content addressing, 39-byte binary header with RFC 1071 checksum, strict $\le 1{,}200$ B MTU fragmentation, 33-byte-overhead `BinarySecureChannel` (ChaCha20-Poly1305 AEAD + 64-bit RFC 6479 sliding replay window + pinned peer salt), `PoolGateway` FIB & bounded LRU Content Store (CS), and 18-rule `FlowState` tracking. |
+
+### Why Amortized Chain-Tip PQC Checkpointing?
+Naive per-record NIST FIPS 204 ML-DSA-44 signatures (2,420 raw bytes; 3,228 bytes Base64) trigger a severe **PQC Fragmentation Cliff** over constrained IoT MTUs—expanding a single telemetry record from 1 to 4 Levis fragments at 1,200 B MTU and to 43 fragments at 128 B MTU. Chaining consecutive records with quantum-resistant SHA-256 (`prev_record_hash`) and attaching a PQC signature every $K$ records (and obligatorily on the chain tail) reduces 50-record ML-DSA-44 fragments by **80.4%** (158 to 31) and wire bytes per record by **80.5%** (3,769.6 to 736.6 B) at $K=10$, while preserving full end-to-end post-quantum unforgeability and structured tamper/truncation detection.
+
+---
+
+## Cryptographic Profiles & Security Hardening
+
+All signed payloads serialize as deterministic canonical UTF-8 JSON (`sort_keys=True, separators=(",", ":"), allow_nan=False`, aligned with RFC 8785).
+
+| `signature_alg` | Standard | Raw Sig (B) | SPKI Pub (B) | Publicly Verifiable | Post-Quantum | Recommended Role |
+|---|---|---:|---:|---|---|---|
+| `hmac-sha256` | RFC 2104 | 32 | N/A | No | Yes (128-bit preimage) | Legacy `v1` / symmetric baseline |
+| `ed25519` | RFC 8032 | 64 | 44 | Yes | No | Classical asymmetric baseline |
+| `ml-dsa-44` | NIST FIPS 204 (Cat. 2) | 2,420 | 1,334 | Yes | Yes | Active telemetry signing ($K$-checkpointed) |
+| `ml-dsa-65` | NIST FIPS 204 (Cat. 3) | 3,309 | 1,974 | Yes | Yes | Long-lived CA / enrollment root |
+| `ml-dsa-87` | NIST FIPS 204 (Cat. 5) | 4,627 | 2,614 | Yes | Yes | High-assurance offline CA root |
+| `ed25519+ml-dsa-44` | Composite Hybrid | 2,484 | 1,378 | Yes | Yes | Transition hedge (classical + PQC) |
+| `slh-dsa-sha2-128s` | NIST FIPS 205 | 7,856 | 50 | Yes | Yes | Conservative hash-based reference |
+
+### Fail-Closed Security Invariants
+- **Key-confusion prevention:** Strict separation between asymmetric `public_key` and symmetric `signing_key` blocks RS256→HS256 forgeries across records, enrollment bundles, and deltas.
+- **Exact ASN.1 SPKI validation:** Public keys are checked against exact algorithm OIDs and byte lengths at both enrollment and verification (`EVP_PKEY_is_a` in Python/OpenSSL 3.5+, `keyObj.asymmetricKeyType` in Node.js 24, exact RFC 8410 / FIPS 204 DER prefixes in pure-Go `cloudflare/circl`).
+- **Domain-separated hybrid combiner:** `ed25519+ml-dsa-44` signs `"iot-integrity-hybrid-v2|ed25519+ml-dsa-44|" || SHA-256(pk_canon) || SHA-256(msg)` with strict canonical key-set enforcement, defending against cross-protocol stripping and key-substitution (DSKS/CEO) attacks.
+- **Chain structural guards:** Rejects empty chains (`empty_chain`), unanchored tails (`unanchored_chain_tail`), checkpoint interval violations (`checkpoint_gap_exceeded`), cross-device checkpoint hijacking (`cross_device_checkpoint_attribution`), device substitution (`unexpected_device_id`), algorithm downgrades (`disallowed_signature_algorithm`), and cross-batch drops (`expected_prev_record_hash`).
+- **Strict-MTU AEAD framing & DoS isolation:** Under `HOP_SECURITY_AEAD`, inner Levis fragments cap at `MTU - 33` (1,167 B) so every wire frame stays $\le 1{,}200$ B; peer salts are pinned per session; pre-authentication batch/frame sizes are bounded (`512` frames / `16,384` B); malformed frames close only the offending connection.
+
+---
+
+## Quick Start & Reproduction
+
+### Prerequisites
+- Python 3.12+ and [`uv`](https://docs.astral.sh/uv/)
+- OpenSSL 3.5+ `libcrypto` (for native FIPS 204 ML-DSA and FIPS 205 SLH-DSA in Python)
+- Optional (for 3-language interop & physical hardware benchmarks): Go 1.25+ (`CGO_ENABLED=0`, pure-Go `cloudflare/circl`) and Node.js 24+ (native `node:crypto` `ml-dsa-44`), with sibling Levis v2 repositories checked out alongside this directory (`../p2p-icn-protocol`, `../levis-go`, `../levis-ts-client`).
+
+### Install & Run Test Suite
 ```bash
 uv sync --group dev
 uv run pytest -q
+```
+Runs all **73** automated unit, PQC, Levis v2 transport, `PoolGateway`, and adversarial security regression tests.
+
+### Run Evaluation Suites & Interoperability Matrix
+```bash
+# 1. Host PQC microbenchmarks, fragmentation cliff, K-amortization (R=30),
+#    interleaved 100-iter live TCP, real-socket Zipf PoolGateway, & 16 adversarial scenarios
+uv run python -m iot_data_integrity_protocol.pqc_eval --output results/pqc-levis-evaluation.json
+
+# 2. Complete 18/18 (6 x 3) Python / pure-Go (circl) / TypeScript (Node 24) wire & AEAD interop
+uv run python scripts/run_three_language_interop.py
+
+# 3. Physical NVIDIA Jetson Nano B01 (ARM Cortex-A57) + Linux VM tc netem (0-10% UDP loss)
+#    Cross-compiles a static 3.13 MiB linux/arm64 binary (CGO_ENABLED=0) and deploys via SSH
+uv run python scripts/eval_physical_jetson_pqc.py \
+  --jetson jetson@192.168.55.1 \
+  --vm root@10.211.55.18 \
+  --output results/physical-jetson-pqc-evaluation.json
+
+# 4. Legacy v1 demo, enrollment-delta lineage evidence, and 10-fixture corpus benchmark
 uv run iot-integrity-demo
 uv run iot-integrity-enrollment-lineage \
   --output results/enrollment-delta-lineage-security.json \
   --markdown-output results/enrollment-delta-lineage-security.md
-uv run iot-integrity-benchmark results/latest-verification-fixture.json --output results/latest-verification-benchmark.json
-uv run iot-integrity-manuscript results/latest-corpus-benchmark.json --output-dir results/latest-corpus-figures
+uv run iot-integrity-benchmark results/latest-verification-fixture.json \
+  --output results/latest-verification-benchmark.json
+uv run iot-integrity-manuscript results/latest-corpus-benchmark.json \
+  --output-dir results/latest-corpus-figures
 ```
 
-## Registry-backed usage
+---
+
+## Python API Examples
+
+### 1. Post-Quantum Checkpointed Chain & Secret-Free Enrollment Bundle (`v2`)
 ```python
-from iot_data_integrity_protocol import build_record, enroll_device, verify_chain, verify_chain_report
+from iot_data_integrity_protocol import (
+    ALGORITHM_ML_DSA_44,
+    build_checkpointed_chain,
+    enroll_device,
+    export_enrollment_bundle,
+    generate_keypair,
+    load_enrollment_bundle,
+    verify_chain_report,
+)
+
+# Authority and device generate native FIPS 204 ML-DSA-44 key pairs
+ca_kp = generate_keypair(ALGORITHM_ML_DSA_44)
+dev_kp = generate_keypair(ALGORITHM_ML_DSA_44)
 
 registry = {
     "sensor-01": enroll_device(
         "sensor-01",
-        key_id="device-root-v1",
-        signing_key="lab-secret-01",
-        trust_anchor="lab-ca-2026",
-        not_before="2026-03-12T18:55:00Z",
-        not_after="2026-03-12T20:00:00Z",
-        metadata={"site": "rack-a3"},
+        key_id="s1-mldsa-v1",
+        public_key=dev_kp.public_key,
+        algorithm=ALGORITHM_ML_DSA_44,
+        trust_anchor="pqc-ca-2026",
     )
 }
 
-record = build_record(
-    "sensor-01",
-    "2026-03-12T19:00:00Z",
-    {"temperature": 24.2},
-    signing_key=registry["sensor-01"].signing_key,
-    key_id=registry["sensor-01"].key_id,
+# Distribute registry without any secret material (ASN.1 SPKI DER public keys only)
+bundle = export_enrollment_bundle(
+    registry,
+    bundle_private_key=ca_kp.private_key,
+    bundle_key_id="ca-mldsa-2026",
+    signature_alg=ALGORITHM_ML_DSA_44,
+    bundle_epoch=1,
+)
+assert bundle["contains_secret_material"] is False
+verified_registry = load_enrollment_bundle(
+    bundle,
+    bundle_public_key=ca_kp.public_key,
+    expected_algorithm=ALGORITHM_ML_DSA_44,
+    min_bundle_epoch=1,
 )
 
-assert verify_chain(
-    [record],
-    device_registry=registry,
-    require_signatures=True,
-    require_registered_devices=True,
-    trusted_anchors={"lab-ca-2026"},
+# Build a 10-record SHA-256 chain anchored by an ML-DSA-44 checkpoint every K=5 records
+samples = [
+    (f"2026-12-19T08:00:{i * 5:02d}Z", {"temperature_c": 22.5 + i * 0.1})
+    for i in range(10)
+]
+chain = build_checkpointed_chain(
+    "sensor-01",
+    samples,
+    checkpoint_interval=5,
+    key_id="s1-mldsa-v1",
+    private_key=dev_kp.private_key,
+    signature_alg=ALGORITHM_ML_DSA_44,
 )
 
 report = verify_chain_report(
-    [record],
-    device_registry=registry,
+    chain,
     require_signatures=True,
+    device_registry=verified_registry,
     require_registered_devices=True,
-    trusted_anchors={"lab-ca-2026"},
+    trusted_anchors={"pqc-ca-2026"},
+    require_monotonic_timestamps=True,
+    max_checkpoint_interval=5,
+    allowed_algorithms={ALGORITHM_ML_DSA_44},
+    expected_device_id="sensor-01",
 )
-assert report.to_dict() == {"ok": True, "verified_records": 1, "issues": []}
+assert report.ok and report.verified_records == 10
 ```
 
-## Freshness / replay guard options
-`verify_chain(...)` and `verify_chain_report(...)` now support optional timestamp policy checks for replay-oriented deployments:
-- `require_monotonic_timestamps=True` enforces strictly increasing record timestamps across the chain
-- `reference_time=...` + `max_record_age_seconds=...` rejects stale telemetry outside the accepted freshness window
-- `reference_time=...` + `max_future_skew_seconds=...` rejects records that are too far ahead of verifier time
-- registry enrollments can also pin `not_before` / `not_after` windows so HMAC-authenticated records are rejected if their timestamps fall outside the device credential validity interval
-
-These checks are off by default so existing integrations remain compatible.
-
-## Why the verifier report matters
-`verify_chain(...)` remains the boolean gate for constrained integrations, while `verify_chain_report(...)` gives the manuscript/demo lane a reproducible artifact for debugging and audit trails. Each issue includes:
-- `code` — machine-friendly failure identifier like `unknown_device` or `broken_linkage`
-- `record_index` — which record in the chain failed
-- `device_id` — impacted device identity
-- `message` + `details` — human-readable explanation and structured fields for logs/UI
-
-## HMAC-authenticated enrollment bundles
-> Honest limitation: this scaffold still uses shared-secret HMAC authentication, so exported bundle payloads are lab-side secret-bearing evidence: registry entries include verifier-side enrollment secrets. That is acceptable for a lab artifact, but not a device-facing production PKI design.
-
+### 2. Live Levis v2 Exchange over Strict-MTU `BinarySecureChannel` AEAD
 ```python
-from iot_data_integrity_protocol import export_enrollment_bundle, load_enrollment_bundle
-
-bundle = export_enrollment_bundle(
-    registry,
-    bundle_signing_key="bundle-root-secret",
-    bundle_key_id="bundle-root-v1",
+from iot_data_integrity_protocol import (
+    ALGORITHM_ML_DSA_44,
+    HOP_SECURITY_AEAD,
+    LevisIntegrityServer,
+    fetch_and_verify_over_levis,
 )
 
-reloaded_registry = load_enrollment_bundle(bundle, bundle_signing_key="bundle-root-secret")
-assert reloaded_registry["sensor-01"].trust_anchor == registry["sensor-01"].trust_anchor
+with LevisIntegrityServer(
+    mtu=1200,
+    channel_secret="levis-hop-aead-secret",
+    hop_security=HOP_SECURITY_AEAD,
+) as server:
+    server.register_chain(
+        "sensor-01",
+        chain,
+        batch_id="batch-1",
+        checkpoint_interval=5,
+        signature_alg=ALGORITHM_ML_DSA_44,
+    )
+    exchange, report = fetch_and_verify_over_levis(
+        server.host,
+        server.port,
+        device_id="sensor-01",
+        batch_id="batch-1",
+        device_registry=verified_registry,
+        trusted_anchors={"pqc-ca-2026"},
+        max_checkpoint_interval=5,
+        allowed_algorithms={ALGORITHM_ML_DSA_44},
+        channel_secret="levis-hop-aead-secret",
+        hop_security=HOP_SECURITY_AEAD,
+    )
+    assert exchange.ok and report.ok
+    assert exchange.max_wire_frame_bytes <= 1200
 ```
 
-The exported bundle is deterministic, HMAC-authenticated, and preserves enrollment status (including revoked devices) plus optional validity windows.
+---
 
-## HMAC-authenticated enrollment deltas
-```python
-from iot_data_integrity_protocol import apply_enrollment_delta, enrollment_delta_hash, export_enrollment_delta
+## Checked-In Evaluation Artifacts & Regression Corpus
 
-next_registry = dict(registry)
-next_registry["sensor-01"] = enroll_device(
-    "sensor-01",
-    key_id="device-root-v1",
-    signing_key="lab-secret-01",
-    trust_anchor="lab-ca-2026",
-    status="revoked",
-    metadata={"reason": "key compromise"},
-)
+| Artifact | Scope & Key Results |
+|---|---|
+| [`results/pqc-levis-evaluation.json`](results/pqc-levis-evaluation.json) | Host ARM64 OpenSSL 3.5.10 microbenchmarks (7 profiles, preloaded & cold DER), single-record MTU cliff (128–1,200 B), $N=50$ $K$-amortization ($R=30$), secret-free enrollment bundles/deltas (1–25 devices), 100-iter interleaved live TCP (`<= 1,200 B` AEAD), 32-batch Zipf `PoolGateway` CS sweep + adaptive re-hashed poisoning (`signature_mismatch`), and 16/16 adversarial scenarios. |
+| [`results/physical-jetson-pqc-evaluation.json`](results/physical-jetson-pqc-evaluation.json) | Physical NVIDIA Jetson Nano B01 (4× ARM Cortex-A57 @ 1.479 GHz, 3.13 MiB static pure-Go binary, 10.1 MiB `VmHWM`): `ml-dsa-44` verifies in `232.3 µs` (1.84× faster than `ed25519`'s `427.1 µs`), cross-host TCP RTT drops 3.33× at $K=10$ (`113.12 → 33.93 ms` plain, `35.79 ms` AEAD), and real Linux kernel `tc netem` UDP loss (`0%–10%`) confirms 0.0% $K=1$ collapse vs. 22.5% $K=10$ single-shot and 100.0% selective-ARQ verified completion (`14.65` vs. `69.63` TX at 10% loss). |
+| [`results/three-language-pqc-interop.json`](results/three-language-pqc-interop.json) | Complete **18/18 ($6 \times 3$)** bidirectional verification matrix across Python (OpenSSL 3.5.10), pure-Go (`cloudflare/circl v1.6.5`, `CGO_ENABLED=0`), and TypeScript/Node 24 (`node:crypto`), including 5-fragment strict `<= 1,200 B` `BinarySecureChannel` AEAD frames and exact `5,398 B` Go/TS wire parity. |
+| [`results/latest-corpus-benchmark.json`](results/latest-corpus-benchmark.json) | Deterministic backward-compatibility corpus spanning **ten deterministic fixtures** (2 positive controls and 8 negative controls across 2,500 replays, 100% expected-report agreement), including the **key-ID-mismatch** control (`results/key-id-mismatch-fixture.json`, `coap-udp-uplink`) and the **missing-signature** control (`results/missing-signature-fixture.json`, `ble-gatt-uplink`). |
+| [`results/enrollment-delta-lineage-security.json`](results/enrollment-delta-lineage-security.json) | Ordered enrollment-delta lineage artifact verifying sequential application, swapped-sequence rejection, and detached-`previous_delta_hash` rejection (human-readable summary in [`results/enrollment-delta-lineage-security.md`](results/enrollment-delta-lineage-security.md)). |
 
-# `base_registry_hash` binds the delta to the source registry snapshot.
-delta = export_enrollment_delta(
-    registry,
-    next_registry,
-    delta_signing_key="delta-root-secret",
-    delta_key_id="delta-root-v1",
-    sequence_number=1,
-)
+---
 
-updated_registry = apply_enrollment_delta(
-    registry,
-    delta,
-    delta_signing_key="delta-root-secret",
-    expected_sequence_number=1,
-)
-assert updated_registry["sensor-01"].status == "revoked"
-assert delta["delta_hash"] == enrollment_delta_hash(delta)
+## Repository Layout
+
+```text
+.
+├── docs/
+│   └── SPEC-integrity-over-levis.md      # Two-layer Integrity-over-Levis v2 specification
+├── interop/
+│   ├── go/
+│   │   ├── cmd/jetson-pqc-bench/main.go  # Static ARM64 Jetson Nano + tc netem benchmark
+│   │   ├── go.mod / go.sum               # Pure-Go cloudflare/circl + levis-go/v2
+│   │   └── main.go                       # Go interop producer & verifier (CGO_ENABLED=0)
+│   └── ts/
+│       └── verify_and_sign.mjs           # Node.js 24 native ML-DSA-44 + levis-ts-client
+├── results/                              # Checked-in JSON/MD benchmarks & deterministic fixtures
+├── scripts/
+│   ├── eval_physical_jetson_pqc.py       # Jetson Nano B01 + Parallels VM tc netem runner
+│   ├── generate_pqc_figures.py           # Publication vector chart generator
+│   └── run_three_language_interop.py     # 18/18 Python / Go / TypeScript interop runner
+├── src/iot_data_integrity_protocol/
+│   ├── crypto.py                         # OpenSSL 3.5+ PQC engine & PreloadedKeyContext
+│   ├── integrity.py                      # Record chaining, K-checkpointing, v2 bundles/deltas
+│   ├── levis_bridge.py                   # Levis v2 wire bridge, AEAD MTU framing, PoolGateway
+│   ├── pqc_eval.py                       # Host 6-experiment evaluation suite CLI
+│   ├── benchmark.py                      # Legacy 10-fixture corpus benchmark & SVG figures
+│   ├── lineage.py                        # Enrollment-delta lineage artifact generator
+│   └── demo.py                           # Registry-backed demo CLI
+├── tests/                                # 73 pytest unit, PQC, Levis v2, & security tests
+├── pyproject.toml
+└── uv.lock
 ```
 
-This incremental path is useful for revocation waves, staged key rotation, and lab sync jobs where resending the entire registry each time would be wasteful. `delta_hash` is a recorded canonical hash, so verification/application now reject deltas whose stored hash no longer matches the payload. Direct single-delta application skips previous-hash validation unless you pass `expected_previous_delta_hash=...`; ordered lineage enforcement still happens automatically in `apply_enrollment_delta_chain(...)`.
+---
 
-## Enrollment-delta lineage artifact
+## Citation & Contact
 
-> Honest limitation: this checked-in artifact is verifier-side lab evidence for ordered HMAC-authenticated delta handling under shared secrets. The published JSON/markdown outputs are secret-bearing because the embedded registries and deltas still carry shared HMAC enrollment keys. It is not a production PKI design, and it does not claim a live enrollment service or field deployment.
-
-```bash
-uv run iot-integrity-enrollment-lineage \
-  --output results/enrollment-delta-lineage-security.json \
-  --markdown-output results/enrollment-delta-lineage-security.md
-```
-
-The generator writes:
-- `results/enrollment-delta-lineage-security.json` — machine-readable HMAC-authenticated delta-lineage evidence with the exact base registry, two ordered deltas, and a detached negative-control delta
-- `results/enrollment-delta-lineage-security.md` — concise manuscript-facing note summarizing the ordered two-delta success case, swapped-sequence rejection, detached-previous-hash rejection, and the secret-bearing evidence boundary
-
-The checked-in artifact is deterministic and bounded to three verifier-side cases:
-- an ordered two-delta lineage applies successfully
-- a swapped delivery order is rejected with a sequence-number error
-- a detached `previous_delta_hash` is rejected with a lineage error
-
-## Reproducible verification fixtures
-```python
-from iot_data_integrity_protocol import export_verification_fixture, replay_verification_fixture
-
-fixture = export_verification_fixture(
-    [record],
-    fixture_id="freshness-check-01",
-    device_registry=registry,
-    require_signatures=True,
-    require_registered_devices=True,
-    reference_time="2026-03-12T19:01:00Z",
-    max_record_age_seconds=120,
-    transport_profile={
-        "name": "mqtt-qos1",
-        "max_payload_bytes": 512,
-        "estimated_overhead_bytes": 18,
-    },
-)
-
-replay = replay_verification_fixture(fixture)
-assert replay["matches_expected_report"] is True
-```
-
-These fixtures are deterministic JSON artifacts meant for manuscript appendices, regression tests, and replay-oriented benchmark inputs. They can also carry declared transport ceilings/overheads so corpus summaries can report whether a record chain fits a constrained link budget. Honest limitation: they currently preserve verifier-side signing material when you include `signing_keys` or registry entries with shared HMAC secrets, so they are lab artifacts rather than production-safe evidence bundles.
-
-## Benchmark corpus summaries
-When you have more than one fixture, the corpus runner emits both machine-readable JSON and a markdown table that can drop directly into paper notes:
-
-```bash
-uv run iot-integrity-benchmark-corpus \
-  results/latest-verification-fixture.json \
-  results/replay-window-fixture.json \
-  results/future-skew-fixture.json \
-  results/enrollment-expired-fixture.json \
-  results/asymmetric-enrollment-fixture.json \
-  results/deep-fragmented-fixture.json \
-  results/non-monotonic-fixture.json \
-  results/untrusted-anchor-fixture.json \
-  results/key-id-mismatch-fixture.json \
-  results/missing-signature-fixture.json \
-  --iterations 250 \
-  --warmup-iterations 20 \
-  --output results/latest-corpus-benchmark.json \
-  --markdown-output results/latest-corpus-benchmark.md
-```
-
-This is useful for showing how different verifier policies, record-chain shapes, or declared transport envelopes affect replay latency without manually stitching together per-fixture runs. The current checked-in corpus now spans ten deterministic fixtures: two verifier-ok paths (the original baseline plus the five-record fragmented success case) alongside explicit stale-timestamp, future-timestamp, key-ID-mismatch, missing-signature, enrollment-expiry, asymmetric-enrollment not-yet-valid, non-monotonic timestamp regression, and untrusted-anchor rejection cases. The `lab-deep-fragmented-ok-chain` fixture still pushes corpus depth to five records while intentionally overrunning a 180-byte BLE-mesh payload ceiling, so the manuscript can show that verification can still succeed even when transport fragmentation pressure is severe; the evidence is still simulator-grade and says nothing about actual radio reliability. The `lab-untrusted-anchor-rejected` fixture adds the first negative trusted-anchor outcome to the checked-in corpus, exercising anchor gating with a single-record NB-IoT profile that still fits its declared payload ceiling. The `lab-key-id-mismatch-rejected` fixture adds a single-record `coap-udp-uplink` negative control for an enrolled key-ID mismatch while still fitting its declared payload budget. The new `lab-missing-signature-rejected` fixture adds an unsigned-record authenticity failure under a single-record `ble-gatt-uplink` profile, making the corpus carry an explicit missing-HMAC negative control instead of inferring signature enforcement only from policy metadata. The new `lab-non-monotonic-tail` fixture adds the first checked-in monotonicity failure, exercising a late-chain timestamp regression on a three-record private-5G replay that still fits its declared payload ceiling. The asymmetric fixture still carries a three-device registry (including an unused revoked spare and a future-activation enrollment window), replays a three-record chain with partial verification success (`verified_records=2`), and keeps the corpus honest about how little mixed-status enrollment evidence exists today: exactly one mixed-status fixture. The corpus summary now also reports verifier-ok coverage, expected-report match rates, observed issue codes, issue coverage (`fixtures with issues`, `issue codes/fixture`, and per-code fixture counts), and enrollment coverage (`devices/fixture`, `windowed fixtures`, `mixed-status fixtures`, `unused registry entries`, and aggregate status totals) alongside per-fixture record depth, fragmentation pressure (`max frags/record`), and explicit payload overrun evidence (`records over budget`, `max payload excess bytes`, and `total payload excess bytes`) so constrained-link failures are visible as positive over-budget counts and cumulative pressure, not only as a negative margin.
-
-## Manuscript-ready figure pack
-`iot-integrity-manuscript` converts a corpus benchmark JSON artifact into deterministic SVGs plus figure notes:
-
-```bash
-uv run iot-integrity-manuscript \
-  results/latest-corpus-benchmark.json \
-  --output-dir results/latest-corpus-figures
-```
-
-The current figure pack writes:
-- `corpus-shape-by-fixture.svg` — per-fixture record depth with annotated estimated wire bytes so the manuscript can show how shallow or diverse the corpus actually is
-- `latency-by-fixture.svg` — mean and p95 replay latency bars for each fixture
-- `throughput-by-fixture.svg` — throughput bars with expected-report agreement markers
-- `transport-budget-by-fixture.svg` — maximum per-record payload utilization against each declared transport ceiling, with per-fixture margin/excess labels for explicit over-budget cases
-- `verification-outcomes-by-fixture.svg` — verifier-ok vs expected-report match rates, with per-fixture issue-code labels from the last replay report
-- `policy-coverage-by-fixture.svg` — verifier-policy heatmap showing which fixtures actually exercise HMAC-tag checks, registry checks, anchors, monotonicity, freshness, and future-skew guards
-- `control-issue-coverage.svg` — fixture-level control/issue co-coverage matrix showing where active verifier controls overlap with observed negative issue codes; honest limitation: this is coverage evidence, not causal attribution
-- `enrollment-coverage-by-fixture.svg` — per-fixture used devices vs unused registry entries vs validity-windowed enrollments, so asymmetric enrollment evidence is visible instead of implied by registry size alone
-- `figure-notes.md` — honest manuscript notes on corpus size, declared transport envelopes, verifier-policy coverage, control/issue co-coverage limits, explicit over-budget pressure, verifier outcome coverage, simulator-only evidence depth, and remaining gaps
-
-Honest limitation: these visuals summarize deterministic replay fixtures, not hardware-in-the-loop or field telemetry evidence.
-
-## Next build targets
-- transport profiles for constrained devices
-- asymmetric / PKI-backed enrollment distribution so verifier artifacts do not need to carry shared HMAC secrets
-- broader corpus diversity (longer chains, transport variants, and hardware-timed validation) to strengthen manuscript claims beyond simulator-grade replay data
+If you build on this protocol or benchmark suite, please cite the accompanying manuscript and software repository. Correspondence: `justice.agyemang@knust.edu.gh` (ORCID: [0000-0002-9949-3823](https://orcid.org/0000-0002-9949-3823)).

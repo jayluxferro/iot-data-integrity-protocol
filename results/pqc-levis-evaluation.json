@@ -1,0 +1,2933 @@
+{
+  "schema": "iot-pqc-levis-evaluation/v2",
+  "generated_at": "2026-12-19T15:49:15.302312Z",
+  "openssl_version": "OpenSSL 3.5.10 1 Dec 2026",
+  "experiment_1_primitives": [
+    {
+      "algorithm": "hmac-sha256",
+      "asymmetric": false,
+      "post_quantum": true,
+      "iterations": 300,
+      "keygen_iterations": 50,
+      "raw_signature_bytes": 32,
+      "encoded_signature_bytes": 64,
+      "raw_public_key_bytes": 0,
+      "spki_der_public_key_bytes": 0,
+      "pkcs8_der_private_key_bytes": 64,
+      "keygen": {
+        "mean_us": 1.6,
+        "stdev_us": 0.42,
+        "p50_us": 1.5,
+        "p95_us": 1.67,
+        "ops_per_sec": 626943.5
+      },
+      "sign": {
+        "mean_us": 0.95,
+        "stdev_us": 0.11,
+        "p50_us": 0.96,
+        "p95_us": 1.0,
+        "ops_per_sec": 1048899.7
+      },
+      "verify": {
+        "mean_us": 0.98,
+        "stdev_us": 0.07,
+        "p50_us": 0.96,
+        "p95_us": 1.08,
+        "ops_per_sec": 1022697.1
+      },
+      "sign_preloaded": {
+        "mean_us": 0.92,
+        "stdev_us": 0.06,
+        "p50_us": 0.92,
+        "p95_us": 1.0,
+        "ops_per_sec": 1086929.0
+      },
+      "verify_preloaded": {
+        "mean_us": 0.95,
+        "stdev_us": 0.07,
+        "p50_us": 0.92,
+        "p95_us": 1.04,
+        "ops_per_sec": 1052465.4
+      }
+    },
+    {
+      "algorithm": "ed25519",
+      "asymmetric": true,
+      "post_quantum": false,
+      "iterations": 300,
+      "keygen_iterations": 50,
+      "raw_signature_bytes": 64,
+      "encoded_signature_bytes": 88,
+      "raw_public_key_bytes": 32,
+      "spki_der_public_key_bytes": 44,
+      "pkcs8_der_private_key_bytes": 48,
+      "keygen": {
+        "mean_us": 43.15,
+        "stdev_us": 9.23,
+        "p50_us": 41.5,
+        "p95_us": 51.04,
+        "ops_per_sec": 23172.3
+      },
+      "sign": {
+        "mean_us": 41.9,
+        "stdev_us": 1.33,
+        "p50_us": 41.58,
+        "p95_us": 44.58,
+        "ops_per_sec": 23863.8
+      },
+      "verify": {
+        "mean_us": 50.34,
+        "stdev_us": 10.42,
+        "p50_us": 48.96,
+        "p95_us": 53.67,
+        "ops_per_sec": 19864.8
+      },
+      "sign_preloaded": {
+        "mean_us": 20.04,
+        "stdev_us": 0.74,
+        "p50_us": 19.83,
+        "p95_us": 22.12,
+        "ops_per_sec": 49905.1
+      },
+      "verify_preloaded": {
+        "mean_us": 43.45,
+        "stdev_us": 1.26,
+        "p50_us": 42.96,
+        "p95_us": 46.17,
+        "ops_per_sec": 23016.6
+      }
+    },
+    {
+      "algorithm": "ml-dsa-44",
+      "asymmetric": true,
+      "post_quantum": true,
+      "iterations": 300,
+      "keygen_iterations": 50,
+      "raw_signature_bytes": 2420,
+      "encoded_signature_bytes": 3228,
+      "raw_public_key_bytes": 1312,
+      "spki_der_public_key_bytes": 1334,
+      "pkcs8_der_private_key_bytes": 2626,
+      "keygen": {
+        "mean_us": 76.29,
+        "stdev_us": 3.06,
+        "p50_us": 74.96,
+        "p95_us": 83.0,
+        "ops_per_sec": 13107.9
+      },
+      "sign": {
+        "mean_us": 328.32,
+        "stdev_us": 162.88,
+        "p50_us": 272.83,
+        "p95_us": 654.54,
+        "ops_per_sec": 3045.8
+      },
+      "verify": {
+        "mean_us": 62.45,
+        "stdev_us": 13.03,
+        "p50_us": 61.08,
+        "p95_us": 67.75,
+        "ops_per_sec": 16013.3
+      },
+      "sign_preloaded": {
+        "mean_us": 280.47,
+        "stdev_us": 169.84,
+        "p50_us": 222.38,
+        "p95_us": 589.46,
+        "ops_per_sec": 3565.4
+      },
+      "verify_preloaded": {
+        "mean_us": 53.44,
+        "stdev_us": 4.5,
+        "p50_us": 52.58,
+        "p95_us": 60.04,
+        "ops_per_sec": 18712.9
+      }
+    },
+    {
+      "algorithm": "ml-dsa-65",
+      "asymmetric": true,
+      "post_quantum": true,
+      "iterations": 300,
+      "keygen_iterations": 50,
+      "raw_signature_bytes": 3309,
+      "encoded_signature_bytes": 4412,
+      "raw_public_key_bytes": 1952,
+      "spki_der_public_key_bytes": 1974,
+      "pkcs8_der_private_key_bytes": 4098,
+      "keygen": {
+        "mean_us": 117.44,
+        "stdev_us": 11.12,
+        "p50_us": 115.58,
+        "p95_us": 140.96,
+        "ops_per_sec": 8514.8
+      },
+      "sign": {
+        "mean_us": 526.47,
+        "stdev_us": 257.86,
+        "p50_us": 461.08,
+        "p95_us": 1040.08,
+        "ops_per_sec": 1899.5
+      },
+      "verify": {
+        "mean_us": 90.74,
+        "stdev_us": 14.59,
+        "p50_us": 88.75,
+        "p95_us": 95.08,
+        "ops_per_sec": 11021.0
+      },
+      "sign_preloaded": {
+        "mean_us": 446.35,
+        "stdev_us": 277.45,
+        "p50_us": 372.08,
+        "p95_us": 1011.67,
+        "ops_per_sec": 2240.4
+      },
+      "verify_preloaded": {
+        "mean_us": 80.13,
+        "stdev_us": 7.0,
+        "p50_us": 78.46,
+        "p95_us": 88.92,
+        "ops_per_sec": 12479.1
+      }
+    },
+    {
+      "algorithm": "ml-dsa-87",
+      "asymmetric": true,
+      "post_quantum": true,
+      "iterations": 300,
+      "keygen_iterations": 50,
+      "raw_signature_bytes": 4627,
+      "encoded_signature_bytes": 6172,
+      "raw_public_key_bytes": 2592,
+      "spki_der_public_key_bytes": 2614,
+      "pkcs8_der_private_key_bytes": 4962,
+      "keygen": {
+        "mean_us": 144.02,
+        "stdev_us": 3.93,
+        "p50_us": 143.46,
+        "p95_us": 148.71,
+        "ops_per_sec": 6943.6
+      },
+      "sign": {
+        "mean_us": 679.79,
+        "stdev_us": 345.99,
+        "p50_us": 573.08,
+        "p95_us": 1390.0,
+        "ops_per_sec": 1471.0
+      },
+      "verify": {
+        "mean_us": 140.42,
+        "stdev_us": 20.51,
+        "p50_us": 137.79,
+        "p95_us": 151.79,
+        "ops_per_sec": 7121.4
+      },
+      "sign_preloaded": {
+        "mean_us": 543.65,
+        "stdev_us": 327.85,
+        "p50_us": 451.38,
+        "p95_us": 1278.33,
+        "ops_per_sec": 1839.4
+      },
+      "verify_preloaded": {
+        "mean_us": 125.21,
+        "stdev_us": 9.61,
+        "p50_us": 123.42,
+        "p95_us": 136.42,
+        "ops_per_sec": 7986.4
+      }
+    },
+    {
+      "algorithm": "ed25519+ml-dsa-44",
+      "asymmetric": true,
+      "post_quantum": true,
+      "iterations": 300,
+      "keygen_iterations": 50,
+      "raw_signature_bytes": 2484,
+      "encoded_signature_bytes": 3345,
+      "raw_public_key_bytes": 1344,
+      "spki_der_public_key_bytes": 1378,
+      "pkcs8_der_private_key_bytes": 2674,
+      "keygen": {
+        "mean_us": 128.39,
+        "stdev_us": 5.49,
+        "p50_us": 125.88,
+        "p95_us": 142.46,
+        "ops_per_sec": 7789.0
+      },
+      "sign": {
+        "mean_us": 437.55,
+        "stdev_us": 197.59,
+        "p50_us": 363.62,
+        "p95_us": 788.21,
+        "ops_per_sec": 2285.4
+      },
+      "verify": {
+        "mean_us": 127.31,
+        "stdev_us": 16.45,
+        "p50_us": 123.75,
+        "p95_us": 139.33,
+        "ops_per_sec": 7854.8
+      },
+      "sign_preloaded": {
+        "mean_us": 294.88,
+        "stdev_us": 173.92,
+        "p50_us": 242.96,
+        "p95_us": 616.38,
+        "ops_per_sec": 3391.2
+      },
+      "verify_preloaded": {
+        "mean_us": 104.16,
+        "stdev_us": 2.96,
+        "p50_us": 102.96,
+        "p95_us": 109.88,
+        "ops_per_sec": 9600.5
+      }
+    },
+    {
+      "algorithm": "slh-dsa-sha2-128s",
+      "asymmetric": true,
+      "post_quantum": true,
+      "iterations": 12,
+      "keygen_iterations": 8,
+      "raw_signature_bytes": 7856,
+      "encoded_signature_bytes": 10476,
+      "raw_public_key_bytes": 32,
+      "spki_der_public_key_bytes": 50,
+      "pkcs8_der_private_key_bytes": 84,
+      "keygen": {
+        "mean_us": 18193.4,
+        "stdev_us": 215.3,
+        "p50_us": 18197.96,
+        "p95_us": 18551.58,
+        "ops_per_sec": 55.0
+      },
+      "sign": {
+        "mean_us": 137336.76,
+        "stdev_us": 3992.58,
+        "p50_us": 138430.75,
+        "p95_us": 142767.67,
+        "ops_per_sec": 7.3
+      },
+      "verify": {
+        "mean_us": 190.11,
+        "stdev_us": 19.46,
+        "p50_us": 186.17,
+        "p95_us": 238.0,
+        "ops_per_sec": 5260.1
+      },
+      "sign_preloaded": {
+        "mean_us": 142988.65,
+        "stdev_us": 5025.91,
+        "p50_us": 143358.62,
+        "p95_us": 151604.75,
+        "ops_per_sec": 7.0
+      },
+      "verify_preloaded": {
+        "mean_us": 131.56,
+        "stdev_us": 8.51,
+        "p50_us": 130.46,
+        "p95_us": 152.62,
+        "ops_per_sec": 7601.4
+      }
+    }
+  ],
+  "experiment_2_fragmentation_and_amortization": {
+    "chain_length": 50,
+    "default_mtu": 1200,
+    "repetitions": 30,
+    "single_record_cliff": [
+      {
+        "algorithm": "hmac-sha256",
+        "record_json_bytes": 381,
+        "by_mtu": {
+          "128": {
+            "mtu_bytes": 128,
+            "levis_header_bytes_per_fragment": 39,
+            "fragment_count": 8,
+            "total_wire_bytes": 947,
+            "total_header_bytes": 312,
+            "total_payload_bytes": 635,
+            "header_overhead_pct": 32.946,
+            "max_fragment_bytes": 128,
+            "fits_single_levis_packet": false,
+            "record_count": 1,
+            "wire_bytes_per_record": 947.0,
+            "fragments_per_record": 8.0,
+            "batch_delivery_success_pct": {
+              "1pct": 92.2745,
+              "5pct": 66.342,
+              "10pct": 43.0467
+            },
+            "expected_whole_batch_tx_fragments": {
+              "1pct": 8.67,
+              "5pct": 12.059,
+              "10pct": 18.584
+            }
+          },
+          "256": {
+            "mtu_bytes": 256,
+            "levis_header_bytes_per_fragment": 39,
+            "fragment_count": 3,
+            "total_wire_bytes": 752,
+            "total_header_bytes": 117,
+            "total_payload_bytes": 635,
+            "header_overhead_pct": 15.559,
+            "max_fragment_bytes": 256,
+            "fits_single_levis_packet": false,
+            "record_count": 1,
+            "wire_bytes_per_record": 752.0,
+            "fragments_per_record": 3.0,
+            "batch_delivery_success_pct": {
+              "1pct": 97.0299,
+              "5pct": 85.7375,
+              "10pct": 72.9
+            },
+            "expected_whole_batch_tx_fragments": {
+              "1pct": 3.092,
+              "5pct": 3.499,
+              "10pct": 4.115
+            }
+          },
+          "512": {
+            "mtu_bytes": 512,
+            "levis_header_bytes_per_fragment": 39,
+            "fragment_count": 2,
+            "total_wire_bytes": 713,
+            "total_header_bytes": 78,
+            "total_payload_bytes": 635,
+            "header_overhead_pct": 10.94,
+            "max_fragment_bytes": 512,
+            "fits_single_levis_packet": false,
+            "record_count": 1,
+            "wire_bytes_per_record": 713.0,
+            "fragments_per_record": 2.0,
+            "batch_delivery_success_pct": {
+              "1pct": 98.01,
+              "5pct": 90.25,
+              "10pct": 81.0
+            },
+            "expected_whole_batch_tx_fragments": {
+              "1pct": 2.041,
+              "5pct": 2.216,
+              "10pct": 2.469
+            }
+          },
+          "1200": {
+            "mtu_bytes": 1200,
+            "levis_header_bytes_per_fragment": 39,
+            "fragment_count": 1,
+            "total_wire_bytes": 674,
+            "total_header_bytes": 39,
+            "total_payload_bytes": 635,
+            "header_overhead_pct": 5.786,
+            "max_fragment_bytes": 674,
+            "fits_single_levis_packet": true,
+            "record_count": 1,
+            "wire_bytes_per_record": 674.0,
+            "fragments_per_record": 1.0,
+            "batch_delivery_success_pct": {
+              "1pct": 99.0,
+              "5pct": 95.0,
+              "10pct": 90.0
+            },
+            "expected_whole_batch_tx_fragments": {
+              "1pct": 1.01,
+              "5pct": 1.053,
+              "10pct": 1.111
+            }
+          }
+        }
+      },
+      {
+        "algorithm": "ed25519",
+        "record_json_bytes": 397,
+        "by_mtu": {
+          "128": {
+            "mtu_bytes": 128,
+            "levis_header_bytes_per_fragment": 39,
+            "fragment_count": 8,
+            "total_wire_bytes": 959,
+            "total_header_bytes": 312,
+            "total_payload_bytes": 647,
+            "header_overhead_pct": 32.534,
+            "max_fragment_bytes": 128,
+            "fits_single_levis_packet": false,
+            "record_count": 1,
+            "wire_bytes_per_record": 959.0,
+            "fragments_per_record": 8.0,
+            "batch_delivery_success_pct": {
+              "1pct": 92.2745,
+              "5pct": 66.342,
+              "10pct": 43.0467
+            },
+            "expected_whole_batch_tx_fragments": {
+              "1pct": 8.67,
+              "5pct": 12.059,
+              "10pct": 18.584
+            }
+          },
+          "256": {
+            "mtu_bytes": 256,
+            "levis_header_bytes_per_fragment": 39,
+            "fragment_count": 3,
+            "total_wire_bytes": 764,
+            "total_header_bytes": 117,
+            "total_payload_bytes": 647,
+            "header_overhead_pct": 15.314,
+            "max_fragment_bytes": 256,
+            "fits_single_levis_packet": false,
+            "record_count": 1,
+            "wire_bytes_per_record": 764.0,
+            "fragments_per_record": 3.0,
+            "batch_delivery_success_pct": {
+              "1pct": 97.0299,
+              "5pct": 85.7375,
+              "10pct": 72.9
+            },
+            "expected_whole_batch_tx_fragments": {
+              "1pct": 3.092,
+              "5pct": 3.499,
+              "10pct": 4.115
+            }
+          },
+          "512": {
+            "mtu_bytes": 512,
+            "levis_header_bytes_per_fragment": 39,
+            "fragment_count": 2,
+            "total_wire_bytes": 725,
+            "total_header_bytes": 78,
+            "total_payload_bytes": 647,
+            "header_overhead_pct": 10.759,
+            "max_fragment_bytes": 512,
+            "fits_single_levis_packet": false,
+            "record_count": 1,
+            "wire_bytes_per_record": 725.0,
+            "fragments_per_record": 2.0,
+            "batch_delivery_success_pct": {
+              "1pct": 98.01,
+              "5pct": 90.25,
+              "10pct": 81.0
+            },
+            "expected_whole_batch_tx_fragments": {
+              "1pct": 2.041,
+              "5pct": 2.216,
+              "10pct": 2.469
+            }
+          },
+          "1200": {
+            "mtu_bytes": 1200,
+            "levis_header_bytes_per_fragment": 39,
+            "fragment_count": 1,
+            "total_wire_bytes": 686,
+            "total_header_bytes": 39,
+            "total_payload_bytes": 647,
+            "header_overhead_pct": 5.685,
+            "max_fragment_bytes": 686,
+            "fits_single_levis_packet": true,
+            "record_count": 1,
+            "wire_bytes_per_record": 686.0,
+            "fragments_per_record": 1.0,
+            "batch_delivery_success_pct": {
+              "1pct": 99.0,
+              "5pct": 95.0,
+              "10pct": 90.0
+            },
+            "expected_whole_batch_tx_fragments": {
+              "1pct": 1.01,
+              "5pct": 1.053,
+              "10pct": 1.111
+            }
+          }
+        }
+      },
+      {
+        "algorithm": "ml-dsa-44",
+        "record_json_bytes": 3541,
+        "by_mtu": {
+          "128": {
+            "mtu_bytes": 128,
+            "levis_header_bytes_per_fragment": 39,
+            "fragment_count": 43,
+            "total_wire_bytes": 5470,
+            "total_header_bytes": 1677,
+            "total_payload_bytes": 3793,
+            "header_overhead_pct": 30.658,
+            "max_fragment_bytes": 128,
+            "fits_single_levis_packet": false,
+            "record_count": 1,
+            "wire_bytes_per_record": 5470.0,
+            "fragments_per_record": 43.0,
+            "batch_delivery_success_pct": {
+              "1pct": 64.9103,
+              "5pct": 11.0183,
+              "10pct": 1.0775
+            },
+            "expected_whole_batch_tx_fragments": {
+              "1pct": 66.245,
+              "5pct": 390.259,
+              "10pct": 3990.622
+            }
+          },
+          "256": {
+            "mtu_bytes": 256,
+            "levis_header_bytes_per_fragment": 39,
+            "fragment_count": 18,
+            "total_wire_bytes": 4495,
+            "total_header_bytes": 702,
+            "total_payload_bytes": 3793,
+            "header_overhead_pct": 15.617,
+            "max_fragment_bytes": 256,
+            "fits_single_levis_packet": false,
+            "record_count": 1,
+            "wire_bytes_per_record": 4495.0,
+            "fragments_per_record": 18.0,
+            "batch_delivery_success_pct": {
+              "1pct": 83.4514,
+              "5pct": 39.7214,
+              "10pct": 15.0095
+            },
+            "expected_whole_batch_tx_fragments": {
+              "1pct": 21.569,
+              "5pct": 45.316,
+              "10pct": 119.924
+            }
+          },
+          "512": {
+            "mtu_bytes": 512,
+            "levis_header_bytes_per_fragment": 39,
+            "fragment_count": 9,
+            "total_wire_bytes": 4144,
+            "total_header_bytes": 351,
+            "total_payload_bytes": 3793,
+            "header_overhead_pct": 8.47,
+            "max_fragment_bytes": 512,
+            "fits_single_levis_packet": false,
+            "record_count": 1,
+            "wire_bytes_per_record": 4144.0,
+            "fragments_per_record": 9.0,
+            "batch_delivery_success_pct": {
+              "1pct": 91.3517,
+              "5pct": 63.0249,
+              "10pct": 38.742
+            },
+            "expected_whole_batch_tx_fragments": {
+              "1pct": 9.852,
+              "5pct": 14.28,
+              "10pct": 23.231
+            }
+          },
+          "1200": {
+            "mtu_bytes": 1200,
+            "levis_header_bytes_per_fragment": 39,
+            "fragment_count": 4,
+            "total_wire_bytes": 3949,
+            "total_header_bytes": 156,
+            "total_payload_bytes": 3793,
+            "header_overhead_pct": 3.95,
+            "max_fragment_bytes": 1200,
+            "fits_single_levis_packet": false,
+            "record_count": 1,
+            "wire_bytes_per_record": 3949.0,
+            "fragments_per_record": 4.0,
+            "batch_delivery_success_pct": {
+              "1pct": 96.0596,
+              "5pct": 81.4506,
+              "10pct": 65.61
+            },
+            "expected_whole_batch_tx_fragments": {
+              "1pct": 4.164,
+              "5pct": 4.911,
+              "10pct": 6.097
+            }
+          }
+        }
+      },
+      {
+        "algorithm": "ml-dsa-65",
+        "record_json_bytes": 4725,
+        "by_mtu": {
+          "128": {
+            "mtu_bytes": 128,
+            "levis_header_bytes_per_fragment": 39,
+            "fragment_count": 56,
+            "total_wire_bytes": 7161,
+            "total_header_bytes": 2184,
+            "total_payload_bytes": 4977,
+            "header_overhead_pct": 30.499,
+            "max_fragment_bytes": 128,
+            "fits_single_levis_packet": false,
+            "record_count": 1,
+            "wire_bytes_per_record": 7161.0,
+            "fragments_per_record": 56.0,
+            "batch_delivery_success_pct": {
+              "1pct": 56.9601,
+              "5pct": 5.6562,
+              "10pct": 0.2739
+            },
+            "expected_whole_batch_tx_fragments": {
+              "1pct": 98.314,
+              "5pct": 990.071,
+              "10pct": 20445.96
+            }
+          },
+          "256": {
+            "mtu_bytes": 256,
+            "levis_header_bytes_per_fragment": 39,
+            "fragment_count": 23,
+            "total_wire_bytes": 5874,
+            "total_header_bytes": 897,
+            "total_payload_bytes": 4977,
+            "header_overhead_pct": 15.271,
+            "max_fragment_bytes": 256,
+            "fits_single_levis_packet": false,
+            "record_count": 1,
+            "wire_bytes_per_record": 5874.0,
+            "fragments_per_record": 23.0,
+            "batch_delivery_success_pct": {
+              "1pct": 79.3614,
+              "5pct": 30.7357,
+              "10pct": 8.8629
+            },
+            "expected_whole_batch_tx_fragments": {
+              "1pct": 28.981,
+              "5pct": 74.832,
+              "10pct": 259.508
+            }
+          },
+          "512": {
+            "mtu_bytes": 512,
+            "levis_header_bytes_per_fragment": 39,
+            "fragment_count": 11,
+            "total_wire_bytes": 5406,
+            "total_header_bytes": 429,
+            "total_payload_bytes": 4977,
+            "header_overhead_pct": 7.936,
+            "max_fragment_bytes": 512,
+            "fits_single_levis_packet": false,
+            "record_count": 1,
+            "wire_bytes_per_record": 5406.0,
+            "fragments_per_record": 11.0,
+            "batch_delivery_success_pct": {
+              "1pct": 89.5338,
+              "5pct": 56.88,
+              "10pct": 31.3811
+            },
+            "expected_whole_batch_tx_fragments": {
+              "1pct": 12.286,
+              "5pct": 19.339,
+              "10pct": 35.053
+            }
+          },
+          "1200": {
+            "mtu_bytes": 1200,
+            "levis_header_bytes_per_fragment": 39,
+            "fragment_count": 5,
+            "total_wire_bytes": 5172,
+            "total_header_bytes": 195,
+            "total_payload_bytes": 4977,
+            "header_overhead_pct": 3.77,
+            "max_fragment_bytes": 1200,
+            "fits_single_levis_packet": false,
+            "record_count": 1,
+            "wire_bytes_per_record": 5172.0,
+            "fragments_per_record": 5.0,
+            "batch_delivery_success_pct": {
+              "1pct": 95.099,
+              "5pct": 77.3781,
+              "10pct": 59.049
+            },
+            "expected_whole_batch_tx_fragments": {
+              "1pct": 5.258,
+              "5pct": 6.462,
+              "10pct": 8.468
+            }
+          }
+        }
+      },
+      {
+        "algorithm": "ml-dsa-87",
+        "record_json_bytes": 6485,
+        "by_mtu": {
+          "128": {
+            "mtu_bytes": 128,
+            "levis_header_bytes_per_fragment": 39,
+            "fragment_count": 76,
+            "total_wire_bytes": 9701,
+            "total_header_bytes": 2964,
+            "total_payload_bytes": 6737,
+            "header_overhead_pct": 30.554,
+            "max_fragment_bytes": 128,
+            "fits_single_levis_packet": false,
+            "record_count": 1,
+            "wire_bytes_per_record": 9701.0,
+            "fragments_per_record": 76.0,
+            "batch_delivery_success_pct": {
+              "1pct": 46.5881,
+              "5pct": 2.0277,
+              "10pct": 0.0333
+            },
+            "expected_whole_batch_tx_fragments": {
+              "1pct": 163.132,
+              "5pct": 3748.173,
+              "10pct": 228235.331
+            }
+          },
+          "256": {
+            "mtu_bytes": 256,
+            "levis_header_bytes_per_fragment": 39,
+            "fragment_count": 32,
+            "total_wire_bytes": 7985,
+            "total_header_bytes": 1248,
+            "total_payload_bytes": 6737,
+            "header_overhead_pct": 15.629,
+            "max_fragment_bytes": 256,
+            "fits_single_levis_packet": false,
+            "record_count": 1,
+            "wire_bytes_per_record": 7985.0,
+            "fragments_per_record": 32.0,
+            "batch_delivery_success_pct": {
+              "1pct": 72.498,
+              "5pct": 19.3711,
+              "10pct": 3.4337
+            },
+            "expected_whole_batch_tx_fragments": {
+              "1pct": 44.139,
+              "5pct": 165.194,
+              "10pct": 931.944
+            }
+          },
+          "512": {
+            "mtu_bytes": 512,
+            "levis_header_bytes_per_fragment": 39,
+            "fragment_count": 15,
+            "total_wire_bytes": 7322,
+            "total_header_bytes": 585,
+            "total_payload_bytes": 6737,
+            "header_overhead_pct": 7.99,
+            "max_fragment_bytes": 512,
+            "fits_single_levis_packet": false,
+            "record_count": 1,
+            "wire_bytes_per_record": 7322.0,
+            "fragments_per_record": 15.0,
+            "batch_delivery_success_pct": {
+              "1pct": 86.0058,
+              "5pct": 46.3291,
+              "10pct": 20.5891
+            },
+            "expected_whole_batch_tx_fragments": {
+              "1pct": 17.441,
+              "5pct": 32.377,
+              "10pct": 72.854
+            }
+          },
+          "1200": {
+            "mtu_bytes": 1200,
+            "levis_header_bytes_per_fragment": 39,
+            "fragment_count": 6,
+            "total_wire_bytes": 6971,
+            "total_header_bytes": 234,
+            "total_payload_bytes": 6737,
+            "header_overhead_pct": 3.357,
+            "max_fragment_bytes": 1200,
+            "fits_single_levis_packet": false,
+            "record_count": 1,
+            "wire_bytes_per_record": 6971.0,
+            "fragments_per_record": 6.0,
+            "batch_delivery_success_pct": {
+              "1pct": 94.148,
+              "5pct": 73.5092,
+              "10pct": 53.1441
+            },
+            "expected_whole_batch_tx_fragments": {
+              "1pct": 6.373,
+              "5pct": 8.162,
+              "10pct": 11.29
+            }
+          }
+        }
+      },
+      {
+        "algorithm": "ed25519+ml-dsa-44",
+        "record_json_bytes": 3682,
+        "by_mtu": {
+          "128": {
+            "mtu_bytes": 128,
+            "levis_header_bytes_per_fragment": 39,
+            "fragment_count": 45,
+            "total_wire_bytes": 5713,
+            "total_header_bytes": 1755,
+            "total_payload_bytes": 3958,
+            "header_overhead_pct": 30.719,
+            "max_fragment_bytes": 128,
+            "fits_single_levis_packet": false,
+            "record_count": 1,
+            "wire_bytes_per_record": 5713.0,
+            "fragments_per_record": 45.0,
+            "batch_delivery_success_pct": {
+              "1pct": 63.6185,
+              "5pct": 9.944,
+              "10pct": 0.8728
+            },
+            "expected_whole_batch_tx_fragments": {
+              "1pct": 70.734,
+              "5pct": 452.533,
+              "10pct": 5155.842
+            }
+          },
+          "256": {
+            "mtu_bytes": 256,
+            "levis_header_bytes_per_fragment": 39,
+            "fragment_count": 19,
+            "total_wire_bytes": 4699,
+            "total_header_bytes": 741,
+            "total_payload_bytes": 3958,
+            "header_overhead_pct": 15.769,
+            "max_fragment_bytes": 256,
+            "fits_single_levis_packet": false,
+            "record_count": 1,
+            "wire_bytes_per_record": 4699.0,
+            "fragments_per_record": 19.0,
+            "batch_delivery_success_pct": {
+              "1pct": 82.6169,
+              "5pct": 37.7354,
+              "10pct": 13.5085
+            },
+            "expected_whole_batch_tx_fragments": {
+              "1pct": 22.998,
+              "5pct": 50.351,
+              "10pct": 140.652
+            }
+          },
+          "512": {
+            "mtu_bytes": 512,
+            "levis_header_bytes_per_fragment": 39,
+            "fragment_count": 9,
+            "total_wire_bytes": 4309,
+            "total_header_bytes": 351,
+            "total_payload_bytes": 3958,
+            "header_overhead_pct": 8.146,
+            "max_fragment_bytes": 512,
+            "fits_single_levis_packet": false,
+            "record_count": 1,
+            "wire_bytes_per_record": 4309.0,
+            "fragments_per_record": 9.0,
+            "batch_delivery_success_pct": {
+              "1pct": 91.3517,
+              "5pct": 63.0249,
+              "10pct": 38.742
+            },
+            "expected_whole_batch_tx_fragments": {
+              "1pct": 9.852,
+              "5pct": 14.28,
+              "10pct": 23.231
+            }
+          },
+          "1200": {
+            "mtu_bytes": 1200,
+            "levis_header_bytes_per_fragment": 39,
+            "fragment_count": 4,
+            "total_wire_bytes": 4114,
+            "total_header_bytes": 156,
+            "total_payload_bytes": 3958,
+            "header_overhead_pct": 3.792,
+            "max_fragment_bytes": 1200,
+            "fits_single_levis_packet": false,
+            "record_count": 1,
+            "wire_bytes_per_record": 4114.0,
+            "fragments_per_record": 4.0,
+            "batch_delivery_success_pct": {
+              "1pct": 96.0596,
+              "5pct": 81.4506,
+              "10pct": 65.61
+            },
+            "expected_whole_batch_tx_fragments": {
+              "1pct": 4.164,
+              "5pct": 4.911,
+              "10pct": 6.097
+            }
+          }
+        }
+      },
+      {
+        "algorithm": "slh-dsa-sha2-128s",
+        "record_json_bytes": 10805,
+        "by_mtu": {
+          "128": {
+            "mtu_bytes": 128,
+            "levis_header_bytes_per_fragment": 39,
+            "fragment_count": 125,
+            "total_wire_bytes": 15940,
+            "total_header_bytes": 4875,
+            "total_payload_bytes": 11065,
+            "header_overhead_pct": 30.583,
+            "max_fragment_bytes": 128,
+            "fits_single_levis_packet": false,
+            "record_count": 1,
+            "wire_bytes_per_record": 15940.0,
+            "fragments_per_record": 125.0,
+            "batch_delivery_success_pct": {
+              "1pct": 28.4708,
+              "5pct": 0.1642,
+              "10pct": 0.0002
+            },
+            "expected_whole_batch_tx_fragments": {
+              "1pct": 439.047,
+              "5pct": 76113.09,
+              "10pct": 65553567.745
+            }
+          },
+          "256": {
+            "mtu_bytes": 256,
+            "levis_header_bytes_per_fragment": 39,
+            "fragment_count": 51,
+            "total_wire_bytes": 13054,
+            "total_header_bytes": 1989,
+            "total_payload_bytes": 11065,
+            "header_overhead_pct": 15.237,
+            "max_fragment_bytes": 256,
+            "fits_single_levis_packet": false,
+            "record_count": 1,
+            "wire_bytes_per_record": 13054.0,
+            "fragments_per_record": 51.0,
+            "batch_delivery_success_pct": {
+              "1pct": 59.8956,
+              "5pct": 7.3098,
+              "10pct": 0.4638
+            },
+            "expected_whole_batch_tx_fragments": {
+              "1pct": 85.148,
+              "5pct": 697.696,
+              "10pct": 10995.176
+            }
+          },
+          "512": {
+            "mtu_bytes": 512,
+            "levis_header_bytes_per_fragment": 39,
+            "fragment_count": 24,
+            "total_wire_bytes": 12001,
+            "total_header_bytes": 936,
+            "total_payload_bytes": 11065,
+            "header_overhead_pct": 7.799,
+            "max_fragment_bytes": 512,
+            "fits_single_levis_packet": false,
+            "record_count": 1,
+            "wire_bytes_per_record": 12001.0,
+            "fragments_per_record": 24.0,
+            "batch_delivery_success_pct": {
+              "1pct": 78.5678,
+              "5pct": 29.1989,
+              "10pct": 7.9766
+            },
+            "expected_whole_batch_tx_fragments": {
+              "1pct": 30.547,
+              "5pct": 82.195,
+              "10pct": 300.878
+            }
+          },
+          "1200": {
+            "mtu_bytes": 1200,
+            "levis_header_bytes_per_fragment": 39,
+            "fragment_count": 10,
+            "total_wire_bytes": 11455,
+            "total_header_bytes": 390,
+            "total_payload_bytes": 11065,
+            "header_overhead_pct": 3.405,
+            "max_fragment_bytes": 1200,
+            "fits_single_levis_packet": false,
+            "record_count": 1,
+            "wire_bytes_per_record": 11455.0,
+            "fragments_per_record": 10.0,
+            "batch_delivery_success_pct": {
+              "1pct": 90.4382,
+              "5pct": 59.8737,
+              "10pct": 34.8678
+            },
+            "expected_whole_batch_tx_fragments": {
+              "1pct": 11.057,
+              "5pct": 16.702,
+              "10pct": 28.68
+            }
+          }
+        }
+      }
+    ],
+    "amortization_sweep": [
+      {
+        "algorithm": "hmac-sha256",
+        "chain_length": 50,
+        "checkpoint_interval_k": 1,
+        "repetitions": 30,
+        "signed_checkpoints": 50,
+        "build_total_ms": 0.334,
+        "build_total_stdev_ms": 0.013,
+        "build_us_per_record": 6.68,
+        "verify_total_ms": 0.362,
+        "verify_total_stdev_ms": 0.065,
+        "verify_us_per_record": 7.23,
+        "max_auth_delay_intervals": 0,
+        "unverified_buffer_bytes": 0,
+        "batch_levis_mtu1200": {
+          "mtu_bytes": 1200,
+          "levis_header_bytes_per_fragment": 39,
+          "fragment_count": 21,
+          "total_wire_bytes": 25140,
+          "total_header_bytes": 819,
+          "total_payload_bytes": 24321,
+          "header_overhead_pct": 3.258,
+          "max_fragment_bytes": 1200,
+          "fits_single_levis_packet": false,
+          "record_count": 50,
+          "wire_bytes_per_record": 502.8,
+          "fragments_per_record": 0.42,
+          "batch_delivery_success_pct": {
+            "1pct": 80.9728,
+            "5pct": 34.0562,
+            "10pct": 10.9419
+          },
+          "expected_whole_batch_tx_fragments": {
+            "1pct": 25.935,
+            "5pct": 61.663,
+            "10pct": 191.923
+          }
+        },
+        "selective_arq_expected_tx_5pct": 22.105,
+        "streaming_window_delivery_5pct": 95.0,
+        "cbor_binary_estimated_bytes": 8898,
+        "json_base64_vs_cbor_ratio": 2.83,
+        "streaming_total_fragments": 50,
+        "streaming_fragments_per_record": 1.0,
+        "streaming_total_wire_bytes": 36892,
+        "streaming_wire_bytes_per_record": 737.84
+      },
+      {
+        "algorithm": "hmac-sha256",
+        "chain_length": 50,
+        "checkpoint_interval_k": 2,
+        "repetitions": 30,
+        "signed_checkpoints": 25,
+        "build_total_ms": 0.242,
+        "build_total_stdev_ms": 0.025,
+        "build_us_per_record": 4.84,
+        "verify_total_ms": 0.244,
+        "verify_total_stdev_ms": 0.012,
+        "verify_us_per_record": 4.88,
+        "max_auth_delay_intervals": 1,
+        "unverified_buffer_bytes": 289,
+        "batch_levis_mtu1200": {
+          "mtu_bytes": 1200,
+          "levis_header_bytes_per_fragment": 39,
+          "fragment_count": 19,
+          "total_wire_bytes": 22612,
+          "total_header_bytes": 741,
+          "total_payload_bytes": 21871,
+          "header_overhead_pct": 3.277,
+          "max_fragment_bytes": 1200,
+          "fits_single_levis_packet": false,
+          "record_count": 50,
+          "wire_bytes_per_record": 452.24,
+          "fragments_per_record": 0.38,
+          "batch_delivery_success_pct": {
+            "1pct": 82.6169,
+            "5pct": 37.7354,
+            "10pct": 13.5085
+          },
+          "expected_whole_batch_tx_fragments": {
+            "1pct": 22.998,
+            "5pct": 50.351,
+            "10pct": 140.652
+          }
+        },
+        "selective_arq_expected_tx_5pct": 20.0,
+        "streaming_window_delivery_5pct": 90.25,
+        "cbor_binary_estimated_bytes": 7698,
+        "json_base64_vs_cbor_ratio": 2.94,
+        "streaming_total_fragments": 50,
+        "streaming_fragments_per_record": 1.0,
+        "streaming_total_wire_bytes": 34442,
+        "streaming_wire_bytes_per_record": 688.84
+      },
+      {
+        "algorithm": "hmac-sha256",
+        "chain_length": 50,
+        "checkpoint_interval_k": 5,
+        "repetitions": 30,
+        "signed_checkpoints": 10,
+        "build_total_ms": 0.179,
+        "build_total_stdev_ms": 0.013,
+        "build_us_per_record": 3.58,
+        "verify_total_ms": 0.186,
+        "verify_total_stdev_ms": 0.012,
+        "verify_us_per_record": 3.72,
+        "max_auth_delay_intervals": 4,
+        "unverified_buffer_bytes": 1156,
+        "batch_levis_mtu1200": {
+          "mtu_bytes": 1200,
+          "levis_header_bytes_per_fragment": 39,
+          "fragment_count": 18,
+          "total_wire_bytes": 21103,
+          "total_header_bytes": 702,
+          "total_payload_bytes": 20401,
+          "header_overhead_pct": 3.327,
+          "max_fragment_bytes": 1200,
+          "fits_single_levis_packet": false,
+          "record_count": 50,
+          "wire_bytes_per_record": 422.06,
+          "fragments_per_record": 0.36,
+          "batch_delivery_success_pct": {
+            "1pct": 83.4514,
+            "5pct": 39.7214,
+            "10pct": 15.0095
+          },
+          "expected_whole_batch_tx_fragments": {
+            "1pct": 21.569,
+            "5pct": 45.316,
+            "10pct": 119.924
+          }
+        },
+        "selective_arq_expected_tx_5pct": 18.947,
+        "streaming_window_delivery_5pct": 77.38,
+        "cbor_binary_estimated_bytes": 6978,
+        "json_base64_vs_cbor_ratio": 3.02,
+        "streaming_total_fragments": 50,
+        "streaming_fragments_per_record": 1.0,
+        "streaming_total_wire_bytes": 32972,
+        "streaming_wire_bytes_per_record": 659.44
+      },
+      {
+        "algorithm": "hmac-sha256",
+        "chain_length": 50,
+        "checkpoint_interval_k": 10,
+        "repetitions": 30,
+        "signed_checkpoints": 5,
+        "build_total_ms": 0.157,
+        "build_total_stdev_ms": 0.011,
+        "build_us_per_record": 3.14,
+        "verify_total_ms": 0.165,
+        "verify_total_stdev_ms": 0.011,
+        "verify_us_per_record": 3.29,
+        "max_auth_delay_intervals": 9,
+        "unverified_buffer_bytes": 2601,
+        "batch_levis_mtu1200": {
+          "mtu_bytes": 1200,
+          "levis_header_bytes_per_fragment": 39,
+          "fragment_count": 18,
+          "total_wire_bytes": 20615,
+          "total_header_bytes": 702,
+          "total_payload_bytes": 19913,
+          "header_overhead_pct": 3.405,
+          "max_fragment_bytes": 1200,
+          "fits_single_levis_packet": false,
+          "record_count": 50,
+          "wire_bytes_per_record": 412.3,
+          "fragments_per_record": 0.36,
+          "batch_delivery_success_pct": {
+            "1pct": 83.4514,
+            "5pct": 39.7214,
+            "10pct": 15.0095
+          },
+          "expected_whole_batch_tx_fragments": {
+            "1pct": 21.569,
+            "5pct": 45.316,
+            "10pct": 119.924
+          }
+        },
+        "selective_arq_expected_tx_5pct": 18.947,
+        "streaming_window_delivery_5pct": 59.87,
+        "cbor_binary_estimated_bytes": 6738,
+        "json_base64_vs_cbor_ratio": 3.06,
+        "streaming_total_fragments": 50,
+        "streaming_fragments_per_record": 1.0,
+        "streaming_total_wire_bytes": 32532,
+        "streaming_wire_bytes_per_record": 650.64
+      },
+      {
+        "algorithm": "hmac-sha256",
+        "chain_length": 50,
+        "checkpoint_interval_k": 25,
+        "repetitions": 30,
+        "signed_checkpoints": 2,
+        "build_total_ms": 0.143,
+        "build_total_stdev_ms": 0.01,
+        "build_us_per_record": 2.87,
+        "verify_total_ms": 0.151,
+        "verify_total_stdev_ms": 0.012,
+        "verify_us_per_record": 3.03,
+        "max_auth_delay_intervals": 24,
+        "unverified_buffer_bytes": 6936,
+        "batch_levis_mtu1200": {
+          "mtu_bytes": 1200,
+          "levis_header_bytes_per_fragment": 39,
+          "fragment_count": 17,
+          "total_wire_bytes": 20282,
+          "total_header_bytes": 663,
+          "total_payload_bytes": 19619,
+          "header_overhead_pct": 3.269,
+          "max_fragment_bytes": 1200,
+          "fits_single_levis_packet": false,
+          "record_count": 50,
+          "wire_bytes_per_record": 405.64,
+          "fragments_per_record": 0.34,
+          "batch_delivery_success_pct": {
+            "1pct": 84.2943,
+            "5pct": 41.812,
+            "10pct": 16.6772
+          },
+          "expected_whole_batch_tx_fragments": {
+            "1pct": 20.167,
+            "5pct": 40.658,
+            "10pct": 101.936
+          }
+        },
+        "selective_arq_expected_tx_5pct": 17.895,
+        "streaming_window_delivery_5pct": 27.74,
+        "cbor_binary_estimated_bytes": 6594,
+        "json_base64_vs_cbor_ratio": 3.08,
+        "streaming_total_fragments": 50,
+        "streaming_fragments_per_record": 1.0,
+        "streaming_total_wire_bytes": 32238,
+        "streaming_wire_bytes_per_record": 644.76
+      },
+      {
+        "algorithm": "hmac-sha256",
+        "chain_length": 50,
+        "checkpoint_interval_k": 50,
+        "repetitions": 30,
+        "signed_checkpoints": 1,
+        "build_total_ms": 0.141,
+        "build_total_stdev_ms": 0.011,
+        "build_us_per_record": 2.83,
+        "verify_total_ms": 0.149,
+        "verify_total_stdev_ms": 0.011,
+        "verify_us_per_record": 2.98,
+        "max_auth_delay_intervals": 49,
+        "unverified_buffer_bytes": 14161,
+        "batch_levis_mtu1200": {
+          "mtu_bytes": 1200,
+          "levis_header_bytes_per_fragment": 39,
+          "fragment_count": 17,
+          "total_wire_bytes": 20184,
+          "total_header_bytes": 663,
+          "total_payload_bytes": 19521,
+          "header_overhead_pct": 3.285,
+          "max_fragment_bytes": 1200,
+          "fits_single_levis_packet": false,
+          "record_count": 50,
+          "wire_bytes_per_record": 403.68,
+          "fragments_per_record": 0.34,
+          "batch_delivery_success_pct": {
+            "1pct": 84.2943,
+            "5pct": 41.812,
+            "10pct": 16.6772
+          },
+          "expected_whole_batch_tx_fragments": {
+            "1pct": 20.167,
+            "5pct": 40.658,
+            "10pct": 101.936
+          }
+        },
+        "selective_arq_expected_tx_5pct": 17.895,
+        "streaming_window_delivery_5pct": 7.69,
+        "cbor_binary_estimated_bytes": 6546,
+        "json_base64_vs_cbor_ratio": 3.08,
+        "streaming_total_fragments": 50,
+        "streaming_fragments_per_record": 1.0,
+        "streaming_total_wire_bytes": 32140,
+        "streaming_wire_bytes_per_record": 642.8
+      },
+      {
+        "algorithm": "ed25519",
+        "chain_length": 50,
+        "checkpoint_interval_k": 1,
+        "repetitions": 30,
+        "signed_checkpoints": 50,
+        "build_total_ms": 2.668,
+        "build_total_stdev_ms": 0.191,
+        "build_us_per_record": 53.36,
+        "verify_total_ms": 3.058,
+        "verify_total_stdev_ms": 0.13,
+        "verify_us_per_record": 61.16,
+        "max_auth_delay_intervals": 0,
+        "unverified_buffer_bytes": 0,
+        "batch_levis_mtu1200": {
+          "mtu_bytes": 1200,
+          "levis_header_bytes_per_fragment": 39,
+          "fragment_count": 22,
+          "total_wire_bytes": 25975,
+          "total_header_bytes": 858,
+          "total_payload_bytes": 25117,
+          "header_overhead_pct": 3.303,
+          "max_fragment_bytes": 1200,
+          "fits_single_levis_packet": false,
+          "record_count": 50,
+          "wire_bytes_per_record": 519.5,
+          "fragments_per_record": 0.44,
+          "batch_delivery_success_pct": {
+            "1pct": 80.1631,
+            "5pct": 32.3534,
+            "10pct": 9.8477
+          },
+          "expected_whole_batch_tx_fragments": {
+            "1pct": 27.444,
+            "5pct": 67.999,
+            "10pct": 223.402
+          }
+        },
+        "selective_arq_expected_tx_5pct": 23.158,
+        "streaming_window_delivery_5pct": 95.0,
+        "cbor_binary_estimated_bytes": 10498,
+        "json_base64_vs_cbor_ratio": 2.47,
+        "streaming_total_fragments": 50,
+        "streaming_fragments_per_record": 1.0,
+        "streaming_total_wire_bytes": 37492,
+        "streaming_wire_bytes_per_record": 749.84
+      },
+      {
+        "algorithm": "ed25519",
+        "chain_length": 50,
+        "checkpoint_interval_k": 2,
+        "repetitions": 30,
+        "signed_checkpoints": 25,
+        "build_total_ms": 1.412,
+        "build_total_stdev_ms": 0.101,
+        "build_us_per_record": 28.24,
+        "verify_total_ms": 1.587,
+        "verify_total_stdev_ms": 0.079,
+        "verify_us_per_record": 31.74,
+        "max_auth_delay_intervals": 1,
+        "unverified_buffer_bytes": 285,
+        "batch_levis_mtu1200": {
+          "mtu_bytes": 1200,
+          "levis_header_bytes_per_fragment": 39,
+          "fragment_count": 20,
+          "total_wire_bytes": 22947,
+          "total_header_bytes": 780,
+          "total_payload_bytes": 22167,
+          "header_overhead_pct": 3.399,
+          "max_fragment_bytes": 1200,
+          "fits_single_levis_packet": false,
+          "record_count": 50,
+          "wire_bytes_per_record": 458.94,
+          "fragments_per_record": 0.4,
+          "batch_delivery_success_pct": {
+            "1pct": 81.7907,
+            "5pct": 35.8486,
+            "10pct": 12.1577
+          },
+          "expected_whole_batch_tx_fragments": {
+            "1pct": 24.453,
+            "5pct": 55.79,
+            "10pct": 164.505
+          }
+        },
+        "selective_arq_expected_tx_5pct": 21.053,
+        "streaming_window_delivery_5pct": 90.25,
+        "cbor_binary_estimated_bytes": 8498,
+        "json_base64_vs_cbor_ratio": 2.7,
+        "streaming_total_fragments": 50,
+        "streaming_fragments_per_record": 1.0,
+        "streaming_total_wire_bytes": 34542,
+        "streaming_wire_bytes_per_record": 690.84
+      },
+      {
+        "algorithm": "ed25519",
+        "chain_length": 50,
+        "checkpoint_interval_k": 5,
+        "repetitions": 30,
+        "signed_checkpoints": 10,
+        "build_total_ms": 0.646,
+        "build_total_stdev_ms": 0.056,
+        "build_us_per_record": 12.91,
+        "verify_total_ms": 0.719,
+        "verify_total_stdev_ms": 0.032,
+        "verify_us_per_record": 14.38,
+        "max_auth_delay_intervals": 4,
+        "unverified_buffer_bytes": 1140,
+        "batch_levis_mtu1200": {
+          "mtu_bytes": 1200,
+          "levis_header_bytes_per_fragment": 39,
+          "fragment_count": 18,
+          "total_wire_bytes": 21099,
+          "total_header_bytes": 702,
+          "total_payload_bytes": 20397,
+          "header_overhead_pct": 3.327,
+          "max_fragment_bytes": 1200,
+          "fits_single_levis_packet": false,
+          "record_count": 50,
+          "wire_bytes_per_record": 421.98,
+          "fragments_per_record": 0.36,
+          "batch_delivery_success_pct": {
+            "1pct": 83.4514,
+            "5pct": 39.7214,
+            "10pct": 15.0095
+          },
+          "expected_whole_batch_tx_fragments": {
+            "1pct": 21.569,
+            "5pct": 45.316,
+            "10pct": 119.924
+          }
+        },
+        "selective_arq_expected_tx_5pct": 18.947,
+        "streaming_window_delivery_5pct": 77.38,
+        "cbor_binary_estimated_bytes": 7298,
+        "json_base64_vs_cbor_ratio": 2.89,
+        "streaming_total_fragments": 50,
+        "streaming_fragments_per_record": 1.0,
+        "streaming_total_wire_bytes": 32772,
+        "streaming_wire_bytes_per_record": 655.44
+      },
+      {
+        "algorithm": "ed25519",
+        "chain_length": 50,
+        "checkpoint_interval_k": 10,
+        "repetitions": 30,
+        "signed_checkpoints": 5,
+        "build_total_ms": 0.39,
+        "build_total_stdev_ms": 0.028,
+        "build_us_per_record": 7.79,
+        "verify_total_ms": 0.428,
+        "verify_total_stdev_ms": 0.025,
+        "verify_us_per_record": 8.56,
+        "max_auth_delay_intervals": 9,
+        "unverified_buffer_bytes": 2565,
+        "batch_levis_mtu1200": {
+          "mtu_bytes": 1200,
+          "levis_header_bytes_per_fragment": 39,
+          "fragment_count": 18,
+          "total_wire_bytes": 20511,
+          "total_header_bytes": 702,
+          "total_payload_bytes": 19809,
+          "header_overhead_pct": 3.423,
+          "max_fragment_bytes": 1200,
+          "fits_single_levis_packet": false,
+          "record_count": 50,
+          "wire_bytes_per_record": 410.22,
+          "fragments_per_record": 0.36,
+          "batch_delivery_success_pct": {
+            "1pct": 83.4514,
+            "5pct": 39.7214,
+            "10pct": 15.0095
+          },
+          "expected_whole_batch_tx_fragments": {
+            "1pct": 21.569,
+            "5pct": 45.316,
+            "10pct": 119.924
+          }
+        },
+        "selective_arq_expected_tx_5pct": 18.947,
+        "streaming_window_delivery_5pct": 59.87,
+        "cbor_binary_estimated_bytes": 6898,
+        "json_base64_vs_cbor_ratio": 2.97,
+        "streaming_total_fragments": 50,
+        "streaming_fragments_per_record": 1.0,
+        "streaming_total_wire_bytes": 32232,
+        "streaming_wire_bytes_per_record": 644.64
+      },
+      {
+        "algorithm": "ed25519",
+        "chain_length": 50,
+        "checkpoint_interval_k": 25,
+        "repetitions": 30,
+        "signed_checkpoints": 2,
+        "build_total_ms": 0.243,
+        "build_total_stdev_ms": 0.016,
+        "build_us_per_record": 4.86,
+        "verify_total_ms": 0.263,
+        "verify_total_stdev_ms": 0.017,
+        "verify_us_per_record": 5.25,
+        "max_auth_delay_intervals": 24,
+        "unverified_buffer_bytes": 6840,
+        "batch_levis_mtu1200": {
+          "mtu_bytes": 1200,
+          "levis_header_bytes_per_fragment": 39,
+          "fragment_count": 17,
+          "total_wire_bytes": 20118,
+          "total_header_bytes": 663,
+          "total_payload_bytes": 19455,
+          "header_overhead_pct": 3.296,
+          "max_fragment_bytes": 1200,
+          "fits_single_levis_packet": false,
+          "record_count": 50,
+          "wire_bytes_per_record": 402.36,
+          "fragments_per_record": 0.34,
+          "batch_delivery_success_pct": {
+            "1pct": 84.2943,
+            "5pct": 41.812,
+            "10pct": 16.6772
+          },
+          "expected_whole_batch_tx_fragments": {
+            "1pct": 20.167,
+            "5pct": 40.658,
+            "10pct": 101.936
+          }
+        },
+        "selective_arq_expected_tx_5pct": 17.895,
+        "streaming_window_delivery_5pct": 27.74,
+        "cbor_binary_estimated_bytes": 6658,
+        "json_base64_vs_cbor_ratio": 3.02,
+        "streaming_total_fragments": 50,
+        "streaming_fragments_per_record": 1.0,
+        "streaming_total_wire_bytes": 31878,
+        "streaming_wire_bytes_per_record": 637.56
+      },
+      {
+        "algorithm": "ed25519",
+        "chain_length": 50,
+        "checkpoint_interval_k": 50,
+        "repetitions": 30,
+        "signed_checkpoints": 1,
+        "build_total_ms": 0.195,
+        "build_total_stdev_ms": 0.014,
+        "build_us_per_record": 3.9,
+        "verify_total_ms": 0.203,
+        "verify_total_stdev_ms": 0.014,
+        "verify_us_per_record": 4.06,
+        "max_auth_delay_intervals": 49,
+        "unverified_buffer_bytes": 13965,
+        "batch_levis_mtu1200": {
+          "mtu_bytes": 1200,
+          "levis_header_bytes_per_fragment": 39,
+          "fragment_count": 17,
+          "total_wire_bytes": 20000,
+          "total_header_bytes": 663,
+          "total_payload_bytes": 19337,
+          "header_overhead_pct": 3.315,
+          "max_fragment_bytes": 1200,
+          "fits_single_levis_packet": false,
+          "record_count": 50,
+          "wire_bytes_per_record": 400.0,
+          "fragments_per_record": 0.34,
+          "batch_delivery_success_pct": {
+            "1pct": 84.2943,
+            "5pct": 41.812,
+            "10pct": 16.6772
+          },
+          "expected_whole_batch_tx_fragments": {
+            "1pct": 20.167,
+            "5pct": 40.658,
+            "10pct": 101.936
+          }
+        },
+        "selective_arq_expected_tx_5pct": 17.895,
+        "streaming_window_delivery_5pct": 7.69,
+        "cbor_binary_estimated_bytes": 6578,
+        "json_base64_vs_cbor_ratio": 3.04,
+        "streaming_total_fragments": 50,
+        "streaming_fragments_per_record": 1.0,
+        "streaming_total_wire_bytes": 31760,
+        "streaming_wire_bytes_per_record": 635.2
+      },
+      {
+        "algorithm": "ml-dsa-44",
+        "chain_length": 50,
+        "checkpoint_interval_k": 1,
+        "repetitions": 30,
+        "signed_checkpoints": 50,
+        "build_total_ms": 17.606,
+        "build_total_stdev_ms": 1.089,
+        "build_us_per_record": 352.12,
+        "verify_total_ms": 3.582,
+        "verify_total_stdev_ms": 0.103,
+        "verify_us_per_record": 71.63,
+        "max_auth_delay_intervals": 0,
+        "unverified_buffer_bytes": 0,
+        "batch_levis_mtu1200": {
+          "mtu_bytes": 1200,
+          "levis_header_bytes_per_fragment": 39,
+          "fragment_count": 158,
+          "total_wire_bytes": 188481,
+          "total_header_bytes": 6162,
+          "total_payload_bytes": 182319,
+          "header_overhead_pct": 3.269,
+          "max_fragment_bytes": 1200,
+          "fits_single_levis_packet": false,
+          "record_count": 50,
+          "wire_bytes_per_record": 3769.62,
+          "fragments_per_record": 3.16,
+          "batch_delivery_success_pct": {
+            "1pct": 20.4343,
+            "5pct": 0.0302,
+            "10pct": 0.0
+          },
+          "expected_whole_batch_tx_fragments": {
+            "1pct": 773.208,
+            "5pct": 522790.216,
+            "10pct": 2681270287.28
+          }
+        },
+        "selective_arq_expected_tx_5pct": 166.316,
+        "streaming_window_delivery_5pct": 81.45,
+        "cbor_binary_estimated_bytes": 128298,
+        "json_base64_vs_cbor_ratio": 1.47,
+        "streaming_total_fragments": 200,
+        "streaming_fragments_per_record": 4.0,
+        "streaming_total_wire_bytes": 200642,
+        "streaming_wire_bytes_per_record": 4012.84
+      },
+      {
+        "algorithm": "ml-dsa-44",
+        "chain_length": 50,
+        "checkpoint_interval_k": 2,
+        "repetitions": 30,
+        "signed_checkpoints": 25,
+        "build_total_ms": 8.745,
+        "build_total_stdev_ms": 0.781,
+        "build_us_per_record": 174.9,
+        "verify_total_ms": 1.817,
+        "verify_total_stdev_ms": 0.023,
+        "verify_us_per_record": 36.34,
+        "max_auth_delay_intervals": 1,
+        "unverified_buffer_bytes": 287,
+        "batch_levis_mtu1200": {
+          "mtu_bytes": 1200,
+          "levis_header_bytes_per_fragment": 39,
+          "fragment_count": 87,
+          "total_wire_bytes": 104212,
+          "total_header_bytes": 3393,
+          "total_payload_bytes": 100819,
+          "header_overhead_pct": 3.256,
+          "max_fragment_bytes": 1200,
+          "fits_single_levis_packet": false,
+          "record_count": 50,
+          "wire_bytes_per_record": 2084.24,
+          "fragments_per_record": 1.74,
+          "batch_delivery_success_pct": {
+            "1pct": 41.7121,
+            "5pct": 1.1533,
+            "10pct": 0.0104
+          },
+          "expected_whole_batch_tx_fragments": {
+            "1pct": 208.573,
+            "5pct": 7543.373,
+            "10pct": 832570.333
+          }
+        },
+        "selective_arq_expected_tx_5pct": 91.579,
+        "streaming_window_delivery_5pct": 77.38,
+        "cbor_binary_estimated_bytes": 67398,
+        "json_base64_vs_cbor_ratio": 1.55,
+        "streaming_total_fragments": 125,
+        "streaming_fragments_per_record": 2.5,
+        "streaming_total_wire_bytes": 116217,
+        "streaming_wire_bytes_per_record": 2324.34
+      },
+      {
+        "algorithm": "ml-dsa-44",
+        "chain_length": 50,
+        "checkpoint_interval_k": 5,
+        "repetitions": 30,
+        "signed_checkpoints": 10,
+        "build_total_ms": 3.804,
+        "build_total_stdev_ms": 0.562,
+        "build_us_per_record": 76.09,
+        "verify_total_ms": 0.84,
+        "verify_total_stdev_ms": 0.042,
+        "verify_us_per_record": 16.8,
+        "max_auth_delay_intervals": 4,
+        "unverified_buffer_bytes": 1148,
+        "batch_levis_mtu1200": {
+          "mtu_bytes": 1200,
+          "levis_header_bytes_per_fragment": 39,
+          "fragment_count": 45,
+          "total_wire_bytes": 53674,
+          "total_header_bytes": 1755,
+          "total_payload_bytes": 51919,
+          "header_overhead_pct": 3.27,
+          "max_fragment_bytes": 1200,
+          "fits_single_levis_packet": false,
+          "record_count": 50,
+          "wire_bytes_per_record": 1073.48,
+          "fragments_per_record": 0.9,
+          "batch_delivery_success_pct": {
+            "1pct": 63.6185,
+            "5pct": 9.944,
+            "10pct": 0.8728
+          },
+          "expected_whole_batch_tx_fragments": {
+            "1pct": 70.734,
+            "5pct": 452.533,
+            "10pct": 5155.842
+          }
+        },
+        "selective_arq_expected_tx_5pct": 47.368,
+        "streaming_window_delivery_5pct": 66.34,
+        "cbor_binary_estimated_bytes": 30858,
+        "json_base64_vs_cbor_ratio": 1.74,
+        "streaming_total_fragments": 80,
+        "streaming_fragments_per_record": 1.6,
+        "streaming_total_wire_bytes": 65562,
+        "streaming_wire_bytes_per_record": 1311.24
+      },
+      {
+        "algorithm": "ml-dsa-44",
+        "chain_length": 50,
+        "checkpoint_interval_k": 10,
+        "repetitions": 30,
+        "signed_checkpoints": 5,
+        "build_total_ms": 1.825,
+        "build_total_stdev_ms": 0.395,
+        "build_us_per_record": 36.49,
+        "verify_total_ms": 0.493,
+        "verify_total_stdev_ms": 0.03,
+        "verify_us_per_record": 9.86,
+        "max_auth_delay_intervals": 9,
+        "unverified_buffer_bytes": 2583,
+        "batch_levis_mtu1200": {
+          "mtu_bytes": 1200,
+          "levis_header_bytes_per_fragment": 39,
+          "fragment_count": 31,
+          "total_wire_bytes": 36830,
+          "total_header_bytes": 1209,
+          "total_payload_bytes": 35621,
+          "header_overhead_pct": 3.283,
+          "max_fragment_bytes": 1200,
+          "fits_single_levis_packet": false,
+          "record_count": 50,
+          "wire_bytes_per_record": 736.6,
+          "fragments_per_record": 0.62,
+          "batch_delivery_success_pct": {
+            "1pct": 73.2303,
+            "5pct": 20.3907,
+            "10pct": 3.8152
+          },
+          "expected_whole_batch_tx_fragments": {
+            "1pct": 42.332,
+            "5pct": 152.03,
+            "10pct": 812.538
+          }
+        },
+        "selective_arq_expected_tx_5pct": 32.632,
+        "streaming_window_delivery_5pct": 51.33,
+        "cbor_binary_estimated_bytes": 18678,
+        "json_base64_vs_cbor_ratio": 1.97,
+        "streaming_total_fragments": 65,
+        "streaming_fragments_per_record": 1.3,
+        "streaming_total_wire_bytes": 48727,
+        "streaming_wire_bytes_per_record": 974.54
+      },
+      {
+        "algorithm": "ml-dsa-44",
+        "chain_length": 50,
+        "checkpoint_interval_k": 25,
+        "repetitions": 30,
+        "signed_checkpoints": 2,
+        "build_total_ms": 0.827,
+        "build_total_stdev_ms": 0.33,
+        "build_us_per_record": 16.54,
+        "verify_total_ms": 0.28,
+        "verify_total_stdev_ms": 0.011,
+        "verify_us_per_record": 5.6,
+        "max_auth_delay_intervals": 24,
+        "unverified_buffer_bytes": 6888,
+        "batch_levis_mtu1200": {
+          "mtu_bytes": 1200,
+          "levis_header_bytes_per_fragment": 39,
+          "fragment_count": 23,
+          "total_wire_bytes": 26738,
+          "total_header_bytes": 897,
+          "total_payload_bytes": 25841,
+          "header_overhead_pct": 3.355,
+          "max_fragment_bytes": 1200,
+          "fits_single_levis_packet": false,
+          "record_count": 50,
+          "wire_bytes_per_record": 534.76,
+          "fragments_per_record": 0.46,
+          "batch_delivery_success_pct": {
+            "1pct": 79.3614,
+            "5pct": 30.7357,
+            "10pct": 8.8629
+          },
+          "expected_whole_batch_tx_fragments": {
+            "1pct": 28.981,
+            "5pct": 74.832,
+            "10pct": 259.508
+          }
+        },
+        "selective_arq_expected_tx_5pct": 24.211,
+        "streaming_window_delivery_5pct": 23.78,
+        "cbor_binary_estimated_bytes": 11370,
+        "json_base64_vs_cbor_ratio": 2.35,
+        "streaming_total_fragments": 56,
+        "streaming_fragments_per_record": 1.12,
+        "streaming_total_wire_bytes": 38596,
+        "streaming_wire_bytes_per_record": 771.92
+      },
+      {
+        "algorithm": "ml-dsa-44",
+        "chain_length": 50,
+        "checkpoint_interval_k": 50,
+        "repetitions": 30,
+        "signed_checkpoints": 1,
+        "build_total_ms": 0.481,
+        "build_total_stdev_ms": 0.165,
+        "build_us_per_record": 9.62,
+        "verify_total_ms": 0.21,
+        "verify_total_stdev_ms": 0.01,
+        "verify_us_per_record": 4.19,
+        "max_auth_delay_intervals": 49,
+        "unverified_buffer_bytes": 14063,
+        "batch_levis_mtu1200": {
+          "mtu_bytes": 1200,
+          "levis_header_bytes_per_fragment": 39,
+          "fragment_count": 20,
+          "total_wire_bytes": 23361,
+          "total_header_bytes": 780,
+          "total_payload_bytes": 22581,
+          "header_overhead_pct": 3.339,
+          "max_fragment_bytes": 1200,
+          "fits_single_levis_packet": false,
+          "record_count": 50,
+          "wire_bytes_per_record": 467.22,
+          "fragments_per_record": 0.4,
+          "batch_delivery_success_pct": {
+            "1pct": 81.7907,
+            "5pct": 35.8486,
+            "10pct": 12.1577
+          },
+          "expected_whole_batch_tx_fragments": {
+            "1pct": 24.453,
+            "5pct": 55.79,
+            "10pct": 164.505
+          }
+        },
+        "selective_arq_expected_tx_5pct": 21.053,
+        "streaming_window_delivery_5pct": 6.6,
+        "cbor_binary_estimated_bytes": 8934,
+        "json_base64_vs_cbor_ratio": 2.61,
+        "streaming_total_fragments": 53,
+        "streaming_fragments_per_record": 1.06,
+        "streaming_total_wire_bytes": 35219,
+        "streaming_wire_bytes_per_record": 704.38
+      },
+      {
+        "algorithm": "ed25519+ml-dsa-44",
+        "chain_length": 50,
+        "checkpoint_interval_k": 1,
+        "repetitions": 30,
+        "signed_checkpoints": 50,
+        "build_total_ms": 22.039,
+        "build_total_stdev_ms": 1.204,
+        "build_us_per_record": 440.79,
+        "verify_total_ms": 6.93,
+        "verify_total_stdev_ms": 0.158,
+        "verify_us_per_record": 138.6,
+        "max_auth_delay_intervals": 0,
+        "unverified_buffer_bytes": 0,
+        "batch_levis_mtu1200": {
+          "mtu_bytes": 1200,
+          "levis_header_bytes_per_fragment": 39,
+          "fragment_count": 164,
+          "total_wire_bytes": 196573,
+          "total_header_bytes": 6396,
+          "total_payload_bytes": 190177,
+          "header_overhead_pct": 3.254,
+          "max_fragment_bytes": 1200,
+          "fits_single_levis_packet": false,
+          "record_count": 50,
+          "wire_bytes_per_record": 3931.46,
+          "fragments_per_record": 3.28,
+          "batch_delivery_success_pct": {
+            "1pct": 19.2385,
+            "5pct": 0.0222,
+            "10pct": 0.0
+          },
+          "expected_whole_batch_tx_fragments": {
+            "1pct": 852.456,
+            "5pct": 738197.518,
+            "10pct": 5236876112.186
+          }
+        },
+        "selective_arq_expected_tx_5pct": 172.632,
+        "streaming_window_delivery_5pct": 81.45,
+        "cbor_binary_estimated_bytes": 131498,
+        "json_base64_vs_cbor_ratio": 1.49,
+        "streaming_total_fragments": 200,
+        "streaming_fragments_per_record": 4.0,
+        "streaming_total_wire_bytes": 208892,
+        "streaming_wire_bytes_per_record": 4177.84
+      },
+      {
+        "algorithm": "ed25519+ml-dsa-44",
+        "chain_length": 50,
+        "checkpoint_interval_k": 2,
+        "repetitions": 30,
+        "signed_checkpoints": 25,
+        "build_total_ms": 10.884,
+        "build_total_stdev_ms": 0.945,
+        "build_us_per_record": 217.69,
+        "verify_total_ms": 3.489,
+        "verify_total_stdev_ms": 0.092,
+        "verify_us_per_record": 69.77,
+        "max_auth_delay_intervals": 1,
+        "unverified_buffer_bytes": 295,
+        "batch_levis_mtu1200": {
+          "mtu_bytes": 1200,
+          "levis_header_bytes_per_fragment": 39,
+          "fragment_count": 91,
+          "total_wire_bytes": 108501,
+          "total_header_bytes": 3549,
+          "total_payload_bytes": 104952,
+          "header_overhead_pct": 3.271,
+          "max_fragment_bytes": 1200,
+          "fits_single_levis_packet": false,
+          "record_count": 50,
+          "wire_bytes_per_record": 2170.02,
+          "fragments_per_record": 1.82,
+          "batch_delivery_success_pct": {
+            "1pct": 40.0685,
+            "5pct": 0.9394,
+            "10pct": 0.0069
+          },
+          "expected_whole_batch_tx_fragments": {
+            "1pct": 227.111,
+            "5pct": 9687.089,
+            "10pct": 1327312.038
+          }
+        },
+        "selective_arq_expected_tx_5pct": 95.789,
+        "streaming_window_delivery_5pct": 77.38,
+        "cbor_binary_estimated_bytes": 68998,
+        "json_base64_vs_cbor_ratio": 1.57,
+        "streaming_total_fragments": 125,
+        "streaming_fragments_per_record": 2.5,
+        "streaming_total_wire_bytes": 120742,
+        "streaming_wire_bytes_per_record": 2414.84
+      },
+      {
+        "algorithm": "ed25519+ml-dsa-44",
+        "chain_length": 50,
+        "checkpoint_interval_k": 5,
+        "repetitions": 30,
+        "signed_checkpoints": 10,
+        "build_total_ms": 4.569,
+        "build_total_stdev_ms": 0.645,
+        "build_us_per_record": 91.38,
+        "verify_total_ms": 1.479,
+        "verify_total_stdev_ms": 0.02,
+        "verify_us_per_record": 29.58,
+        "max_auth_delay_intervals": 4,
+        "unverified_buffer_bytes": 1180,
+        "batch_levis_mtu1200": {
+          "mtu_bytes": 1200,
+          "levis_header_bytes_per_fragment": 39,
+          "fragment_count": 47,
+          "total_wire_bytes": 55650,
+          "total_header_bytes": 1833,
+          "total_payload_bytes": 53817,
+          "header_overhead_pct": 3.294,
+          "max_fragment_bytes": 1200,
+          "fits_single_levis_packet": false,
+          "record_count": 50,
+          "wire_bytes_per_record": 1113.0,
+          "fragments_per_record": 0.94,
+          "batch_delivery_success_pct": {
+            "1pct": 62.3525,
+            "5pct": 8.9745,
+            "10pct": 0.707
+          },
+          "expected_whole_batch_tx_fragments": {
+            "1pct": 75.378,
+            "5pct": 523.707,
+            "10pct": 6648.136
+          }
+        },
+        "selective_arq_expected_tx_5pct": 49.474,
+        "streaming_window_delivery_5pct": 66.34,
+        "cbor_binary_estimated_bytes": 31498,
+        "json_base64_vs_cbor_ratio": 1.77,
+        "streaming_total_fragments": 80,
+        "streaming_fragments_per_record": 1.6,
+        "streaming_total_wire_bytes": 67852,
+        "streaming_wire_bytes_per_record": 1357.04
+      },
+      {
+        "algorithm": "ed25519+ml-dsa-44",
+        "chain_length": 50,
+        "checkpoint_interval_k": 10,
+        "repetitions": 30,
+        "signed_checkpoints": 5,
+        "build_total_ms": 2.375,
+        "build_total_stdev_ms": 0.362,
+        "build_us_per_record": 47.5,
+        "verify_total_ms": 0.823,
+        "verify_total_stdev_ms": 0.051,
+        "verify_us_per_record": 16.47,
+        "max_auth_delay_intervals": 9,
+        "unverified_buffer_bytes": 2655,
+        "batch_levis_mtu1200": {
+          "mtu_bytes": 1200,
+          "levis_header_bytes_per_fragment": 39,
+          "fragment_count": 32,
+          "total_wire_bytes": 38022,
+          "total_header_bytes": 1248,
+          "total_payload_bytes": 36774,
+          "header_overhead_pct": 3.282,
+          "max_fragment_bytes": 1200,
+          "fits_single_levis_packet": false,
+          "record_count": 50,
+          "wire_bytes_per_record": 760.44,
+          "fragments_per_record": 0.64,
+          "batch_delivery_success_pct": {
+            "1pct": 72.498,
+            "5pct": 19.3711,
+            "10pct": 3.4337
+          },
+          "expected_whole_batch_tx_fragments": {
+            "1pct": 44.139,
+            "5pct": 165.194,
+            "10pct": 931.944
+          }
+        },
+        "selective_arq_expected_tx_5pct": 33.684,
+        "streaming_window_delivery_5pct": 51.33,
+        "cbor_binary_estimated_bytes": 18998,
+        "json_base64_vs_cbor_ratio": 2.0,
+        "streaming_total_fragments": 65,
+        "streaming_fragments_per_record": 1.3,
+        "streaming_total_wire_bytes": 50272,
+        "streaming_wire_bytes_per_record": 1005.44
+      },
+      {
+        "algorithm": "ed25519+ml-dsa-44",
+        "chain_length": 50,
+        "checkpoint_interval_k": 25,
+        "repetitions": 30,
+        "signed_checkpoints": 2,
+        "build_total_ms": 1.065,
+        "build_total_stdev_ms": 0.266,
+        "build_us_per_record": 21.29,
+        "verify_total_ms": 0.423,
+        "verify_total_stdev_ms": 0.04,
+        "verify_us_per_record": 8.45,
+        "max_auth_delay_intervals": 24,
+        "unverified_buffer_bytes": 7080,
+        "batch_levis_mtu1200": {
+          "mtu_bytes": 1200,
+          "levis_header_bytes_per_fragment": 39,
+          "fragment_count": 23,
+          "total_wire_bytes": 27444,
+          "total_header_bytes": 897,
+          "total_payload_bytes": 26547,
+          "header_overhead_pct": 3.268,
+          "max_fragment_bytes": 1200,
+          "fits_single_levis_packet": false,
+          "record_count": 50,
+          "wire_bytes_per_record": 548.88,
+          "fragments_per_record": 0.46,
+          "batch_delivery_success_pct": {
+            "1pct": 79.3614,
+            "5pct": 30.7357,
+            "10pct": 8.8629
+          },
+          "expected_whole_batch_tx_fragments": {
+            "1pct": 28.981,
+            "5pct": 74.832,
+            "10pct": 259.508
+          }
+        },
+        "selective_arq_expected_tx_5pct": 24.211,
+        "streaming_window_delivery_5pct": 23.78,
+        "cbor_binary_estimated_bytes": 11498,
+        "json_base64_vs_cbor_ratio": 2.39,
+        "streaming_total_fragments": 56,
+        "streaming_fragments_per_record": 1.12,
+        "streaming_total_wire_bytes": 39694,
+        "streaming_wire_bytes_per_record": 793.88
+      },
+      {
+        "algorithm": "ed25519+ml-dsa-44",
+        "chain_length": 50,
+        "checkpoint_interval_k": 50,
+        "repetitions": 30,
+        "signed_checkpoints": 1,
+        "build_total_ms": 0.593,
+        "build_total_stdev_ms": 0.172,
+        "build_us_per_record": 11.86,
+        "verify_total_ms": 0.283,
+        "verify_total_stdev_ms": 0.025,
+        "verify_us_per_record": 5.66,
+        "max_auth_delay_intervals": 49,
+        "unverified_buffer_bytes": 14455,
+        "batch_levis_mtu1200": {
+          "mtu_bytes": 1200,
+          "levis_header_bytes_per_fragment": 39,
+          "fragment_count": 20,
+          "total_wire_bytes": 23918,
+          "total_header_bytes": 780,
+          "total_payload_bytes": 23138,
+          "header_overhead_pct": 3.261,
+          "max_fragment_bytes": 1200,
+          "fits_single_levis_packet": false,
+          "record_count": 50,
+          "wire_bytes_per_record": 478.36,
+          "fragments_per_record": 0.4,
+          "batch_delivery_success_pct": {
+            "1pct": 81.7907,
+            "5pct": 35.8486,
+            "10pct": 12.1577
+          },
+          "expected_whole_batch_tx_fragments": {
+            "1pct": 24.453,
+            "5pct": 55.79,
+            "10pct": 164.505
+          }
+        },
+        "selective_arq_expected_tx_5pct": 21.053,
+        "streaming_window_delivery_5pct": 6.6,
+        "cbor_binary_estimated_bytes": 8998,
+        "json_base64_vs_cbor_ratio": 2.66,
+        "streaming_total_fragments": 53,
+        "streaming_fragments_per_record": 1.06,
+        "streaming_total_wire_bytes": 36168,
+        "streaming_wire_bytes_per_record": 723.36
+      }
+    ]
+  },
+  "experiment_3_pqc_enrollment_and_lineage": {
+    "mtu_bytes": 1200,
+    "authorities": [
+      {
+        "algorithm": "ed25519",
+        "bundle_scaling": [
+          {
+            "fleet_size": 1,
+            "bundle_json_bytes": 618,
+            "levis_fragments_mtu1200": 1,
+            "levis_wire_bytes": 824,
+            "contains_secret_material": false,
+            "verified_after_levis_reassembly": true
+          },
+          {
+            "fleet_size": 10,
+            "bundle_json_bytes": 3228,
+            "levis_fragments_mtu1200": 4,
+            "levis_wire_bytes": 3857,
+            "contains_secret_material": false,
+            "verified_after_levis_reassembly": true
+          },
+          {
+            "fleet_size": 25,
+            "bundle_json_bytes": 7578,
+            "levis_fragments_mtu1200": 8,
+            "levis_wire_bytes": 8873,
+            "contains_secret_material": false,
+            "verified_after_levis_reassembly": true
+          }
+        ],
+        "delta_one_levis_fragments": 1,
+        "delta_one_wire_bytes": 1000,
+        "delta_two_levis_fragments": 1,
+        "delta_two_wire_bytes": 1065,
+        "ordered_lineage_ok": true,
+        "swapped_order_rejected": true,
+        "detached_lineage_rejected": true,
+        "tampered_signature_rejected": true,
+        "contains_secret_material": false
+      },
+      {
+        "algorithm": "ml-dsa-44",
+        "bundle_scaling": [
+          {
+            "fleet_size": 1,
+            "bundle_json_bytes": 5486,
+            "levis_fragments_mtu1200": 5,
+            "levis_wire_bytes": 5848,
+            "contains_secret_material": false,
+            "verified_after_levis_reassembly": true
+          },
+          {
+            "fleet_size": 10,
+            "bundle_json_bytes": 23612,
+            "levis_fragments_mtu1200": 21,
+            "levis_wire_bytes": 24904,
+            "contains_secret_material": false,
+            "verified_after_levis_reassembly": true
+          },
+          {
+            "fleet_size": 25,
+            "bundle_json_bytes": 53822,
+            "levis_fragments_mtu1200": 48,
+            "levis_wire_bytes": 56677,
+            "contains_secret_material": false,
+            "verified_after_levis_reassembly": true
+          }
+        ],
+        "delta_one_levis_fragments": 6,
+        "delta_one_wire_bytes": 6061,
+        "delta_two_levis_fragments": 6,
+        "delta_two_wire_bytes": 6126,
+        "ordered_lineage_ok": true,
+        "swapped_order_rejected": true,
+        "detached_lineage_rejected": true,
+        "tampered_signature_rejected": true,
+        "contains_secret_material": false
+      },
+      {
+        "algorithm": "ml-dsa-65",
+        "bundle_scaling": [
+          {
+            "fleet_size": 1,
+            "bundle_json_bytes": 7522,
+            "levis_fragments_mtu1200": 7,
+            "levis_wire_bytes": 7962,
+            "contains_secret_material": false,
+            "verified_after_levis_reassembly": true
+          },
+          {
+            "fleet_size": 10,
+            "bundle_json_bytes": 33316,
+            "levis_fragments_mtu1200": 30,
+            "levis_wire_bytes": 34959,
+            "contains_secret_material": false,
+            "verified_after_levis_reassembly": true
+          },
+          {
+            "fleet_size": 25,
+            "bundle_json_bytes": 76306,
+            "levis_fragments_mtu1200": 67,
+            "levis_wire_bytes": 79902,
+            "contains_secret_material": false,
+            "verified_after_levis_reassembly": true
+          }
+        ],
+        "delta_one_levis_fragments": 7,
+        "delta_one_wire_bytes": 8136,
+        "delta_two_levis_fragments": 7,
+        "delta_two_wire_bytes": 8201,
+        "ordered_lineage_ok": true,
+        "swapped_order_rejected": true,
+        "detached_lineage_rejected": true,
+        "tampered_signature_rejected": true,
+        "contains_secret_material": false
+      },
+      {
+        "algorithm": "ml-dsa-87",
+        "bundle_scaling": [
+          {
+            "fleet_size": 1,
+            "bundle_json_bytes": 10138,
+            "levis_fragments_mtu1200": 9,
+            "levis_wire_bytes": 10656,
+            "contains_secret_material": false,
+            "verified_after_levis_reassembly": true
+          },
+          {
+            "fleet_size": 10,
+            "bundle_json_bytes": 43636,
+            "levis_fragments_mtu1200": 38,
+            "levis_wire_bytes": 45591,
+            "contains_secret_material": false,
+            "verified_after_levis_reassembly": true
+          },
+          {
+            "fleet_size": 25,
+            "bundle_json_bytes": 99466,
+            "levis_fragments_mtu1200": 87,
+            "levis_wire_bytes": 103842,
+            "contains_secret_material": false,
+            "verified_after_levis_reassembly": true
+          }
+        ],
+        "delta_one_levis_fragments": 10,
+        "delta_one_wire_bytes": 10869,
+        "delta_two_levis_fragments": 10,
+        "delta_two_wire_bytes": 10934,
+        "ordered_lineage_ok": true,
+        "swapped_order_rejected": true,
+        "detached_lineage_rejected": true,
+        "tampered_signature_rejected": true,
+        "contains_secret_material": false
+      },
+      {
+        "algorithm": "ed25519+ml-dsa-44",
+        "bundle_scaling": [
+          {
+            "fleet_size": 1,
+            "bundle_json_bytes": 5740,
+            "levis_fragments_mtu1200": 6,
+            "levis_wire_bytes": 6173,
+            "contains_secret_material": false,
+            "verified_after_levis_reassembly": true
+          },
+          {
+            "fleet_size": 10,
+            "bundle_json_bytes": 24883,
+            "levis_fragments_mtu1200": 22,
+            "levis_wire_bytes": 26390,
+            "contains_secret_material": false,
+            "verified_after_levis_reassembly": true
+          },
+          {
+            "fleet_size": 25,
+            "bundle_json_bytes": 56788,
+            "levis_fragments_mtu1200": 51,
+            "levis_wire_bytes": 60176,
+            "contains_secret_material": false,
+            "verified_after_levis_reassembly": true
+          }
+        ],
+        "delta_one_levis_fragments": 6,
+        "delta_one_wire_bytes": 6339,
+        "delta_two_levis_fragments": 6,
+        "delta_two_wire_bytes": 6404,
+        "ordered_lineage_ok": true,
+        "swapped_order_rejected": true,
+        "detached_lineage_rejected": true,
+        "tampered_signature_rejected": true,
+        "contains_secret_material": false
+      }
+    ]
+  },
+  "experiment_4_live_levis_tcp": {
+    "interleaved": true,
+    "tcp_nodelay": true,
+    "mtu_bytes": 1200,
+    "cached_fetch_rows": [
+      {
+        "algorithm": "hmac-sha256",
+        "chain_length": 20,
+        "checkpoint_interval_k": 1,
+        "hop_security": "none",
+        "authenticated_channel": false,
+        "iterations": 100,
+        "warmup_iterations": 20,
+        "response_fragments": 9,
+        "max_wire_frame_bytes": 1200,
+        "total_exchange_wire_bytes": 10421,
+        "mean_rtt_ms": 1.0009,
+        "stdev_rtt_ms": 0.2163,
+        "p50_rtt_ms": 0.9369,
+        "p95_rtt_ms": 1.3496,
+        "mean_verify_ms": 0.1364,
+        "stdev_verify_ms": 0.012,
+        "flow_completed_rate_pct": 100.0
+      },
+      {
+        "algorithm": "ed25519",
+        "chain_length": 20,
+        "checkpoint_interval_k": 1,
+        "hop_security": "none",
+        "authenticated_channel": false,
+        "iterations": 100,
+        "warmup_iterations": 20,
+        "response_fragments": 9,
+        "max_wire_frame_bytes": 1200,
+        "total_exchange_wire_bytes": 10737,
+        "mean_rtt_ms": 2.0839,
+        "stdev_rtt_ms": 0.486,
+        "p50_rtt_ms": 1.9986,
+        "p95_rtt_ms": 2.4894,
+        "mean_verify_ms": 1.1935,
+        "stdev_verify_ms": 0.3087,
+        "flow_completed_rate_pct": 100.0
+      },
+      {
+        "algorithm": "ed25519",
+        "chain_length": 20,
+        "checkpoint_interval_k": 10,
+        "hop_security": "none",
+        "authenticated_channel": false,
+        "iterations": 100,
+        "warmup_iterations": 20,
+        "response_fragments": 7,
+        "max_wire_frame_bytes": 1200,
+        "total_exchange_wire_bytes": 8556,
+        "mean_rtt_ms": 1.0273,
+        "stdev_rtt_ms": 0.1769,
+        "p50_rtt_ms": 0.9939,
+        "p95_rtt_ms": 1.3993,
+        "mean_verify_ms": 0.1788,
+        "stdev_verify_ms": 0.0186,
+        "flow_completed_rate_pct": 100.0
+      },
+      {
+        "algorithm": "ed25519",
+        "chain_length": 20,
+        "checkpoint_interval_k": 10,
+        "hop_security": "aead",
+        "authenticated_channel": true,
+        "iterations": 100,
+        "warmup_iterations": 20,
+        "response_fragments": 8,
+        "max_wire_frame_bytes": 1200,
+        "total_exchange_wire_bytes": 8925,
+        "mean_rtt_ms": 1.0579,
+        "stdev_rtt_ms": 0.1935,
+        "p50_rtt_ms": 0.9885,
+        "p95_rtt_ms": 1.4221,
+        "mean_verify_ms": 0.1779,
+        "stdev_verify_ms": 0.022,
+        "flow_completed_rate_pct": 100.0
+      },
+      {
+        "algorithm": "ml-dsa-44",
+        "chain_length": 20,
+        "checkpoint_interval_k": 1,
+        "hop_security": "none",
+        "authenticated_channel": false,
+        "iterations": 100,
+        "warmup_iterations": 20,
+        "response_fragments": 63,
+        "max_wire_frame_bytes": 1200,
+        "total_exchange_wire_bytes": 75725,
+        "mean_rtt_ms": 3.0355,
+        "stdev_rtt_ms": 0.288,
+        "p50_rtt_ms": 2.9932,
+        "p95_rtt_ms": 3.6147,
+        "mean_verify_ms": 1.4329,
+        "stdev_verify_ms": 0.0937,
+        "flow_completed_rate_pct": 100.0
+      },
+      {
+        "algorithm": "ml-dsa-44",
+        "chain_length": 20,
+        "checkpoint_interval_k": 10,
+        "hop_security": "none",
+        "authenticated_channel": false,
+        "iterations": 100,
+        "warmup_iterations": 20,
+        "response_fragments": 13,
+        "max_wire_frame_bytes": 1200,
+        "total_exchange_wire_bytes": 15116,
+        "mean_rtt_ms": 1.1276,
+        "stdev_rtt_ms": 0.2372,
+        "p50_rtt_ms": 1.0622,
+        "p95_rtt_ms": 1.6005,
+        "mean_verify_ms": 0.2061,
+        "stdev_verify_ms": 0.0605,
+        "flow_completed_rate_pct": 100.0
+      },
+      {
+        "algorithm": "ed25519+ml-dsa-44",
+        "chain_length": 20,
+        "checkpoint_interval_k": 1,
+        "hop_security": "none",
+        "authenticated_channel": false,
+        "iterations": 100,
+        "warmup_iterations": 20,
+        "response_fragments": 66,
+        "max_wire_frame_bytes": 1200,
+        "total_exchange_wire_bytes": 78990,
+        "mean_rtt_ms": 4.4387,
+        "stdev_rtt_ms": 0.3882,
+        "p50_rtt_ms": 4.3703,
+        "p95_rtt_ms": 5.1723,
+        "mean_verify_ms": 2.7663,
+        "stdev_verify_ms": 0.1535,
+        "flow_completed_rate_pct": 100.0
+      },
+      {
+        "algorithm": "ed25519+ml-dsa-44",
+        "chain_length": 20,
+        "checkpoint_interval_k": 10,
+        "hop_security": "none",
+        "authenticated_channel": false,
+        "iterations": 100,
+        "warmup_iterations": 20,
+        "response_fragments": 13,
+        "max_wire_frame_bytes": 1200,
+        "total_exchange_wire_bytes": 15582,
+        "mean_rtt_ms": 1.276,
+        "stdev_rtt_ms": 0.2336,
+        "p50_rtt_ms": 1.2287,
+        "p95_rtt_ms": 1.788,
+        "mean_verify_ms": 0.3317,
+        "stdev_verify_ms": 0.0304,
+        "flow_completed_rate_pct": 100.0
+      },
+      {
+        "algorithm": "ml-dsa-44",
+        "chain_length": 20,
+        "checkpoint_interval_k": 10,
+        "hop_security": "hmac-json",
+        "authenticated_channel": true,
+        "iterations": 100,
+        "warmup_iterations": 20,
+        "response_fragments": 13,
+        "max_wire_frame_bytes": 2567,
+        "total_exchange_wire_bytes": 32737,
+        "mean_rtt_ms": 1.4456,
+        "stdev_rtt_ms": 0.2681,
+        "p50_rtt_ms": 1.3873,
+        "p95_rtt_ms": 2.1092,
+        "mean_verify_ms": 0.2032,
+        "stdev_verify_ms": 0.0201,
+        "flow_completed_rate_pct": 100.0
+      },
+      {
+        "algorithm": "ml-dsa-44",
+        "chain_length": 20,
+        "checkpoint_interval_k": 10,
+        "hop_security": "aead",
+        "authenticated_channel": true,
+        "iterations": 100,
+        "warmup_iterations": 20,
+        "response_fragments": 13,
+        "max_wire_frame_bytes": 1200,
+        "total_exchange_wire_bytes": 15611,
+        "mean_rtt_ms": 1.1643,
+        "stdev_rtt_ms": 0.1866,
+        "p50_rtt_ms": 1.1289,
+        "p95_rtt_ms": 1.5633,
+        "mean_verify_ms": 0.2011,
+        "stdev_verify_ms": 0.0202,
+        "flow_completed_rate_pct": 100.0
+      },
+      {
+        "algorithm": "ed25519+ml-dsa-44",
+        "chain_length": 20,
+        "checkpoint_interval_k": 10,
+        "hop_security": "hmac-json",
+        "authenticated_channel": true,
+        "iterations": 100,
+        "warmup_iterations": 20,
+        "response_fragments": 13,
+        "max_wire_frame_bytes": 2567,
+        "total_exchange_wire_bytes": 33669,
+        "mean_rtt_ms": 1.5926,
+        "stdev_rtt_ms": 0.2567,
+        "p50_rtt_ms": 1.5428,
+        "p95_rtt_ms": 2.1625,
+        "mean_verify_ms": 0.3435,
+        "stdev_verify_ms": 0.0581,
+        "flow_completed_rate_pct": 100.0
+      },
+      {
+        "algorithm": "ed25519+ml-dsa-44",
+        "chain_length": 20,
+        "checkpoint_interval_k": 10,
+        "hop_security": "aead",
+        "authenticated_channel": true,
+        "iterations": 100,
+        "warmup_iterations": 20,
+        "response_fragments": 14,
+        "max_wire_frame_bytes": 1200,
+        "total_exchange_wire_bytes": 16149,
+        "mean_rtt_ms": 1.3262,
+        "stdev_rtt_ms": 0.2384,
+        "p50_rtt_ms": 1.2621,
+        "p95_rtt_ms": 1.8556,
+        "mean_verify_ms": 0.3335,
+        "stdev_verify_ms": 0.0283,
+        "flow_completed_rate_pct": 100.0
+      }
+    ],
+    "live_sign_send_verify_rows": [
+      {
+        "algorithm": "ed25519",
+        "checkpoint_interval_k": 10,
+        "hop_security": "aead",
+        "iterations": 30,
+        "producer_sign_chain": {
+          "mean_ms": 0.1762,
+          "stdev_ms": 0.0162,
+          "p50_ms": 0.1771,
+          "p95_ms": 0.2059
+        },
+        "end_to_end_sign_send_verify": {
+          "mean_ms": 1.0888,
+          "stdev_ms": 0.0569,
+          "p50_ms": 1.0714,
+          "p95_ms": 1.1752
+        }
+      },
+      {
+        "algorithm": "ml-dsa-44",
+        "checkpoint_interval_k": 10,
+        "hop_security": "aead",
+        "iterations": 30,
+        "producer_sign_chain": {
+          "mean_ms": 0.7802,
+          "stdev_ms": 0.2648,
+          "p50_ms": 0.7183,
+          "p95_ms": 1.3422
+        },
+        "end_to_end_sign_send_verify": {
+          "mean_ms": 1.8539,
+          "stdev_ms": 0.3022,
+          "p50_ms": 1.8137,
+          "p95_ms": 2.4386
+        }
+      },
+      {
+        "algorithm": "ed25519+ml-dsa-44",
+        "checkpoint_interval_k": 10,
+        "hop_security": "aead",
+        "iterations": 30,
+        "producer_sign_chain": {
+          "mean_ms": 1.0513,
+          "stdev_ms": 0.2369,
+          "p50_ms": 1.0061,
+          "p95_ms": 1.421
+        },
+        "end_to_end_sign_send_verify": {
+          "mean_ms": 2.3031,
+          "stdev_ms": 0.2596,
+          "p50_ms": 2.2732,
+          "p95_ms": 2.7196
+        }
+      }
+    ]
+  },
+  "experiment_4b_pool_gateway_cs_and_poisoning": [
+    {
+      "algorithm": "ml-dsa-44",
+      "checkpoint_interval_k": 10,
+      "catalog_size": 32,
+      "zipf_alpha": 1.0,
+      "queries_per_capacity": 200,
+      "aead_overhead_bytes": 33,
+      "cs_capacity_sweep": [
+        {
+          "cs_capacity": 0,
+          "queries": 200,
+          "upstream_fetches": 200,
+          "cache_hits": 0,
+          "hit_ratio_pct": 0.0,
+          "upstream_reduction_pct": 0.0,
+          "overall_mean_ms": 1.1483,
+          "miss_mean_ms": 1.1483,
+          "hit_mean_ms": 0.0
+        },
+        {
+          "cs_capacity": 8,
+          "queries": 200,
+          "upstream_fetches": 99,
+          "cache_hits": 101,
+          "hit_ratio_pct": 50.5,
+          "upstream_reduction_pct": 50.5,
+          "overall_mean_ms": 0.5946,
+          "miss_mean_ms": 1.0021,
+          "hit_mean_ms": 0.1952
+        },
+        {
+          "cs_capacity": 16,
+          "queries": 200,
+          "upstream_fetches": 62,
+          "cache_hits": 138,
+          "hit_ratio_pct": 69.0,
+          "upstream_reduction_pct": 69.0,
+          "overall_mean_ms": 0.453,
+          "miss_mean_ms": 1.0179,
+          "hit_mean_ms": 0.1993
+        },
+        {
+          "cs_capacity": 32,
+          "queries": 200,
+          "upstream_fetches": 31,
+          "cache_hits": 169,
+          "hit_ratio_pct": 84.5,
+          "upstream_reduction_pct": 84.5,
+          "overall_mean_ms": 0.3282,
+          "miss_mean_ms": 1.0309,
+          "hit_mean_ms": 0.1993
+        }
+      ],
+      "naive_poisoning_attack": {
+        "served_from_compromised_cs": true,
+        "layer1_binary_aead_accepted": true,
+        "layer2_integrity_ok": false,
+        "layer2_issue_code": "record_hash_mismatch",
+        "layer2_all_issue_codes": [
+          "record_hash_mismatch"
+        ]
+      },
+      "adaptive_rehashed_poisoning_attack": {
+        "served_from_compromised_cs": true,
+        "layer1_binary_aead_accepted": true,
+        "layer2_integrity_ok": false,
+        "layer2_issue_code": "signature_mismatch",
+        "layer2_all_issue_codes": [
+          "signature_mismatch"
+        ]
+      }
+    },
+    {
+      "algorithm": "ed25519+ml-dsa-44",
+      "checkpoint_interval_k": 10,
+      "catalog_size": 32,
+      "zipf_alpha": 1.0,
+      "queries_per_capacity": 200,
+      "aead_overhead_bytes": 33,
+      "cs_capacity_sweep": [
+        {
+          "cs_capacity": 0,
+          "queries": 200,
+          "upstream_fetches": 200,
+          "cache_hits": 0,
+          "hit_ratio_pct": 0.0,
+          "upstream_reduction_pct": 0.0,
+          "overall_mean_ms": 1.2132,
+          "miss_mean_ms": 1.2132,
+          "hit_mean_ms": 0.0
+        },
+        {
+          "cs_capacity": 8,
+          "queries": 200,
+          "upstream_fetches": 99,
+          "cache_hits": 101,
+          "hit_ratio_pct": 50.5,
+          "upstream_reduction_pct": 50.5,
+          "overall_mean_ms": 0.8292,
+          "miss_mean_ms": 1.3273,
+          "hit_mean_ms": 0.341
+        },
+        {
+          "cs_capacity": 16,
+          "queries": 200,
+          "upstream_fetches": 62,
+          "cache_hits": 138,
+          "hit_ratio_pct": 69.0,
+          "upstream_reduction_pct": 69.0,
+          "overall_mean_ms": 0.61,
+          "miss_mean_ms": 1.2301,
+          "hit_mean_ms": 0.3314
+        },
+        {
+          "cs_capacity": 32,
+          "queries": 200,
+          "upstream_fetches": 31,
+          "cache_hits": 169,
+          "hit_ratio_pct": 84.5,
+          "upstream_reduction_pct": 84.5,
+          "overall_mean_ms": 0.5107,
+          "miss_mean_ms": 1.4039,
+          "hit_mean_ms": 0.3469
+        }
+      ],
+      "naive_poisoning_attack": {
+        "served_from_compromised_cs": true,
+        "layer1_binary_aead_accepted": true,
+        "layer2_integrity_ok": false,
+        "layer2_issue_code": "record_hash_mismatch",
+        "layer2_all_issue_codes": [
+          "record_hash_mismatch"
+        ]
+      },
+      "adaptive_rehashed_poisoning_attack": {
+        "served_from_compromised_cs": true,
+        "layer1_binary_aead_accepted": true,
+        "layer2_integrity_ok": false,
+        "layer2_issue_code": "signature_mismatch",
+        "layer2_all_issue_codes": [
+          "signature_mismatch"
+        ]
+      }
+    }
+  ],
+  "experiment_5_adversarial_policy_matrix": [
+    {
+      "scenario": "valid_ml_dsa_44_k5_chain",
+      "expected": "ok",
+      "observed": "ok",
+      "passed": true,
+      "verified_records": 10
+    },
+    {
+      "scenario": "tampered_unsigned_intermediate_record",
+      "expected": "record_hash_mismatch",
+      "observed": "record_hash_mismatch",
+      "passed": true,
+      "verified_records": 2
+    },
+    {
+      "scenario": "rehashed_intermediate_breaks_linkage",
+      "expected": "broken_linkage",
+      "observed": "broken_linkage",
+      "passed": true,
+      "verified_records": 3
+    },
+    {
+      "scenario": "rehashed_subchain_caught_at_ml_dsa_checkpoint",
+      "expected": "signature_mismatch",
+      "observed": "signature_mismatch",
+      "passed": true,
+      "verified_records": 4
+    },
+    {
+      "scenario": "checkpoint_gap_exceeded",
+      "expected": "checkpoint_gap_exceeded",
+      "observed": "checkpoint_gap_exceeded",
+      "passed": true,
+      "verified_records": 4
+    },
+    {
+      "scenario": "unanchored_chain_tail_truncation",
+      "expected": "unanchored_chain_tail",
+      "observed": "unanchored_chain_tail",
+      "passed": true,
+      "verified_records": 7
+    },
+    {
+      "scenario": "algorithm_downgrade_ed25519_rejected_by_pqc_policy",
+      "expected": "disallowed_signature_algorithm",
+      "observed": "disallowed_signature_algorithm",
+      "passed": true,
+      "verified_records": 2
+    },
+    {
+      "scenario": "revoked_device_rejected",
+      "expected": "inactive_device",
+      "observed": "inactive_device",
+      "passed": true,
+      "verified_records": 0
+    },
+    {
+      "scenario": "untrusted_anchor_rejected",
+      "expected": "untrusted_anchor",
+      "observed": "untrusted_anchor",
+      "passed": true,
+      "verified_records": 0
+    },
+    {
+      "scenario": "stale_telemetry_rejected",
+      "expected": "stale_timestamp",
+      "observed": "stale_timestamp",
+      "passed": true,
+      "verified_records": 0
+    },
+    {
+      "scenario": "enrollment_window_expired_rejected",
+      "expected": "device_enrollment_expired",
+      "observed": "device_enrollment_expired",
+      "passed": true,
+      "verified_records": 0
+    },
+    {
+      "scenario": "key_id_mismatch_rejected",
+      "expected": "key_id_mismatch",
+      "observed": "key_id_mismatch",
+      "passed": true,
+      "verified_records": 0
+    },
+    {
+      "scenario": "key_confusion_public_key_as_hmac_rejected",
+      "expected": "signature_algorithm_mismatch",
+      "observed": "signature_algorithm_mismatch",
+      "passed": true,
+      "verified_records": 0
+    },
+    {
+      "scenario": "cross_device_checkpoint_hijacking_rejected",
+      "expected": "cross_device_checkpoint_attribution",
+      "observed": "cross_device_checkpoint_attribution",
+      "passed": true,
+      "verified_records": 1
+    },
+    {
+      "scenario": "empty_chain_rejected",
+      "expected": "empty_chain",
+      "observed": "empty_chain",
+      "passed": true,
+      "verified_records": 0
+    },
+    {
+      "scenario": "wrong_device_id_substitution_rejected",
+      "expected": "unexpected_device_id",
+      "observed": "unexpected_device_id",
+      "passed": true,
+      "verified_records": 0
+    }
+  ]
+}

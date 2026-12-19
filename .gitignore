@@ -1,6 +1,21 @@
-__pycache__/
-*.pyc
+# Virtual environments & Python caches
 .venv/
-.env
-results/*.log
-results/*.tmp
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Working area & tool artifacts
+tmp/
+.resilient_write/
+.DS_Store
+
+# Unpublished manuscript directory (kept local, excluded from public repo)
+paper/
+
+# Interop build artifacts
+interop/ts/node_modules/
+interop/ts/dist/
+interop/go/bin/
