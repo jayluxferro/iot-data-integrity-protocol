@@ -160,14 +160,18 @@ class IntegrityRecord:
     key_id: str | None = None
     signature: str | None = None
     signature_alg: str | None = None
+    batch_id: str | None = None
 
     def core_fields(self) -> dict[str, Any]:
-        return {
+        fields: dict[str, Any] = {
             "device_id": self.device_id,
             "timestamp": self.timestamp,
             "payload": self.payload,
             "prev_record_hash": self.prev_record_hash,
         }
+        if self.batch_id is not None:
+            fields["batch_id"] = self.batch_id
+        return fields
 
     def signature_fields(self) -> dict[str, Any]:
         fields: dict[str, Any] = {
@@ -186,15 +190,27 @@ class IntegrityRecord:
         private_key: str | None = None,
         signature_alg: str | None = None,
     ) -> IntegrityRecord:
+        if signing_key is not None and private_key is not None:
+            raise ValueError("specify only one of signing_key or private_key")
         self.record_hash = _sha256_hex(_canonical_json(self.core_fields()))
         if signature_alg is not None:
             self.signature_alg = normalize_algorithm(signature_alg)
-        effective_key = private_key if private_key is not None else signing_key
-        if effective_key is not None:
+        if private_key is not None:
             alg = normalize_algorithm(self.signature_alg)
+            if not is_asymmetric_algorithm(alg):
+                raise ValueError(f"private_key cannot be used with symmetric {alg!r}")
             self.signature = sign_bytes(
                 alg,
-                effective_key,
+                private_key,
+                _canonical_json(self.signature_fields()).encode("utf-8"),
+            )
+        elif signing_key is not None:
+            alg = normalize_algorithm(self.signature_alg)
+            if is_asymmetric_algorithm(alg):
+                raise ValueError(f"signing_key cannot be used with asymmetric {alg!r}")
+            self.signature = sign_bytes(
+                alg,
+                signing_key,
                 _canonical_json(self.signature_fields()).encode("utf-8"),
             )
         return self
@@ -261,6 +277,8 @@ class IntegrityRecord:
         }
         if self.signature_alg is not None:
             data["signature_alg"] = self.signature_alg
+        if self.batch_id is not None:
+            data["batch_id"] = self.batch_id
         return data
 
 
@@ -325,6 +343,7 @@ def build_record(
     *,
     private_key: str | None = None,
     signature_alg: str | None = None,
+    batch_id: str | None = None,
 ) -> IntegrityRecord:
     return IntegrityRecord(
         device_id=device_id,
@@ -335,6 +354,7 @@ def build_record(
         signature_alg=(
             normalize_algorithm(signature_alg) if signature_alg is not None else None
         ),
+        batch_id=batch_id,
     ).finalize(signing_key=signing_key, private_key=private_key)
 
 
@@ -348,6 +368,7 @@ def build_checkpointed_chain(
     private_key: str | None = None,
     signature_alg: str | None = None,
     prev_record_hash: str | None = None,
+    batch_id: str | None = None,
 ) -> list[IntegrityRecord]:
     """Build a SHA-256 chained telemetry sequence with amortized chain-tip checkpoint signing.
 
@@ -371,6 +392,7 @@ def build_checkpointed_chain(
             private_key=private_key if is_checkpoint else None,
             key_id=key_id,
             signature_alg=signature_alg if is_checkpoint else None,
+            batch_id=batch_id,
         )
         records.append(record)
         prev_hash = record.record_hash
@@ -410,9 +432,40 @@ def _registry_has_asymmetric_devices(
     )
 
 
+_ASYM_DEVICE_ENTRY_KEYS = frozenset(
+    {
+        "device_id",
+        "key_id",
+        "algorithm",
+        "public_key",
+        "trust_anchor",
+        "status",
+        "not_before",
+        "not_after",
+        "metadata",
+    }
+)
+_SYM_DEVICE_ENTRY_KEYS = frozenset(
+    {
+        "device_id",
+        "key_id",
+        "algorithm",
+        "signing_key",
+        "trust_anchor",
+        "status",
+        "not_before",
+        "not_after",
+        "metadata",
+    }
+)
+
+
 def _canonicalize_device_entry(entry: dict[str, Any]) -> dict[str, Any]:
     alg = normalize_algorithm(entry.get("algorithm"))
     if is_asymmetric_algorithm(alg):
+        extra = set(entry.keys()) - _ASYM_DEVICE_ENTRY_KEYS
+        if extra:
+            raise ValueError(f"unexpected keys in asymmetric device entry: {sorted(extra)}")
         pub = entry.get("public_key")
         if not pub:
             raise ValueError(f"asymmetric device entry missing public_key for {alg!r}")
@@ -427,6 +480,9 @@ def _canonicalize_device_entry(entry: dict[str, Any]) -> dict[str, Any]:
             "not_after": entry.get("not_after"),
             "metadata": dict(entry.get("metadata") or {}),
         }
+    extra = set(entry.keys()) - _SYM_DEVICE_ENTRY_KEYS
+    if extra:
+        raise ValueError(f"unexpected keys in symmetric device entry: {sorted(extra)}")
     return {
         "device_id": str(entry["device_id"]),
         "key_id": str(entry["key_id"]),
@@ -489,6 +545,8 @@ def _canonicalize_delta_payload(delta: dict[str, Any]) -> dict[str, Any]:
             raise ValueError("enrollment delta changes must be dictionaries")
         operation = str(entry.get("op") or "")
         if operation == "remove":
+            if set(entry.keys()) != {"op", "device_id"}:
+                raise ValueError(f"unexpected keys in remove delta entry: {sorted(entry.keys())}")
             dev_id = str(entry["device_id"])
             if dev_id in seen_device_ids:
                 raise ValueError(f"duplicate delta operation for device_id {dev_id!r}")
@@ -497,6 +555,8 @@ def _canonicalize_delta_payload(delta: dict[str, Any]) -> dict[str, Any]:
             continue
         if operation != "upsert":
             raise ValueError(f"unsupported enrollment delta operation: {operation!r}")
+        if set(entry.keys()) != {"op", "device"}:
+            raise ValueError(f"unexpected keys in upsert delta entry: {sorted(entry.keys())}")
         device = entry.get("device")
         if not isinstance(device, dict):
             raise ValueError(
@@ -658,6 +718,7 @@ def verify_enrollment_bundle(
     expected_key_id: str | None = None,
     min_bundle_epoch: int | None = None,
     reference_time: str | datetime | None = None,
+    require_secret_free: bool = False,
 ) -> bool:
     if bundle_signing_key is not None and bundle_public_key is not None:
         return False
@@ -676,6 +737,10 @@ def verify_enrollment_bundle(
         allowed_keys = set(payload.keys()) | {"bundle_signature"}
         if set(bundle.keys()) - allowed_keys:
             return False
+        if require_secret_free and payload.get("contains_secret_material") is not False:
+            return False
+    elif require_secret_free:
+        return False
     if expected_key_id is not None and payload["bundle_key_id"] != expected_key_id:
         return False
     if min_bundle_epoch is not None:
@@ -683,12 +748,17 @@ def verify_enrollment_bundle(
         if epoch is None or int(epoch) < min_bundle_epoch:
             return False
     if reference_time is not None and payload.get("expires_at") is not None:
-        ref_dt = _normalize_reference_time(reference_time)
-        exp_dt = _parse_timestamp(str(payload["expires_at"]))
+        try:
+            ref_dt = _normalize_reference_time(reference_time)
+            exp_dt = _parse_timestamp(str(payload["expires_at"]))
+        except (TypeError, ValueError):
+            return False
         if ref_dt is not None and ref_dt > exp_dt:
             return False
-    if signature is None:
+    if not require_signature and bundle_signing_key is None and bundle_public_key is None:
         return True
+    if signature is None:
+        return not require_signature
     alg = (
         payload["bundle_signature_alg"]
         if schema == _ENROLLMENT_BUNDLE_SCHEMA_V2
@@ -726,28 +796,33 @@ def load_enrollment_bundle(
     expected_key_id: str | None = None,
     min_bundle_epoch: int | None = None,
     reference_time: str | datetime | None = None,
+    require_secret_free: bool = False,
 ) -> dict[str, DeviceEnrollment]:
     schema = bundle.get("schema")
     if schema not in (_ENROLLMENT_BUNDLE_SCHEMA, _ENROLLMENT_BUNDLE_SCHEMA_V2):
         raise ValueError(
             f"unsupported enrollment bundle schema: {bundle.get('schema')!r}"
         )
-    if require_signature:
-        if bundle_signing_key is None and bundle_public_key is None:
-            raise ValueError(
-                "bundle_signing_key is required when require_signature=True"
-            )
-        if not verify_enrollment_bundle(
-            bundle,
-            bundle_signing_key=bundle_signing_key,
-            bundle_public_key=bundle_public_key,
-            require_signature=True,
-            expected_algorithm=expected_algorithm,
-            expected_key_id=expected_key_id,
-            min_bundle_epoch=min_bundle_epoch,
-            reference_time=reference_time,
-        ):
-            raise ValueError("enrollment bundle signature verification failed")
+    if require_signature and bundle_signing_key is None and bundle_public_key is None:
+        raise ValueError(
+            "bundle_signing_key is required when require_signature=True"
+        )
+    if not verify_enrollment_bundle(
+        bundle,
+        bundle_signing_key=bundle_signing_key,
+        bundle_public_key=bundle_public_key,
+        require_signature=require_signature,
+        expected_algorithm=expected_algorithm,
+        expected_key_id=expected_key_id,
+        min_bundle_epoch=min_bundle_epoch,
+        reference_time=reference_time,
+        require_secret_free=require_secret_free,
+    ):
+        raise ValueError(
+            "enrollment bundle signature verification failed"
+            if require_signature
+            else "enrollment bundle policy verification failed"
+        )
     payload = _canonicalize_bundle_payload(bundle)
     registry: dict[str, DeviceEnrollment] = {}
     for entry in payload["devices"]:
@@ -778,6 +853,11 @@ def _integrity_record_from_dict(payload: dict[str, Any]) -> IntegrityRecord:
             None
             if payload.get("signature_alg") is None
             else str(payload.get("signature_alg"))
+        ),
+        batch_id=(
+            None
+            if payload.get("batch_id") is None
+            else str(payload.get("batch_id"))
         ),
     )
 
@@ -1055,8 +1135,10 @@ def verify_enrollment_delta(
         return False
     if not _stored_enrollment_delta_hash_matches(delta, payload):
         return False
-    if signature is None:
+    if not require_signature and delta_signing_key is None and delta_public_key is None:
         return True
+    if signature is None:
+        return not require_signature
     alg = (
         payload["delta_signature_alg"]
         if schema == _ENROLLMENT_DELTA_SCHEMA_V2
@@ -1110,20 +1192,23 @@ def apply_enrollment_delta(
         raise ValueError(
             "enrollment delta stored delta hash does not match the canonical payload"
         )
-    if require_signature:
-        if delta_signing_key is None and delta_public_key is None:
-            raise ValueError(
-                "delta_signing_key is required when require_signature=True"
-            )
-        if not verify_enrollment_delta(
-            delta,
-            delta_signing_key=delta_signing_key,
-            delta_public_key=delta_public_key,
-            require_signature=True,
-            expected_algorithm=expected_algorithm,
-            expected_key_id=expected_key_id,
-        ):
-            raise ValueError("enrollment delta signature verification failed")
+    if require_signature and delta_signing_key is None and delta_public_key is None:
+        raise ValueError(
+            "delta_signing_key is required when require_signature=True"
+        )
+    if not verify_enrollment_delta(
+        delta,
+        delta_signing_key=delta_signing_key,
+        delta_public_key=delta_public_key,
+        require_signature=require_signature,
+        expected_algorithm=expected_algorithm,
+        expected_key_id=expected_key_id,
+    ):
+        raise ValueError(
+            "enrollment delta signature verification failed"
+            if require_signature
+            else "enrollment delta policy verification failed"
+        )
 
     if (
         expected_sequence_number is not None
@@ -1259,6 +1344,7 @@ def verify_chain_report(
     allowed_algorithms: set[str] | None = None,
     expected_device_id: str | None = None,
     expected_prev_record_hash: str | None = None,
+    expected_batch_id: str | None = None,
     allow_empty: bool = False,
 ) -> ChainVerificationReport:
     if max_checkpoint_interval is not None and max_checkpoint_interval < 1:
@@ -1294,7 +1380,24 @@ def verify_chain_report(
     total_records = len(records)
 
     for record_index, record in enumerate(records):
-        # 1. Expected device & registry/enrollment checks
+        # 1. Expected device, batch binding & registry/enrollment checks
+        if expected_batch_id is not None and record.batch_id != expected_batch_id:
+            return ChainVerificationReport(
+                ok=False,
+                verified_records=record_index,
+                issues=(
+                    VerificationIssue(
+                        code="batch_id_mismatch",
+                        record_index=record_index,
+                        device_id=record.device_id,
+                        message="Record signed batch_id does not match the expected batch_id.",
+                        details={
+                            "expected_batch_id": expected_batch_id,
+                            "observed_batch_id": record.batch_id,
+                        },
+                    ),
+                ),
+            )
         if expected_device_id is not None and record.device_id != expected_device_id:
             return ChainVerificationReport(
                 ok=False,

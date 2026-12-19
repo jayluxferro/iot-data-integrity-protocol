@@ -513,35 +513,39 @@ class PreloadedKeyContext:
         if self.algorithm == ALGORITHM_HMAC_SHA256:
             return self
         lib = _load_libcrypto()
-        if self.algorithm == ALGORITHM_HYBRID_ED25519_ML_DSA_44:
-            if self._private_key is not None:
-                parsed = json.loads(self._private_key)
-                ed_pk = _decode_pkcs8_pkey(lib, ALGORITHM_ED25519, parsed[ALGORITHM_ED25519])
-                ml_pk = _decode_pkcs8_pkey(lib, ALGORITHM_ML_DSA_44, parsed[ALGORITHM_ML_DSA_44])
-                self._handles["priv_ed"] = ed_pk
-                self._handles["priv_ml"] = ml_pk
-                self._hybrid_pub = _canonical_json_str(
-                    {
-                        ALGORITHM_ED25519: _export_spki_b64(lib, ed_pk, ALGORITHM_ED25519),
-                        ALGORITHM_ML_DSA_44: _export_spki_b64(lib, ml_pk, ALGORITHM_ML_DSA_44),
-                    }
-                )
-            if self._public_key is not None:
-                validate_public_key(self.algorithm, self._public_key)
-                pub_obj = json.loads(self._public_key)
-                self._handles["pub_ed"] = _decode_spki_pkey(lib, ALGORITHM_ED25519, pub_obj[ALGORITHM_ED25519])
-                self._handles["pub_ml"] = _decode_spki_pkey(lib, ALGORITHM_ML_DSA_44, pub_obj[ALGORITHM_ML_DSA_44])
-                self._hybrid_pub = self._public_key
-            return self
+        try:
+            if self.algorithm == ALGORITHM_HYBRID_ED25519_ML_DSA_44:
+                if self._private_key is not None:
+                    parsed = json.loads(self._private_key)
+                    ed_pk = _decode_pkcs8_pkey(lib, ALGORITHM_ED25519, parsed[ALGORITHM_ED25519])
+                    self._handles["priv_ed"] = ed_pk
+                    ml_pk = _decode_pkcs8_pkey(lib, ALGORITHM_ML_DSA_44, parsed[ALGORITHM_ML_DSA_44])
+                    self._handles["priv_ml"] = ml_pk
+                    self._hybrid_pub = _canonical_json_str(
+                        {
+                            ALGORITHM_ED25519: _export_spki_b64(lib, ed_pk, ALGORITHM_ED25519),
+                            ALGORITHM_ML_DSA_44: _export_spki_b64(lib, ml_pk, ALGORITHM_ML_DSA_44),
+                        }
+                    )
+                if self._public_key is not None:
+                    validate_public_key(self.algorithm, self._public_key)
+                    pub_obj = json.loads(self._public_key)
+                    self._handles["pub_ed"] = _decode_spki_pkey(lib, ALGORITHM_ED25519, pub_obj[ALGORITHM_ED25519])
+                    self._handles["pub_ml"] = _decode_spki_pkey(lib, ALGORITHM_ML_DSA_44, pub_obj[ALGORITHM_ML_DSA_44])
+                    self._hybrid_pub = self._public_key
+                return self
 
-        if self._private_key is not None:
-            self._handles["priv"] = _decode_pkcs8_pkey(lib, self.algorithm, self._private_key)
-        if self._public_key is not None:
-            pkey = _decode_spki_pkey(lib, self.algorithm, self._public_key)
-            if not pkey:
-                raise ValueError(f"invalid {self.algorithm} SPKI public key")
-            self._handles["pub"] = pkey
-        return self
+            if self._private_key is not None:
+                self._handles["priv"] = _decode_pkcs8_pkey(lib, self.algorithm, self._private_key)
+            if self._public_key is not None:
+                pkey = _decode_spki_pkey(lib, self.algorithm, self._public_key)
+                if not pkey:
+                    raise ValueError(f"invalid {self.algorithm} SPKI public key")
+                self._handles["pub"] = pkey
+            return self
+        except Exception:
+            self.__exit__(None, None, None)
+            raise
 
     def __exit__(self, *args: object) -> None:
         if self._handles:
@@ -579,14 +583,16 @@ class PreloadedKeyContext:
             if (
                 not isinstance(sig_obj, dict)
                 or set(sig_obj.keys()) != {ALGORITHM_ED25519, ALGORITHM_ML_DSA_44}
+                or not isinstance(sig_obj.get(ALGORITHM_ED25519), str)
+                or not isinstance(sig_obj.get(ALGORITHM_ML_DSA_44), str)
                 or signature != _canonical_json_str(sig_obj)
             ):
                 return False
             bound = hybrid_signing_input(self._hybrid_pub, data)
             return _verify_with_pkey(
-                lib, ALGORITHM_ED25519, self._handles["pub_ed"], bound, str(sig_obj[ALGORITHM_ED25519])
+                lib, ALGORITHM_ED25519, self._handles["pub_ed"], bound, sig_obj[ALGORITHM_ED25519]
             ) and _verify_with_pkey(
-                lib, ALGORITHM_ML_DSA_44, self._handles["pub_ml"], bound, str(sig_obj[ALGORITHM_ML_DSA_44])
+                lib, ALGORITHM_ML_DSA_44, self._handles["pub_ml"], bound, sig_obj[ALGORITHM_ML_DSA_44]
             )
         return _verify_with_pkey(lib, self.algorithm, self._handles["pub"], data, signature)
 

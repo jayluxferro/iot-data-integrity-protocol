@@ -754,3 +754,70 @@ def test_levis_server_survives_malformed_and_invalid_aead_client() -> None:
             hop_security=HOP_SECURITY_AEAD,
         )
         assert res.ok is True and rep.ok is True
+
+
+def test_r1_m1_m4_m7_signed_batch_id_nested_injection_and_finalize_guard() -> None:
+    """R1 M1/M4/M7: signed batch_id replay defense, nested bundle injection, and finalize() key guard."""
+    import pytest
+
+    ca_kp = generate_keypair(ALGORITHM_ML_DSA_44)
+    dev_kp = generate_keypair(ALGORITHM_ML_DSA_44)
+    reg = {
+        "sensor-b": enroll_device(
+            "sensor-b",
+            key_id="sb-v1",
+            public_key=dev_kp.public_key,
+            algorithm=ALGORITHM_ML_DSA_44,
+            trust_anchor="pqc-ca-2026",
+        )
+    }
+    # M1: Signed batch_id prevents cross-batch replay
+    chain_b1 = build_checkpointed_chain(
+        "sensor-b",
+        [("2026-12-19T08:00:00Z", {"temp": 21.0})],
+        checkpoint_interval=1,
+        key_id="sb-v1",
+        private_key=dev_kp.private_key,
+        signature_alg=ALGORITHM_ML_DSA_44,
+        batch_id="batch-001",
+    )
+    assert verify_chain_report(
+        chain_b1, device_registry=reg, require_signatures=True, expected_batch_id="batch-001"
+    ).ok
+    rep_wrong_batch = verify_chain_report(
+        chain_b1, device_registry=reg, require_signatures=True, expected_batch_id="batch-002"
+    )
+    assert rep_wrong_batch.ok is False
+    assert rep_wrong_batch.issues[0].code == "batch_id_mismatch"
+
+    # M4: Nested extra key injection & malformed expires_at & require_signature=False epoch guard
+    bundle = export_enrollment_bundle(
+        reg,
+        bundle_private_key=ca_kp.private_key,
+        bundle_key_id="ca-v1",
+        signature_alg=ALGORITHM_ML_DSA_44,
+        bundle_epoch=2,
+        expires_at="2026-12-31T00:00:00Z",
+    )
+    injected = dict(bundle)
+    injected["devices"] = [dict(bundle["devices"][0], signing_key="injected-secret")]
+    assert verify_enrollment_bundle(injected, bundle_public_key=ca_kp.public_key) is False
+
+    bad_exp = dict(bundle, expires_at="not-a-timestamp")
+    assert verify_enrollment_bundle(
+        bad_exp, bundle_public_key=ca_kp.public_key, reference_time="2026-12-20T00:00:00Z"
+    ) is False
+
+    with pytest.raises(ValueError):
+        load_enrollment_bundle(bundle, require_signature=False, min_bundle_epoch=5)
+
+    # M7: IntegrityRecord.finalize() rejects private_key with symmetric hmac-sha256
+    with pytest.raises(ValueError):
+        build_record(
+            "sensor-b",
+            "2026-12-19T08:00:00Z",
+            {"temp": 21.0},
+            key_id="sb-v1",
+            private_key=dev_kp.private_key,
+            signature_alg=ALGORITHM_HMAC_SHA256,
+        )

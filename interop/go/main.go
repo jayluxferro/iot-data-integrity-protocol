@@ -56,6 +56,16 @@ func decodeSPKI(pubB64 string, prefix []byte, expectedRawLen int) ([]byte, error
 	return der[len(prefix):], nil
 }
 
+func marshalNoEscape(v any) ([]byte, error) {
+	var b bytes.Buffer
+	enc := json.NewEncoder(&b)
+	enc.SetEscapeHTML(false)
+	if err := enc.Encode(v); err != nil {
+		return nil, err
+	}
+	return bytes.TrimSuffix(b.Bytes(), []byte("\n")), nil
+}
+
 func canonicalJSON(v any) ([]byte, error) {
 	switch x := v.(type) {
 	case map[string]any:
@@ -70,7 +80,10 @@ func canonicalJSON(v any) ([]byte, error) {
 			if i > 0 {
 				buf.WriteByte(',')
 			}
-			kb, _ := json.Marshal(k)
+			kb, err := marshalNoEscape(k)
+			if err != nil {
+				return nil, err
+			}
 			buf.Write(kb)
 			buf.WriteByte(':')
 			vb, err := canonicalJSON(x[k])
@@ -100,7 +113,7 @@ func canonicalJSON(v any) ([]byte, error) {
 		if num, ok := x.(json.Number); ok {
 			return []byte(num.String()), nil
 		}
-		return json.Marshal(x)
+		return marshalNoEscape(x)
 	}
 }
 

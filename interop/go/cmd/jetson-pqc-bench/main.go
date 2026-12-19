@@ -192,19 +192,19 @@ func (kb *keyBundle) sign(msg []byte) (string, error) {
 		return base64.StdEncoding.EncodeToString(sig), nil
 	case "ml-dsa-44":
 		sig := make([]byte, mldsa44.SignatureSize)
-		if err := mldsa44.SignTo(kb.ml44Priv, msg, nil, false, sig); err != nil {
+		if err := mldsa44.SignTo(kb.ml44Priv, msg, nil, true, sig); err != nil {
 			return "", err
 		}
 		return base64.StdEncoding.EncodeToString(sig), nil
 	case "ml-dsa-65":
 		sig := make([]byte, mldsa65.SignatureSize)
-		if err := mldsa65.SignTo(kb.ml65Priv, msg, nil, false, sig); err != nil {
+		if err := mldsa65.SignTo(kb.ml65Priv, msg, nil, true, sig); err != nil {
 			return "", err
 		}
 		return base64.StdEncoding.EncodeToString(sig), nil
 	case "ml-dsa-87":
 		sig := make([]byte, mldsa87.SignatureSize)
-		if err := mldsa87.SignTo(kb.ml87Priv, msg, nil, false, sig); err != nil {
+		if err := mldsa87.SignTo(kb.ml87Priv, msg, nil, true, sig); err != nil {
 			return "", err
 		}
 		return base64.StdEncoding.EncodeToString(sig), nil
@@ -212,7 +212,7 @@ func (kb *keyBundle) sign(msg []byte) (string, error) {
 		comb := hybridSigningInput(kb.hybridPubStr, msg)
 		edSig := ed25519.Sign(kb.edPriv, comb)
 		pqSig := make([]byte, mldsa44.SignatureSize)
-		if err := mldsa44.SignTo(kb.ml44Priv, comb, nil, false, pqSig); err != nil {
+		if err := mldsa44.SignTo(kb.ml44Priv, comb, nil, true, pqSig); err != nil {
 			return "", err
 		}
 		return string(canonicalJSON(map[string]any{
@@ -459,6 +459,9 @@ func statsUS(vals []float64) map[string]float64 {
 }
 
 func statsMS(vals []float64) map[string]float64 {
+	if len(vals) == 0 {
+		return map[string]float64{"mean_ms": 0, "stdev_ms": 0, "p50_ms": 0, "p95_ms": 0}
+	}
 	cp := append([]float64(nil), vals...)
 	sort.Float64s(cp)
 	sum := 0.0
@@ -506,14 +509,25 @@ func readVmHWMKiB() int64 {
 }
 
 func runMicrobench(iters int, chainReps int) {
-	msg := []byte(`{"device_id":"jetson-01","key_id":"k1","payload":{"temperature_c":23.4},"prev_record_hash":null,"record_hash":"` + strings.Repeat("a", 64) + `","signature_alg":"ml-dsa-44","timestamp":"2026-12-19T08:00:00Z"}`)
 	algs := []string{"hmac-sha256", "ed25519", "ml-dsa-44", "ml-dsa-65", "ml-dsa-87", "ed25519+ml-dsa-44"}
 	primRows := make([]map[string]any, 0, len(algs))
+	msgs := make([][]byte, iters)
+	for i := 0; i < iters; i++ {
+		msgs[i] = []byte(fmt.Sprintf(`{"device_id":"jetson-01","key_id":"k1","payload":{"seq":%d,"temperature_c":23.4},"prev_record_hash":null,"record_hash":"%s","signature_alg":"ml-dsa-44","timestamp":"2026-12-19T08:00:00Z"}`, i, strings.Repeat("a", 64)))
+	}
 
 	for _, alg := range algs {
+		// Warmup keygen (eliminates one-time Go runtime / curve table initialization outlier)
+		var kb *keyBundle
+		for w := 0; w < 10; w++ {
+			var err error
+			kb, err = genKeyBundle(alg)
+			if err != nil {
+				panic(err)
+			}
+		}
 		kgIters := 50
 		kgVals := make([]float64, 0, kgIters)
-		var kb *keyBundle
 		for i := 0; i < kgIters; i++ {
 			t0 := time.Now()
 			var err error
@@ -523,9 +537,9 @@ func runMicrobench(iters int, chainReps int) {
 			}
 			kgVals = append(kgVals, float64(time.Since(t0).Nanoseconds())/1000.0)
 		}
-		// Warmup
-		sig, _ := kb.sign(msg)
-		if !kb.verify(msg, sig) {
+		// Warmup sign/verify
+		sig0, _ := kb.sign(msgs[0])
+		if !kb.verify(msgs[0], sig0) {
 			panic("verify warmup failed: " + alg)
 		}
 		var mBefore, mAfter runtime.MemStats
@@ -533,10 +547,12 @@ func runMicrobench(iters int, chainReps int) {
 		runtime.ReadMemStats(&mBefore)
 
 		signVals := make([]float64, 0, iters)
+		sigs := make([]string, iters)
 		for i := 0; i < iters; i++ {
 			t0 := time.Now()
-			sig, _ = kb.sign(msg)
+			s, _ := kb.sign(msgs[i])
 			signVals = append(signVals, float64(time.Since(t0).Nanoseconds())/1000.0)
+			sigs[i] = s
 		}
 		runtime.ReadMemStats(&mAfter)
 		signAllocBytesPerOp := int64(mAfter.TotalAlloc-mBefore.TotalAlloc) / int64(iters)
@@ -544,7 +560,7 @@ func runMicrobench(iters int, chainReps int) {
 		verVals := make([]float64, 0, iters)
 		for i := 0; i < iters; i++ {
 			t0 := time.Now()
-			ok := kb.verify(msg, sig)
+			ok := kb.verify(msgs[i], sigs[i])
 			verVals = append(verVals, float64(time.Since(t0).Nanoseconds())/1000.0)
 			if !ok {
 				panic("verify failed")
@@ -968,6 +984,7 @@ func runUDPVerifier(addr string) {
 
 	pubKeys := make(map[byte]string)
 	trials := make(map[uint32]map[uint16][]byte)
+	completedTrials := make(map[uint32]bool)
 	buf := make([]byte, 4096)
 
 	for {
@@ -1004,6 +1021,15 @@ func runUDPVerifier(addr string) {
 			verifyFlag := buf[7]
 			algCode := buf[8]
 			kInt := int(buf[9])
+			if completedTrials[tid] {
+				reply := make([]byte, 8)
+				reply[0] = 0x03
+				binary.BigEndian.PutUint32(reply[1:5], tid)
+				reply[5] = 1
+				binary.BigEndian.PutUint16(reply[6:8], 0)
+				_, _ = pc.WriteTo(reply, remote)
+				continue
+			}
 			m := trials[tid]
 			missing := make([]uint16, 0)
 			for i := uint16(0); i < total; i++ {
@@ -1033,6 +1059,7 @@ func runUDPVerifier(addr string) {
 							}
 							if verifyChainRecords(env["records"].([]any), algName, pubKeys[algCode], kInt, nil) == nil {
 								verifiedOK = 1
+								completedTrials[tid] = true
 							}
 						}
 					}
@@ -1118,7 +1145,8 @@ func runUDPSender(addr string, trials int, lossPct float64) {
 		}
 		name := fmt.Sprintf("iot/integrity/jetson-01/chain/%s", p.id)
 		pkt := levis.BuildResponse(name, 1, string(canonicalJSON(env)), "udp-"+p.id)
-		frags, err := levis.FragmentPacket(pkt, defaultMTU)
+		// Reserve 9 bytes for the UDP trial/ARQ envelope so every UDP datagram payload <= 1200 B.
+		frags, err := levis.FragmentPacket(pkt, defaultMTU-9)
 		if err != nil {
 			panic(err)
 		}
@@ -1132,6 +1160,9 @@ func runUDPSender(addr string, trials int, lossPct float64) {
 		binary.BigEndian.PutUint16(pkt[5:7], idx)
 		binary.BigEndian.PutUint16(pkt[7:9], total)
 		copy(pkt[9:], payload)
+		if len(pkt) > defaultMTU {
+			panic(fmt.Sprintf("UDP datagram exceeded %d B MTU: %d", defaultMTU, len(pkt)))
+		}
 		_, _ = conn.Write(pkt)
 	}
 
@@ -1144,9 +1175,9 @@ func runUDPSender(addr string, trials int, lossPct float64) {
 		poll[8] = algCode
 		poll[9] = kInt
 		reply := make([]byte, 2048)
-		for attempt := 0; attempt < 15; attempt++ {
+		for attempt := 0; attempt < 20; attempt++ {
 			_, _ = conn.Write(poll)
-			_ = conn.SetReadDeadline(time.Now().Add(200 * time.Millisecond))
+			_ = conn.SetReadDeadline(time.Now().Add(65 * time.Millisecond))
 			n, err := conn.Read(reply)
 			if err == nil && n >= 8 && reply[0] == 0x03 && binary.BigEndian.Uint32(reply[1:5]) == tid {
 				verified := reply[5] == 1
@@ -1181,10 +1212,9 @@ func runUDPSender(addr string, trials int, lossPct float64) {
 			for i := uint16(0); i < total; i++ {
 				sendFrag(tid, i, total, frags[i])
 				sent++
-				// Gentle 200 us pacing to avoid USB-Ethernet tail drops unrelated to tc netem
-				time.Sleep(200 * time.Microsecond)
+				time.Sleep(100 * time.Microsecond)
 			}
-			time.Sleep(8 * time.Millisecond)
+			time.Sleep(3 * time.Millisecond)
 			verified, missing, gotReply := pollStatus(tid, total, 1, prof.algCode, byte(prof.k))
 			if gotReply && len(missing) == 0 && verified {
 				singleShotOK++
@@ -1194,13 +1224,13 @@ func runUDPSender(addr string, trials int, lossPct float64) {
 				continue
 			}
 			// Selective-ARQ retransmit missing fragments until complete & verified on Jetson Nano
-			for round := 0; round < 12 && gotReply && len(missing) > 0; round++ {
+			for round := 0; round < 16 && gotReply && len(missing) > 0; round++ {
 				for _, idx := range missing {
 					sendFrag(tid, idx, total, frags[idx])
 					sent++
-					time.Sleep(200 * time.Microsecond)
+					time.Sleep(100 * time.Microsecond)
 				}
-				time.Sleep(6 * time.Millisecond)
+				time.Sleep(3 * time.Millisecond)
 				verified, missing, gotReply = pollStatus(tid, total, 1, prof.algCode, byte(prof.k))
 				if gotReply && len(missing) == 0 && verified {
 					break

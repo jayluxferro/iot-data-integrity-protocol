@@ -216,13 +216,17 @@ def run_primitive_microbenchmarks(
 
 
 def _estimate_cbor_binary_batch_bytes(
-    *, record_count: int, signed_checkpoints: int, alg: str
+    *, record_count: int, signed_checkpoints: int, alg: str, mtu: int = 1200
 ) -> int:
-    """Analytical lower-bound wire size if hashes/signatures used CBOR/COSE raw binary instead of JSON+Base64."""
-    # Per record: ~65 B CBOR payload/metadata + 32 B raw record_hash + 32 B prev_record_hash
+    """Analytical lower-bound Levis wire size (including 39 B fragment headers) using CBOR raw binary."""
+    import math
+
     per_record_binary = 129
     raw_sig = raw_signature_size(alg)
-    return record_count * per_record_binary + signed_checkpoints * (raw_sig + 16) + 48
+    payload_bytes = record_count * per_record_binary + signed_checkpoints * (raw_sig + 16) + 48
+    max_frag_payload = max(1, mtu - 39)
+    frags = max(1, math.ceil(payload_bytes / max_frag_payload))
+    return payload_bytes + frags * 39
 
 
 def run_fragmentation_and_amortization_sweep(
@@ -737,14 +741,16 @@ def run_live_levis_tcp_benchmarks(
                 item["wire_bytes"] = res.wire_bytes
                 item["max_wire_frame_bytes"] = res.max_wire_frame_bytes
 
-        # Live sign + register + fetch + verify end-to-end latency for key AEAD K=10 profiles
-        live_sign_rows: list[dict[str, Any]] = []
-        for ci in (3, 9, 11):  # ed25519 K=10 AEAD, ml-dsa-44 K=10 AEAD, hybrid K=10 AEAD
-            item = prepared[ci]
-            srv = servers[item["hop_mode"]]
-            e2e_ms: list[float] = []
-            sign_only_ms: list[float] = []
-            for it in range(live_sign_iterations):
+        # Interleaved live sign + register + fetch + verify end-to-end latency for AEAD K=10 profiles
+        live_cis = [3, 9, 11]  # ed25519 K=10 AEAD, ml-dsa-44 K=10 AEAD, hybrid K=10 AEAD
+        e2e_by_ci: dict[int, list[float]] = {ci: [] for ci in live_cis}
+        sign_by_ci: dict[int, list[float]] = {ci: [] for ci in live_cis}
+        for round_idx in range(-5, live_sign_iterations):
+            order = list(live_cis)
+            rng.shuffle(order)
+            for ci in order:
+                item = prepared[ci]
+                srv = servers[item["hop_mode"]]
                 t0 = time.perf_counter_ns()
                 fresh_chain = build_checkpointed_chain(
                     item["dev_id"],
@@ -753,12 +759,13 @@ def run_live_levis_tcp_benchmarks(
                     key_id=item["enrollment"].key_id,
                     private_key=item["kp"].private_key,
                     signature_alg=item["alg"],
+                    batch_id=f"fresh-{round_idx}",
                 )
                 t_signed = time.perf_counter_ns()
                 srv.register_chain(
                     item["dev_id"],
                     fresh_chain,
-                    batch_id=f"fresh-{it}",
+                    batch_id=f"fresh-{round_idx}",
                     checkpoint_interval=item["k"],
                     signature_alg=item["alg"],
                 )
@@ -766,27 +773,31 @@ def run_live_levis_tcp_benchmarks(
                     srv.host,
                     srv.port,
                     device_id=item["dev_id"],
-                    batch_id=f"fresh-{it}",
+                    batch_id=f"fresh-{round_idx}",
                     device_registry=item["registry"],
                     trusted_anchors={"pqc-ca-2026"},
                     max_checkpoint_interval=item["k"],
                     allowed_algorithms={item["alg"]},
                     channel_secret=chan_secrets[item["hop_mode"]],
                     hop_security=item["hop_mode"],
-                    seq=it + 1,
+                    seq=max(1, round_idx + 10),
                 )
                 t1 = time.perf_counter_ns()
                 assert res.ok and rep.ok
-                sign_only_ms.append((t_signed - t0) / 1_000_000.0)
-                e2e_ms.append((t1 - t0) / 1_000_000.0)
+                if round_idx >= 0:
+                    sign_by_ci[ci].append((t_signed - t0) / 1_000_000.0)
+                    e2e_by_ci[ci].append((t1 - t0) / 1_000_000.0)
+        live_sign_rows: list[dict[str, Any]] = []
+        for ci in live_cis:
+            item = prepared[ci]
             live_sign_rows.append(
                 {
                     "algorithm": item["alg"],
                     "checkpoint_interval_k": item["k"],
                     "hop_security": item["hop_mode"],
                     "iterations": live_sign_iterations,
-                    "producer_sign_chain": _stats_ms(sign_only_ms),
-                    "end_to_end_sign_send_verify": _stats_ms(e2e_ms),
+                    "producer_sign_chain": _stats_ms(sign_by_ci[ci]),
+                    "end_to_end_sign_send_verify": _stats_ms(e2e_by_ci[ci]),
                 }
             )
     finally:

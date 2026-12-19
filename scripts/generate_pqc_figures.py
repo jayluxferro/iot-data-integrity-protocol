@@ -478,8 +478,8 @@ def build_latency_and_live_tcp_figure(data: dict[str, Any]) -> None:
         f'<rect x="{bx0}" y="{by0}" width="{bw}" height="{bh_box}" fill="#f9fafb" stroke="#d1d5db" stroke-width="1"/>'
     )
 
-    max_rtt = 6.5
-    for xt in (0, 1, 2, 3, 4, 5, 6):
+    max_rtt = 5.5
+    for xt in (0, 1, 2, 3, 4, 5):
         xx = bx0 + (xt / max_rtt) * bw
         parts.append(
             f'<line x1="{xx:.1f}" y1="{by0}" x2="{xx:.1f}" y2="{by0 + bh_box}" stroke="#e5e7eb" stroke-dasharray="3,3"/>'
@@ -582,8 +582,8 @@ def build_physical_jetson_and_netem_figure(jetson: dict[str, Any]) -> None:
         f'<rect x="{ax0}" y="{ay0}" width="{aw}" height="{ah}" fill="#f9fafb" stroke="#d1d5db" stroke-width="1"/>'
     )
 
-    y_max_a = 1850.0
-    for yt in (0, 300, 600, 900, 1200, 1500, 1800):
+    y_max_a = 2650.0
+    for yt in (0, 500, 1000, 1500, 2000, 2500):
         yy = ay0 + ah - (yt / y_max_a) * ah
         parts.append(
             f'<line x1="{ax0}" y1="{yy:.1f}" x2="{ax0 + aw}" y2="{yy:.1f}" stroke="#e5e7eb" stroke-dasharray="3,3"/>'
@@ -621,9 +621,10 @@ def build_physical_jetson_and_netem_figure(jetson: dict[str, Any]) -> None:
             f'<text x="{cx:.1f}" y="{ay0 + ah + 17}" text-anchor="middle" class="axis" font-weight="600">{label}</text>'
         )
 
+    rss_mib = jetson["jetson_cortex_a57_microbench"]["vm_hwm_kib"] / 1024.0
     parts.append(
         f'<text x="{ax0 + aw / 2:.1f}" y="{ay0 + ah + 36}" text-anchor="middle" class="axis">'
-        "Pure-Go cloudflare/circl v1.6.5 on ARM Cortex-A57 (Peak RSS 10.1 MiB)</text>"
+        f"Pure-Go cloudflare/circl v1.6.5 on ARM Cortex-A57 (Peak RSS {rss_mib:.1f} MiB)</text>"
     )
     parts.append(
         f'<text x="17" y="{ay0 + ah / 2:.1f}" text-anchor="middle" class="axis" '
@@ -672,13 +673,17 @@ def build_physical_jetson_and_netem_figure(jetson: dict[str, Any]) -> None:
             f'<text x="{xx:.1f}" y="{by0 + bh_box + 17}" text-anchor="middle" class="axis" font-weight="600">{lv:.0f}%</text>'
         )
 
-    prof_specs = [
-        ("ed25519_k10", "#2563eb", "Ed25519 K=10 (7f)"),
-        ("mldsa44_k10", "#059669", "ML-DSA-44 K=10 (13f)"),
-        ("hybrid_k10", "#7c3aed", "Hybrid K=10 (13f)"),
-        ("mldsa44_k1", "#dc2626", "ML-DSA-44 K=1 (63f)"),
-    ]
     by_loss = {lvl["loss_pct"]: {r["profile_id"]: r for r in lvl["udp_results"]} for lvl in netem}
+    f_ed10 = by_loss[0.0]["ed25519_k10"]["fragments"]
+    f_ml10 = by_loss[0.0]["mldsa44_k10"]["fragments"]
+    f_hy10 = by_loss[0.0]["hybrid_k10"]["fragments"]
+    f_ml1 = by_loss[0.0]["mldsa44_k1"]["fragments"]
+    prof_specs = [
+        ("ed25519_k10", "#2563eb", f"Ed25519 K=10 ({f_ed10}f)"),
+        ("mldsa44_k10", "#059669", f"ML-DSA-44 K=10 ({f_ml10}f)"),
+        ("hybrid_k10", "#7c3aed", f"Hybrid K=10 ({f_hy10}f)"),
+        ("mldsa44_k1", "#dc2626", f"ML-DSA-44 K=1 ({f_ml1}f)"),
+    ]
 
     for pid, col, _label in prof_specs:
         # Theoretical dashed curve (1 - p)^F
@@ -705,20 +710,20 @@ def build_physical_jetson_and_netem_figure(jetson: dict[str, Any]) -> None:
     p_k1 = by_loss[10.0]["mldsa44_k1"]["single_shot_success_pct"]
     p_k10 = by_loss[10.0]["mldsa44_k10"]["single_shot_success_pct"]
     yk1 = by0 + bh_box - (p_k1 / 100.0) * bh_box - 14
-    yk10 = by0 + bh_box - (p_k10 / 100.0) * bh_box - 18
+    yk10 = by0 + bh_box - (p_k10 / 100.0) * bh_box + 20
     parts.append(
         f'<rect x="{x_loss(10.0) - 94:.1f}" y="{yk1 - 10:.1f}" width="90" height="13" rx="2" fill="#ffffff" fill-opacity="0.90"/>'
     )
     parts.append(
         f'<text x="{x_loss(10.0) - 8:.1f}" y="{yk1:.1f}" '
-        f'text-anchor="end" font-size="8.5" font-weight="700" fill="#b91c1c">K=1: {p_k1:.1f}% (63f)</text>'
+        f'text-anchor="end" font-size="8.5" font-weight="700" fill="#b91c1c">K=1: {p_k1:.1f}% ({f_ml1}f)</text>'
     )
     parts.append(
         f'<rect x="{x_loss(10.0) - 108:.1f}" y="{yk10 - 10:.1f}" width="104" height="13" rx="2" fill="#ffffff" fill-opacity="0.90"/>'
     )
     parts.append(
         f'<text x="{x_loss(10.0) - 8:.1f}" y="{yk10:.1f}" '
-        f'text-anchor="end" font-size="8.5" font-weight="700" fill="#047857">K=10: {p_k10:.1f}% (13f)</text>'
+        f'text-anchor="end" font-size="8.5" font-weight="700" fill="#047857">K=10: {p_k10:.1f}% ({f_ml10}f)</text>'
     )
 
     parts.append(

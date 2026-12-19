@@ -1,9 +1,9 @@
 [project]
 name = "iot-data-integrity-protocol"
 version = "0.1.0"
-description = "Runnable scaffold for IoT data integrity validation"
+description = "Post-quantum crypto-agile data integrity and enrollment governance over Levis v2"
 readme = "README.md"
-requires-python = ">=3.11"
+requires-python = ">=3.12"
 dependencies = [
     "cryptography>=42.0",
 ]

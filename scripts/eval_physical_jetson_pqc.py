@@ -91,7 +91,7 @@ def main() -> int:
     ap.add_argument("--vm", default="root@10.211.55.18")
     ap.add_argument("--micro-iters", type=int, default=200)
     ap.add_argument("--tcp-iters", type=int, default=50)
-    ap.add_argument("--udp-trials", type=int, default=40)
+    ap.add_argument("--udp-trials", type=int, default=100)
     ap.add_argument(
         "--output",
         type=Path,
@@ -113,8 +113,8 @@ def main() -> int:
     print(f"Built static ARM64 binary: {bin_size / (1024 * 1024):.2f} MiB")
 
     # 2. Deploy binary to Jetson Nano and Parallels Linux VM
-    _ssh(args.jetson, "mkdir -p /tmp/pqc-levis && pkill -x jetson-pqc-bench 2>/dev/null || true")
-    _ssh(args.vm, "mkdir -p /tmp/pqc-levis && pkill -x jetson-pqc-bench 2>/dev/null || true")
+    _ssh(args.jetson, "mkdir -p /tmp/pqc-levis && pkill -9 -x jetson-pqc-bench 2>/dev/null || true; rm -f /tmp/pqc-levis/jetson-pqc-bench")
+    _ssh(args.vm, "mkdir -p /tmp/pqc-levis && pkill -9 -x jetson-pqc-bench 2>/dev/null || true; rm -f /tmp/pqc-levis/jetson-pqc-bench")
     subprocess.check_call(["scp", "-q", str(bin_path), f"{args.jetson}:/tmp/pqc-levis/jetson-pqc-bench"])
     subprocess.check_call(["scp", "-q", str(bin_path), f"{args.vm}:/tmp/pqc-levis/jetson-pqc-bench"])
     _ssh(args.jetson, "chmod +x /tmp/pqc-levis/jetson-pqc-bench")

@@ -25,7 +25,7 @@ Naive per-record NIST FIPS 204 ML-DSA-44 signatures (2,420 raw bytes; 3,228 byte
 
 ## Cryptographic Profiles & Security Hardening
 
-All signed payloads serialize as deterministic canonical UTF-8 JSON (`sort_keys=True, separators=(",", ":"), allow_nan=False`, aligned with RFC 8785).
+All signed payloads serialize under a deterministic ASCII + integer/fixed-point canonical UTF-8 JSON profile (`sort_keys=True, separators=(",", ":"), allow_nan=False`, with HTML escaping disabled in Go; full RFC 8785 JCS normalization is required if signing arbitrary non-ASCII strings or IEEE-754 floats).
 
 | `signature_alg` | Standard | Raw Sig (B) | SPKI Pub (B) | Publicly Verifiable | Post-Quantum | Recommended Role |
 |---|---|---:|---:|---|---|---|
@@ -34,31 +34,43 @@ All signed payloads serialize as deterministic canonical UTF-8 JSON (`sort_keys=
 | `ml-dsa-44` | NIST FIPS 204 (Cat. 2) | 2,420 | 1,334 | Yes | Yes | Active telemetry signing ($K$-checkpointed) |
 | `ml-dsa-65` | NIST FIPS 204 (Cat. 3) | 3,309 | 1,974 | Yes | Yes | Long-lived CA / enrollment root |
 | `ml-dsa-87` | NIST FIPS 204 (Cat. 5) | 4,627 | 2,614 | Yes | Yes | High-assurance offline CA root |
-| `ed25519+ml-dsa-44` | Composite Hybrid | 2,484 | 1,378 | Yes | Yes | Transition hedge (classical + PQC) |
+| `ed25519+ml-dsa-44` | Composite Hybrid | 2,484 | 1,378 (44 + 1,334) | Yes | Yes | Transition hedge (classical + PQC) |
 | `slh-dsa-sha2-128s` | NIST FIPS 205 | 7,856 | 50 | Yes | Yes | Conservative hash-based reference |
 
 ### Fail-Closed Security Invariants
-- **Key-confusion prevention:** Strict separation between asymmetric `public_key` and symmetric `signing_key` blocks RS256→HS256 forgeries across records, enrollment bundles, and deltas.
-- **Exact ASN.1 SPKI validation:** Public keys are checked against exact algorithm OIDs and byte lengths at both enrollment and verification (`EVP_PKEY_is_a` in Python/OpenSSL 3.5+, `keyObj.asymmetricKeyType` in Node.js 24, exact RFC 8410 / FIPS 204 DER prefixes in pure-Go `cloudflare/circl`).
+- **Key-confusion prevention:** Strict separation between asymmetric `public_key`/`private_key` and symmetric `signing_key` across signing (`finalize`) and verification blocks RS256→HS256 forgeries on records, enrollment bundles, and deltas.
+- **Exact ASN.1 SPKI validation:** Public keys are checked against exact algorithm OIDs and byte lengths at both enrollment and verification (`EVP_PKEY_is_a` in Python/OpenSSL 3.5+, `keyObj.asymmetricKeyType` in Node.js 24, exact RFC 8410 / FIPS 204 DER prefixes in pure-Go `cloudflare/circl`), and nested `v2` schemas reject injected `signing_key` or unknown keys.
 - **Domain-separated hybrid combiner:** `ed25519+ml-dsa-44` signs `"iot-integrity-hybrid-v2|ed25519+ml-dsa-44|" || SHA-256(pk_canon) || SHA-256(msg)` with strict canonical key-set enforcement, defending against cross-protocol stripping and key-substitution (DSKS/CEO) attacks.
-- **Chain structural guards:** Rejects empty chains (`empty_chain`), unanchored tails (`unanchored_chain_tail`), checkpoint interval violations (`checkpoint_gap_exceeded`), cross-device checkpoint hijacking (`cross_device_checkpoint_attribution`), device substitution (`unexpected_device_id`), algorithm downgrades (`disallowed_signature_algorithm`), and cross-batch drops (`expected_prev_record_hash`).
-- **Strict-MTU AEAD framing & DoS isolation:** Under `HOP_SECURITY_AEAD`, inner Levis fragments cap at `MTU - 33` (1,167 B) so every wire frame stays $\le 1{,}200$ B; peer salts are pinned per session; pre-authentication batch/frame sizes are bounded (`512` frames / `16,384` B); malformed frames close only the offending connection.
+- **Chain structural guards:** Rejects empty chains (`empty_chain`), intra-window unanchored tails (`unanchored_chain_tail`), checkpoint interval violations (`checkpoint_gap_exceeded`), cross-device checkpoint hijacking (`cross_device_checkpoint_attribution`), device substitution (`unexpected_device_id`), optional signed cross-batch replay (`batch_id_mismatch`), algorithm downgrades (`disallowed_signature_algorithm`), and cross-batch drops (`expected_prev_record_hash`).
+- **Strict-MTU AEAD framing & DoS isolation:** Under `HOP_SECURITY_AEAD`, inner Levis fragments cap at `MTU - 33` (1,167 B) so every wire frame stays $\le 1{,}200$ B; peer salts are pinned on both client and server connections (static-PSK links must rotate hop keys well before $2^{16}$ sessions or use ephemeral ML-KEM + HKDF session derivation); pre-authentication batch/frame sizes are bounded (`512` frames / `16,384` B); malformed frames close only the offending connection.
 
 ---
 
 ## Quick Start & Reproduction
 
-### Prerequisites
+### Required Prerequisites
 - Python 3.12+ and [`uv`](https://docs.astral.sh/uv/)
 - OpenSSL 3.5+ `libcrypto` (for native FIPS 204 ML-DSA and FIPS 205 SLH-DSA in Python)
-- Optional (for 3-language interop & physical hardware benchmarks): Go 1.25+ (`CGO_ENABLED=0`, pure-Go `cloudflare/circl`) and Node.js 24+ (native `node:crypto` `ml-dsa-44`), with sibling Levis v2 repositories checked out alongside this directory (`../p2p-icn-protocol`, `../levis-go`, `../levis-ts-client`).
+- Sibling Python Levis v2 reference repository checked out at `../p2p-icn-protocol` (required for `levis_bridge`, `pqc_eval`, and the full `pytest` suite):
+  ```bash
+  git clone https://github.com/jayluxferro/p2p-icn-protocol ../p2p-icn-protocol
+  ```
+
+### Optional Prerequisites (3-Language Interop & Physical Hardware Benchmarks)
+- Go 1.25+ (`CGO_ENABLED=0`, pure-Go `cloudflare/circl`) and Node.js 24+ (native `node:crypto` `ml-dsa-44`)
+- Sibling Go and TypeScript Levis v2 repositories checked out alongside this directory:
+  ```bash
+  git clone https://github.com/jayluxferro/levis ../levis-go
+  git clone https://github.com/jayluxferro/levis-ts-client ../levis-ts-client
+  (cd ../levis-ts-client && npm ci && npm run build)
+  ```
 
 ### Install & Run Test Suite
 ```bash
 uv sync --group dev
 uv run pytest -q
 ```
-Runs all **73** automated unit, PQC, Levis v2 transport, `PoolGateway`, and adversarial security regression tests.
+Runs all **74** automated unit, PQC, Levis v2 transport, `PoolGateway`, and adversarial security regression tests.
 
 ### Run Evaluation Suites & Interoperability Matrix
 ```bash
@@ -204,8 +216,8 @@ with LevisIntegrityServer(
 
 | Artifact | Scope & Key Results |
 |---|---|
-| [`results/pqc-levis-evaluation.json`](results/pqc-levis-evaluation.json) | Host ARM64 OpenSSL 3.5.10 microbenchmarks (7 profiles, preloaded & cold DER), single-record MTU cliff (128–1,200 B), $N=50$ $K$-amortization ($R=30$), secret-free enrollment bundles/deltas (1–25 devices), 100-iter interleaved live TCP (`<= 1,200 B` AEAD), 32-batch Zipf `PoolGateway` CS sweep + adaptive re-hashed poisoning (`signature_mismatch`), and 16/16 adversarial scenarios. |
-| [`results/physical-jetson-pqc-evaluation.json`](results/physical-jetson-pqc-evaluation.json) | Physical NVIDIA Jetson Nano B01 (4× ARM Cortex-A57 @ 1.479 GHz, 3.13 MiB static pure-Go binary, 10.1 MiB `VmHWM`): `ml-dsa-44` verifies in `232.3 µs` (1.84× faster than `ed25519`'s `427.1 µs`), cross-host TCP RTT drops 3.33× at $K=10$ (`113.12 → 33.93 ms` plain, `35.79 ms` AEAD), and real Linux kernel `tc netem` UDP loss (`0%–10%`) confirms 0.0% $K=1$ collapse vs. 22.5% $K=10$ single-shot and 100.0% selective-ARQ verified completion (`14.65` vs. `69.63` TX at 10% loss). |
+| [`results/pqc-levis-evaluation.json`](results/pqc-levis-evaluation.json) | Host ARM64 OpenSSL 3.5.10 microbenchmarks (7 profiles, preloaded & cold DER), single-record MTU cliff (128–1,200 B), $N=50$ $K$-amortization ($R=30$, header-inclusive CBOR `1.42×–2.53×`), secret-free enrollment bundles/deltas (1–25 devices), 100-iter interleaved live TCP (`<= 1,200 B` AEAD), two-hop real AEAD TCP 32-batch Zipf `PoolGateway` CS sweep (`-38.7%` ML-DSA-44 latency, `84.5%` upstream offload) + live adaptive re-hashed poisoning (`signature_mismatch`), and 16/16 adversarial scenarios. |
+| [`results/physical-jetson-pqc-evaluation.json`](results/physical-jetson-pqc-evaluation.json) | Physical NVIDIA Jetson Nano B01 (4× ARM Cortex-A57 @ 1.479 GHz, 3.13 MiB static pure-Go binary, 11.4 MiB `VmHWM`): hedged FIPS 204 `ml-dsa-44` verifies in `230.8 µs` (`1.85×` faster than `ed25519`'s `427.6 µs`), cross-host TCP RTT drops `3.37×` at $K=10$ (`114.85 → 34.10 ms` plain, `37.61 ms` AEAD), and 100-trial real Linux kernel `tc netem` UDP loss (`0%–10%`, strict `<= 1,200 B` payloads) confirms `0.0%` $K=1$ collapse vs. `21.0%` $K=10$ single-shot and `100.0%` selective-ARQ verified completion (`14.38` vs. `70.98` TX, `61.2 ms` mean / `42.0 ms` p50 at 10% loss). |
 | [`results/three-language-pqc-interop.json`](results/three-language-pqc-interop.json) | Complete **18/18 ($6 \times 3$)** bidirectional verification matrix across Python (OpenSSL 3.5.10), pure-Go (`cloudflare/circl v1.6.5`, `CGO_ENABLED=0`), and TypeScript/Node 24 (`node:crypto`), including 5-fragment strict `<= 1,200 B` `BinarySecureChannel` AEAD frames and exact `5,398 B` Go/TS wire parity. |
 | [`results/latest-corpus-benchmark.json`](results/latest-corpus-benchmark.json) | Deterministic backward-compatibility corpus spanning **ten deterministic fixtures** (2 positive controls and 8 negative controls across 2,500 replays, 100% expected-report agreement), including the **key-ID-mismatch** control (`results/key-id-mismatch-fixture.json`, `coap-udp-uplink`) and the **missing-signature** control (`results/missing-signature-fixture.json`, `ble-gatt-uplink`). |
 | [`results/enrollment-delta-lineage-security.json`](results/enrollment-delta-lineage-security.json) | Ordered enrollment-delta lineage artifact verifying sequential application, swapped-sequence rejection, and detached-`previous_delta_hash` rejection (human-readable summary in [`results/enrollment-delta-lineage-security.md`](results/enrollment-delta-lineage-security.md)). |
@@ -238,7 +250,7 @@ with LevisIntegrityServer(
 │   ├── benchmark.py                      # Legacy 10-fixture corpus benchmark & SVG figures
 │   ├── lineage.py                        # Enrollment-delta lineage artifact generator
 │   └── demo.py                           # Registry-backed demo CLI
-├── tests/                                # 73 pytest unit, PQC, Levis v2, & security tests
+├── tests/                                # 74 pytest unit, PQC, Levis v2, & security tests
 ├── pyproject.toml
 └── uv.lock
 ```

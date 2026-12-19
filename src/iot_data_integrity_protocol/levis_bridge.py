@@ -77,7 +77,7 @@ def enrollment_delta_name(sequence_number: int) -> str:
 
 
 def _canonical_json(obj: dict[str, Any]) -> str:
-    return json.dumps(obj, sort_keys=True, separators=(",", ":"))
+    return json.dumps(obj, sort_keys=True, separators=(",", ":"), allow_nan=False)
 
 
 def pack_telemetry_chain_response(
@@ -456,6 +456,7 @@ class LevisIntegrityServer:
         except OSError:
             pass
         channel = self._make_channel()
+        peer_salt_holder: list[bytes] = []
         flow = FlowState()
         while True:
             try:
@@ -464,7 +465,11 @@ class LevisIntegrityServer:
                 break
             if not raw_frames:
                 break
-            if channel is not None:
+            if isinstance(channel, BinarySecureChannel):
+                req_pkt = Packet.decode_levis(
+                    _aead_unwrap_raw(channel, raw_frames[0], peer_salt_holder)
+                )
+            elif channel is not None:
                 req_pkt = channel.decode(raw_frames[0])
             else:
                 req_pkt = Packet.decode_levis(raw_frames[0])
@@ -526,11 +531,14 @@ class LevisIntegrityServer:
                 except (ConnectionError, OSError, ValueError):
                     break
                 if ack_frames:
-                    ack_pkt = (
-                        channel.decode(ack_frames[0])
-                        if channel is not None
-                        else Packet.decode_levis(ack_frames[0])
-                    )
+                    if isinstance(channel, BinarySecureChannel):
+                        ack_pkt = Packet.decode_levis(
+                            _aead_unwrap_raw(channel, ack_frames[0], peer_salt_holder)
+                        )
+                    elif channel is not None:
+                        ack_pkt = channel.decode(ack_frames[0])
+                    else:
+                        ack_pkt = Packet.decode_levis(ack_frames[0])
                     if ack_pkt.kind == "ack":
                         flow.observe(ack_pkt, tick=3)
                 break
@@ -556,6 +564,8 @@ def fetch_and_verify_over_levis(
     channel_id: str = "levis-integrity-v2",
     hop_security: str | None = None,
     seq: int = 0,
+    expected_prev_record_hash: str | None = None,
+    require_signed_batch_id: bool = False,
 ) -> tuple[LiveExchangeResult, ChainVerificationReport]:
     """Execute a live Levis TCP Request -> Fragmented Response -> Verify -> Ack exchange."""
     name = telemetry_chain_name(device_id, batch_id)
@@ -611,6 +621,11 @@ def fetch_and_verify_over_levis(
             )
         flow.observe(resp_pkt, tick=2)
 
+        enforce_batch_id = (
+            batch_id
+            if (require_signed_batch_id or any(r.batch_id is not None for r in records))
+            else None
+        )
         t_ver0 = time.perf_counter_ns()
         report = verify_chain_report(
             records,
@@ -625,6 +640,8 @@ def fetch_and_verify_over_levis(
             max_checkpoint_interval=max_checkpoint_interval,
             allowed_algorithms=allowed_algorithms,
             expected_device_id=device_id,
+            expected_prev_record_hash=expected_prev_record_hash,
+            expected_batch_id=enforce_batch_id,
         )
         t_ver1 = time.perf_counter_ns()
 
@@ -893,6 +910,121 @@ def evaluate_pool_gateway_cs_and_poisoning(
     }
 
 
+class _PoolGatewayTCPServer:
+    """Real two-hop networked TCP PoolGateway proxy (Consumer <--AEAD--> Gateway <--AEAD--> Producer)."""
+
+    def __init__(
+        self,
+        *,
+        gateway: PoolGateway | None,
+        producer_addr: tuple[str, int],
+        digest_to_name: dict[bytes, str],
+        consumer_secret: str,
+        upstream_secret: str,
+        mtu: int = DEFAULT_MTU,
+    ) -> None:
+        self.gateway = gateway
+        self.producer_addr = producer_addr
+        self.digest_to_name = digest_to_name
+        self.consumer_secret = consumer_secret
+        self.upstream_secret = upstream_secret
+        self.mtu = mtu
+        self.upstream_fetches = 0
+        self.cache_hits = 0
+        self.last_from_cache = False
+        self._sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        self._sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        self._sock.bind(("127.0.0.1", 0))
+        self._sock.listen(16)
+        self._sock.settimeout(0.2)
+        self.host, self.port = self._sock.getsockname()
+        self._stop = threading.Event()
+        self._thread = threading.Thread(target=self._serve, daemon=True)
+
+    def start(self) -> None:
+        self._thread.start()
+
+    def stop(self) -> None:
+        self._stop.set()
+        self._thread.join(timeout=2.0)
+        self._sock.close()
+
+    def __enter__(self) -> _PoolGatewayTCPServer:
+        self.start()
+        return self
+
+    def __exit__(self, *args: object) -> None:
+        self.stop()
+
+    def _upstream_fetch(self, endpoint: tuple[str, int], digest: bytes) -> dict[str, Any]:
+        return _fetch_raw_envelope_over_tcp(
+            endpoint[0],
+            endpoint[1],
+            name=self.digest_to_name[digest],
+            channel_secret=self.upstream_secret,
+            hop_security=HOP_SECURITY_AEAD,
+        )
+
+    def _serve(self) -> None:
+        while not self._stop.is_set():
+            try:
+                conn, _ = self._sock.accept()
+            except socket.timeout:
+                continue
+            except OSError:
+                break
+            try:
+                self._handle(conn)
+            except Exception:
+                pass
+            finally:
+                conn.close()
+
+    def _handle(self, conn: socket.socket) -> None:
+        conn.settimeout(5.0)
+        try:
+            conn.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
+        except OSError:
+            pass
+        ch = BinarySecureChannel(secret=self.consumer_secret, channel_id="levis-integrity-v2")
+        salt_box: list[bytes] = []
+        raw_frames = _recv_framed_batch(conn)
+        if not raw_frames:
+            return
+        req_pkt = Packet.decode_levis(_aead_unwrap_raw(ch, raw_frames[0], salt_box))
+        if req_pkt.kind != "request":
+            return
+        digest = req_pkt.name
+        if self.gateway is None:
+            env = self._upstream_fetch(self.producer_addr, digest)
+            from_cache = False
+            self.upstream_fetches += 1
+        else:
+            env, from_cache = self.gateway.resolve_or_fetch(digest, self._upstream_fetch)
+            if from_cache:
+                self.cache_hits += 1
+            else:
+                self.upstream_fetches += 1
+        self.last_from_cache = from_cache
+        name = self.digest_to_name[digest]
+        resp_pkt = build_response(
+            name,
+            seq=req_pkt.seq,
+            data=_canonical_json(env),
+            flow_id=req_pkt.payload["flow_id"],
+        )
+        eff_mtu = max(LEVIS_HEADER_SIZE + 64, self.mtu - AEAD_OVERHEAD_BYTES)
+        frags = fragment_packet(resp_pkt, mtu=eff_mtu)
+        out_frames = [_aead_wrap_raw(ch, f) for f in frags]
+        _send_framed_batch(conn, out_frames)
+        try:
+            ack_frames = _recv_framed_batch(conn)
+            if ack_frames:
+                _aead_unwrap_raw(ch, ack_frames[0], salt_box)
+        except (ConnectionError, OSError, ValueError):
+            pass
+
+
 def evaluate_pool_gateway_zipf_and_poisoning(
     *,
     device_id: str,
@@ -908,14 +1040,18 @@ def evaluate_pool_gateway_zipf_and_poisoning(
     channel_secret: str = "gateway-zipf-aead-secret",
     mtu: int = DEFAULT_MTU,
 ) -> dict[str, Any]:
-    """Multi-item real-socket PoolGateway Zipf caching sweep + adaptive re-hashed PQC poisoning."""
+    """Real two-hop TCP PoolGateway Zipf caching sweep + fragmented-AEAD adaptive PQC poisoning."""
     batch_ids = sorted(chains_by_batch.keys())
     catalog_size = len(batch_ids)
     weights = [1.0 / ((rank + 1) ** zipf_alpha) for rank in range(catalog_size)]
     rng = random.Random(seed)
     query_schedule = rng.choices(batch_ids, weights=weights, k=queries)
+    consumer_secret = f"{channel_secret}-consumer"
 
     sweep_results: list[dict[str, Any]] = []
+    naive_attack: dict[str, Any] = {}
+    adaptive_attack: dict[str, Any] = {}
+
     with LevisIntegrityServer(
         mtu=mtu,
         channel_secret=channel_secret,
@@ -932,20 +1068,10 @@ def evaluate_pool_gateway_zipf_and_poisoning(
             )
             digest_to_name[content_hash(name)] = name
 
-        def _upstream_fetch(endpoint: tuple[str, int], digest: bytes) -> dict[str, Any]:
-            return _fetch_raw_envelope_over_tcp(
-                endpoint[0],
-                endpoint[1],
-                name=digest_to_name[digest],
-                channel_secret=channel_secret,
-                hop_security=HOP_SECURITY_AEAD,
-            )
-
         for cap in cs_capacities:
             fib = FIBTable(max_entries=max(64, catalog_size * 2))
             for d in digest_to_name:
                 fib.register(d, (producer.host, producer.port), rtt_ms=0.5)
-            # When cap == 0, bypass CS entirely (direct upstream fetch per query)
             gateway = (
                 PoolGateway(fib=fib, cs=ContentStore(max_entries=cap))
                 if cap > 0
@@ -955,41 +1081,102 @@ def evaluate_pool_gateway_zipf_and_poisoning(
             miss_ms: list[float] = []
             hit_ms: list[float] = []
             all_ms: list[float] = []
-            upstream_fetches = 0
-            cache_hits = 0
-            for bid in query_schedule:
-                name = telemetry_chain_name(device_id, bid)
-                d = content_hash(name)
-                t0 = time.perf_counter_ns()
-                if gateway is None:
-                    env = _upstream_fetch((producer.host, producer.port), d)
-                    from_cache = False
-                    upstream_fetches += 1
-                else:
-                    env, from_cache = gateway.resolve_or_fetch(d, _upstream_fetch)
-                    if from_cache:
-                        cache_hits += 1
+            with _PoolGatewayTCPServer(
+                gateway=gateway,
+                producer_addr=(producer.host, producer.port),
+                digest_to_name=digest_to_name,
+                consumer_secret=consumer_secret,
+                upstream_secret=channel_secret,
+                mtu=mtu,
+            ) as gw_srv:
+                for q_idx, bid in enumerate(query_schedule):
+                    res, rep = fetch_and_verify_over_levis(
+                        gw_srv.host,
+                        gw_srv.port,
+                        device_id=device_id,
+                        batch_id=bid,
+                        device_registry=device_registry,
+                        trusted_anchors=trusted_anchors,
+                        max_checkpoint_interval=checkpoint_interval,
+                        allowed_algorithms={signature_alg},
+                        channel_secret=consumer_secret,
+                        hop_security=HOP_SECURITY_AEAD,
+                        seq=q_idx + 1,
+                    )
+                    assert res.ok and rep.ok, f"Zipf PoolGateway verify failed on {bid}: {rep}"
+                    assert res.max_wire_frame_bytes <= mtu
+                    all_ms.append(res.rtt_ms)
+                    if gw_srv.last_from_cache:
+                        hit_ms.append(res.rtt_ms)
                     else:
-                        upstream_fetches += 1
-                recs = [_integrity_record_from_dict(dict(r)) for r in env["records"]]
-                rep = verify_chain_report(
-                    recs,
-                    require_signatures=True,
-                    device_registry=device_registry,
-                    require_registered_devices=True,
-                    trusted_anchors=trusted_anchors,
-                    require_monotonic_timestamps=True,
-                    max_checkpoint_interval=checkpoint_interval,
-                    allowed_algorithms={signature_alg},
-                    expected_device_id=device_id,
-                )
-                elapsed_ms = (time.perf_counter_ns() - t0) / 1_000_000.0
-                assert rep.ok, f"Zipf PoolGateway verify failed on {bid}: {rep}"
-                all_ms.append(elapsed_ms)
-                if from_cache:
-                    hit_ms.append(elapsed_ms)
-                else:
-                    miss_ms.append(elapsed_ms)
+                        miss_ms.append(res.rtt_ms)
+
+                upstream_fetches = gw_srv.upstream_fetches
+                cache_hits = gw_srv.cache_hits
+
+                # On the full-capacity gateway, run both naive and adaptive re-hashed poisoning
+                # over the REAL fragmented (<= 1200 B) consumer<->gateway BinarySecureChannel TCP socket!
+                if cap == max(cs_capacities) and gateway is not None:
+                    hot_bid = batch_ids[0]
+                    hot_name = telemetry_chain_name(device_id, hot_bid)
+                    hot_digest = content_hash(hot_name)
+                    clean_env = gateway.cs.get(hot_digest)
+                    assert clean_env is not None
+
+                    # 1. Naive payload mutation in compromised gateway CS
+                    naive_env = json.loads(_canonical_json(clean_env))
+                    naive_env["records"][2]["payload"]["temperature_c"] = 999.9
+                    gateway.cs.put(hot_digest, naive_env)
+                    n_res, n_rep = fetch_and_verify_over_levis(
+                        gw_srv.host,
+                        gw_srv.port,
+                        device_id=device_id,
+                        batch_id=hot_bid,
+                        device_registry=device_registry,
+                        trusted_anchors=trusted_anchors,
+                        max_checkpoint_interval=checkpoint_interval,
+                        allowed_algorithms={signature_alg},
+                        channel_secret=consumer_secret,
+                        hop_security=HOP_SECURITY_AEAD,
+                        seq=queries + 1,
+                    )
+                    naive_attack = {
+                        "served_from_compromised_cs": True,
+                        "over_real_fragmented_aead_tcp": True,
+                        "max_wire_frame_bytes": n_res.max_wire_frame_bytes,
+                        "layer1_binary_aead_accepted": True,
+                        "layer2_integrity_ok": n_rep.ok,
+                        "layer2_issue_code": n_rep.issues[0].code if n_rep.issues else None,
+                    }
+
+                    # 2. Adaptive SHA-256 subchain re-hashing up through the PQC checkpoint
+                    adaptive_env = json.loads(_canonical_json(clean_env))
+                    adaptive_env["records"][2]["payload"]["temperature_c"] = 999.9
+                    adaptive_env["records"] = _rehash_chain_dicts_from_index(
+                        adaptive_env["records"], 2
+                    )
+                    gateway.cs.put(hot_digest, adaptive_env)
+                    a_res, a_rep = fetch_and_verify_over_levis(
+                        gw_srv.host,
+                        gw_srv.port,
+                        device_id=device_id,
+                        batch_id=hot_bid,
+                        device_registry=device_registry,
+                        trusted_anchors=trusted_anchors,
+                        max_checkpoint_interval=checkpoint_interval,
+                        allowed_algorithms={signature_alg},
+                        channel_secret=consumer_secret,
+                        hop_security=HOP_SECURITY_AEAD,
+                        seq=queries + 2,
+                    )
+                    adaptive_attack = {
+                        "served_from_compromised_cs": True,
+                        "over_real_fragmented_aead_tcp": True,
+                        "max_wire_frame_bytes": a_res.max_wire_frame_bytes,
+                        "layer1_binary_aead_accepted": True,
+                        "layer2_integrity_ok": a_rep.ok,
+                        "layer2_issue_code": a_rep.issues[0].code if a_rep.issues else None,
+                    }
 
             sweep_results.append(
                 {
@@ -1005,28 +1192,15 @@ def evaluate_pool_gateway_zipf_and_poisoning(
                 }
             )
 
-    # Run both naive and adaptive re-hashed cache-poisoning probes on the hottest batch
-    hot_bid = batch_ids[0]
-    single = evaluate_pool_gateway_cs_and_poisoning(
-        device_id=device_id,
-        batch_id=hot_bid,
-        records=chains_by_batch[hot_bid],
-        device_registry=device_registry,
-        trusted_anchors=trusted_anchors,
-        checkpoint_interval=checkpoint_interval,
-        signature_alg=signature_alg,
-        queries=20,
-        channel_secret=channel_secret,
-        mtu=mtu,
-    )
     return {
         "algorithm": signature_alg,
         "checkpoint_interval_k": checkpoint_interval,
         "catalog_size": catalog_size,
         "zipf_alpha": zipf_alpha,
         "queries_per_capacity": queries,
+        "two_hop_real_aead_tcp": True,
         "aead_overhead_bytes": AEAD_OVERHEAD_BYTES,
         "cs_capacity_sweep": sweep_results,
-        "naive_poisoning_attack": single["poisoning_attack"],
-        "adaptive_rehashed_poisoning_attack": single["adaptive_rehashed_poisoning_attack"],
+        "naive_poisoning_attack": naive_attack,
+        "adaptive_rehashed_poisoning_attack": adaptive_attack,
     }
