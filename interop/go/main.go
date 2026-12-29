@@ -346,12 +346,6 @@ func cmdVerify(manifestPath string) error {
 				r := recAny.(map[string]any)
 				isTerminal := i == len(recs)-1
 				devID, _ := r["device_id"].(string)
-				if c.ExpectedBatchID != "" {
-					bid, _ := r["batch_id"].(string)
-					if bid != c.ExpectedBatchID {
-						return fmt.Errorf("%s record %d batch_id mismatch (got %q want %q)", c.CaseID, i, bid, c.ExpectedBatchID)
-					}
-				}
 				if !isTerminal && r["batch_length"] != nil {
 					return fmt.Errorf("%s non-terminal record %d carries batch_length", c.CaseID, i)
 				}
@@ -366,6 +360,12 @@ func cmdVerify(manifestPath string) error {
 					blVal, err := blNum.Int64()
 					if err != nil || int(blVal) != len(recs) {
 						return fmt.Errorf("%s record %d batch_length mismatch (got %v want %d)", c.CaseID, i, blNum, len(recs))
+					}
+				}
+				if c.ExpectedBatchID != "" {
+					bid, _ := r["batch_id"].(string)
+					if bid != c.ExpectedBatchID {
+						return fmt.Errorf("%s record %d batch_id mismatch (got %q want %q)", c.CaseID, i, bid, c.ExpectedBatchID)
 					}
 				}
 				if unsignedRun > 0 && devID != unsignedOwner {

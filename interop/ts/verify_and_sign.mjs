@@ -90,9 +90,6 @@ function verifyChainRecords(
   for (let i = 0; i < records.length; i++) {
     const r = records[i];
     const isTerminal = i === records.length - 1;
-    if (expectedBatchId !== null && expectedBatchId !== undefined && r.batch_id !== expectedBatchId) {
-      throw new Error(`record ${i} batch_id mismatch: got ${r.batch_id}, want ${expectedBatchId}`);
-    }
     if (!isTerminal && r.batch_length !== undefined && r.batch_length !== null) {
       throw new Error(`non-terminal record ${i} carries batch_length`);
     }
@@ -103,6 +100,9 @@ function verifyChainRecords(
       if (!Number.isInteger(r.batch_length) || r.batch_length !== records.length) {
         throw new Error(`record ${i} batch_length mismatch: got ${r.batch_length}, want ${records.length}`);
       }
+    }
+    if (expectedBatchId !== null && expectedBatchId !== undefined && r.batch_id !== expectedBatchId) {
+      throw new Error(`record ${i} batch_id mismatch: got ${r.batch_id}, want ${expectedBatchId}`);
     }
     if (unsignedOwner !== null && r.device_id !== unsignedOwner) {
       throw new Error(`record ${i} cross-device checkpoint attribution rejected`);

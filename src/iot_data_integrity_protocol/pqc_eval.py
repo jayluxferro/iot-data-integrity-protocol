@@ -449,9 +449,11 @@ def run_fragmentation_and_amortization_sweep(
             import cbor2
 
             if k > 1:
+                # Compute worst-case steady-state (non-null prev_record_hash, 2-digit seq)
+                # window across the 50-record chain (matches exact max serialized buffer).
                 steady_chain = build_checkpointed_chain(
                     "sensor-01",
-                    samples[:k],
+                    samples[-k:],
                     checkpoint_interval=k,
                     key_id=enrollment.key_id,
                     signing_key=kp.private_key if not is_asymmetric_algorithm(alg) else None,
@@ -561,7 +563,7 @@ def run_fragmentation_and_amortization_sweep(
 
     # R1-M5: Multi-MTU (128, 256, 512, 1200 B) K-amortization sweep (JSON vs real CBOR)
     multi_mtu_amortization: list[dict[str, Any]] = []
-    for alg in (ALGORITHM_ED25519, ALGORITHM_ML_DSA_44):
+    for alg in (ALGORITHM_ED25519, ALGORITHM_ML_DSA_44, ALGORITHM_HYBRID_ED25519_ML_DSA_44):
         kp = generate_keypair(alg)
         for k in (1, 5, 10, 50):
             chain = build_checkpointed_chain(

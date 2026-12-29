@@ -8,7 +8,7 @@
     "sram_kib": 520,
     "psram_mib": 4,
     "active_cpu_power_mw_datasheet": 165.0,
-    "note": "Pycom MicroPython v1.20.2.r0 includes native C SHA-256 (hardware-accelerated) but no native FIPS 204 ML-DSA engine; ML-DSA-44 MCU timing is cited from pqm4 ARM Cortex-M4 benchmarks while SHA-256 chaining, HMAC-SHA256, Levis fragmentation, and MicroPython heap RAM are measured directly on physical LoPy4."
+    "note": "Measured on physical Pycom LoPy4 (ESP32-D0WDQ6 @ 240 MHz) under both Pycom MicroPython v1.20.2.r0 (device_measurements: parsed-vs.-serialized verifier heap RAM, interpreted SHA-256/HMAC/Levis framing) and native compiled C firmware (native_c_esp32_measurements: official NIST FIPS 204 ML-DSA-44 verified live by host OpenSSL 3.5.10, Monocypher RFC 8032 Ed25519, Espressif hardware SHA-256/HMAC, native C Levis v2 fragmentation, and FreeRTOS peak stack watermarks)."
   },
   "device_measurements": {
     "hmac_sha256_record": {
@@ -110,6 +110,7 @@
     "toolchain": "arduino-cli esp32:esp32 4.0.0 (xtensa-esp32-elf-gcc -O2 -DDILITHIUM_MODE=2)",
     "libraries": "pq-crystals FIPS 204 ML-DSA-44 ref C + Monocypher RFC 8032 Ed25519 + Espressif hardware SHA-256/HMAC (libsodium)",
     "firmware_bin_bytes": 328320,
+    "static_ram_bytes": 29544,
     "host_openssl35_verified_esp32_mldsa44_sig": true,
     "raw_device_report": {
       "cpu_mhz": 240,

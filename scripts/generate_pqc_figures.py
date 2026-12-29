@@ -91,7 +91,7 @@ def build_architecture_diagram() -> None:
     \draw[->, qfg, thick] (prod.south) -- ([xshift=-2.4cm]levis_tx.north)
           node[midway, left=4pt, font=\footnotesize, qmuted, align=right] {SHA-256 chain\\+ $K$-tip sig};
     \draw[->, qfg, thick] (ca.south) -- ([xshift=1.8cm]levis_tx.north)
-          node[midway, right=4pt, font=\footnotesize, qmuted, align=left] {Public-key v2\\bundle / delta};
+          node[midway, right=8pt, font=\footnotesize, qmuted, align=left] {Public-key v2\\bundle / delta};
     \draw[->, qfg, thick] (levis_tx.east) -- (levis_rx.west)
           node[midway, above=5pt, font=\footnotesize, qmuted, align=center] {39\,B hdr +\\MTU frags}
           node[midway, below=5pt, font=\footnotesize, qmuted, align=center] {TCP / UDP};
@@ -109,13 +109,13 @@ def build_protocol_flow_diagram() -> None:
     tikz = r"""
 \begin{tikzpicture}[scale=0.86, >=Stealth]
     \node[draw=qteal, fill=qcard, rounded corners=3pt, font=\footnotesize\bfseries, text=qteal, inner sep=5pt, align=center, minimum width=2.8cm] (p0) at (-6.9,0) {Enrollment CA};
-    \draw[qwire, dashed] (-6.9,-0.55) -- (-6.9,-8.9);
+    \draw[qwire, dashed] (-6.9,-0.55) -- (-6.9,-9.1);
     \node[draw=qteal, fill=qcard, rounded corners=3pt, font=\footnotesize\bfseries, text=qteal, inner sep=5pt, align=center, minimum width=3.1cm] (p1) at (-2.3,0) {IoT Producer\\[-1pt]\scriptsize(Go / Py / TS)};
-    \draw[qwire, dashed] (-2.3,-0.55) -- (-2.3,-8.9);
+    \draw[qwire, dashed] (-2.3,-0.55) -- (-2.3,-9.1);
     \node[draw=qorangeborder, fill=qorange, rounded corners=3pt, font=\footnotesize\bfseries, text=qorangeborder, inner sep=5pt, align=center, minimum width=3.0cm] (p2) at (2.3,0) {Levis v2 Network};
-    \draw[qwire, dashed] (2.3,-0.55) -- (2.3,-8.9);
+    \draw[qwire, dashed] (2.3,-0.55) -- (2.3,-9.1);
     \node[draw=qgreenborder, fill=qgreen, rounded corners=3pt, font=\footnotesize\bfseries, text=qgreenborder, inner sep=5pt, align=center, minimum width=3.1cm] (p3) at (6.9,0) {Integrity Verifier};
-    \draw[qwire, dashed] (6.9,-0.55) -- (6.9,-8.9);
+    \draw[qwire, dashed] (6.9,-0.55) -- (6.9,-9.1);
 
     \draw[->, qfg, thick] (-6.9,-1.3) -- (2.3,-1.3)
           node[midway, above=2pt, font=\scriptsize, qamber] {1. Publish v2 Bundle / Delta (ML-DSA-44, 0 secrets)};
@@ -129,11 +129,11 @@ def build_protocol_flow_diagram() -> None:
           node[midway, above=2pt, font=\scriptsize, qteal] {4. Forward Request (\texttt{awaiting\_response})};
     \node[draw=qteal, fill=qcard, rounded corners=2pt, font=\tiny, text=qfg, align=center, inner sep=4pt]
           at (-2.3,-5.85) {Build $N$-record SHA-256 chain;\\sign every $K$-th tip (ML-DSA-44)};
-    \draw[->, qfg, thick] (-2.3,-6.75) -- (2.3,-6.75)
+    \draw[->, qfg, thick] (-2.3,-6.95) -- (2.3,-6.95)
           node[midway, above=2pt, font=\scriptsize, qamber] {5. Fragmented Response (1200\,B MTU)};
-    \draw[->, qfg, thick] (2.3,-7.6) -- (6.9,-7.6)
+    \draw[->, qfg, thick] (2.3,-7.8) -- (6.9,-7.8)
           node[midway, above=2pt, font=\scriptsize, qamber] {6. Reassemble + \texttt{FlowState} + \texttt{verify\_chain\_report}};
-    \draw[->, qgreenborder, thick] (6.9,-8.5) -- (-2.3,-8.5)
+    \draw[->, qgreenborder, thick] (6.9,-8.7) -- (-2.3,-8.7)
           node[midway, above=2pt, font=\scriptsize, qgreenborder] {7. Levis Acknowledgment (sent iff \texttt{report.ok == True})};
 \end{tikzpicture}
 """
@@ -387,10 +387,21 @@ def build_fragmentation_and_amortization_figure(data: dict[str, Any]) -> None:
                 f'font-weight="700" fill="#b91c1c">{v5:.0f} B ({f5}f)</text>'
             )
 
-    # Clear callout noting HMAC & Ed25519 overlap near bottom (399-400 B/rec at K=50)
+    # Clear callout noting HMAC & Ed25519 converge near bottom at K=50 (computed dynamically from sweep)
+    ed_k50 = next(
+        r["batch_levis_mtu1200"]["wire_bytes_per_record"]
+        for r in sweep
+        if r["algorithm"] == "ed25519" and r["checkpoint_interval_k"] == 50
+    )
+    hmac_k50 = next(
+        r["batch_levis_mtu1200"]["wire_bytes_per_record"]
+        for r in sweep
+        if r["algorithm"] == "hmac-sha256" and r["checkpoint_interval_k"] == 50
+    )
+    lo_k50, hi_k50 = min(ed_k50, hmac_k50), max(ed_k50, hmac_k50)
     parts.append(
         f'<text x="{bx0 + bw - 8:.1f}" y="{by0 + bh_box - 7:.1f}" text-anchor="end" font-size="8.4" fill="#0f766e" font-weight="600">'
-        "HMAC-SHA256 &amp; Ed25519: 399–400 B/r (K=50)</text>"
+        f"HMAC-SHA256 &amp; Ed25519: {lo_k50:.0f}&#8211;{hi_k50:.0f} B/r (K=50)</text>"
     )
 
     parts.append(
