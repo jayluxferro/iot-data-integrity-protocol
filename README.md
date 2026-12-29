@@ -41,7 +41,7 @@ All signed payloads serialize under a deterministic ASCII + integer/fixed-point 
 - **Key-confusion prevention:** Strict separation between asymmetric `public_key`/`private_key` and symmetric `signing_key` across signing (`finalize`) and verification blocks RS256→HS256 forgeries on records, enrollment bundles, and deltas.
 - **Exact ASN.1 SPKI validation:** Public keys are checked against exact algorithm OIDs and byte lengths at both enrollment and verification (`EVP_PKEY_is_a` in Python/OpenSSL 3.5+, `keyObj.asymmetricKeyType` in Node.js 24, exact RFC 8410 / FIPS 204 DER prefixes in pure-Go `cloudflare/circl`), and nested `v2` schemas reject injected `signing_key` or unknown keys.
 - **Domain-separated hybrid combiner:** `ed25519+ml-dsa-44` signs `"iot-integrity-hybrid-v2|ed25519+ml-dsa-44|" || SHA-256(pk_canon) || SHA-256(msg)` with strict canonical key-set enforcement, defending against cross-protocol stripping and key-substitution (DSKS/CEO) attacks.
-- **Chain structural guards:** Rejects empty chains (`empty_chain`), intra-window unanchored tails (`unanchored_chain_tail`), checkpoint interval violations (`checkpoint_gap_exceeded`), cross-device checkpoint hijacking (`cross_device_checkpoint_attribution`), device substitution (`unexpected_device_id`), optional signed cross-batch replay (`batch_id_mismatch`), algorithm downgrades (`disallowed_signature_algorithm`), and cross-batch drops (`expected_prev_record_hash`).
+- **Chain structural guards:** Rejects empty chains (`empty_chain`), intra-window unanchored tails (`unanchored_chain_tail`), checkpoint-boundary truncations via optional signed terminal `batch_length` (`incomplete_batch_truncation`, `batch_length_mismatch`, `unexpected_batch_length`), checkpoint interval violations (`checkpoint_gap_exceeded`), cross-device checkpoint hijacking (`cross_device_checkpoint_attribution`), device substitution (`unexpected_device_id`), optional signed cross-batch replay (`batch_id_mismatch`), algorithm downgrades (`disallowed_signature_algorithm`), and cross-batch drops (`expected_prev_record_hash`). `verified_records` reports strictly cryptographically anchored records.
 - **Strict-MTU AEAD framing & DoS isolation:** Under `HOP_SECURITY_AEAD`, inner Levis fragments cap at `MTU - 33` (1,167 B) so every wire frame stays $\le 1{,}200$ B; peer salts are pinned on both client and server connections (static-PSK links must rotate hop keys well before $2^{16}$ sessions or use ephemeral ML-KEM + HKDF session derivation); pre-authentication batch/frame sizes are bounded (`512` frames / `16,384` B); malformed frames close only the offending connection.
 
 ---
@@ -70,25 +70,30 @@ All signed payloads serialize under a deterministic ASCII + integer/fixed-point 
 uv sync --group dev
 uv run pytest -q
 ```
-Runs all **74** automated unit, PQC, Levis v2 transport, `PoolGateway`, and adversarial security regression tests.
+Runs all **75** automated unit, PQC, Levis v2 transport, `PoolGateway`, batch-completeness, and adversarial security regression tests.
 
 ### Run Evaluation Suites & Interoperability Matrix
 ```bash
-# 1. Host PQC microbenchmarks, fragmentation cliff, K-amortization (R=30),
-#    interleaved 100-iter live TCP, real-socket Zipf PoolGateway, & 16 adversarial scenarios
+# 1. Host PQC microbenchmarks, multi-MTU cliff, K-amortization (R=30) with real CBOR (cbor2),
+#    SHA-256 Merkle vs. linear chaining, live streaming checkpoints, 100-iter interleaved TCP,
+#    two-hop real-socket Zipf PoolGateway, & 17 adversarial scenarios
 uv run python -m iot_data_integrity_protocol.pqc_eval --output results/pqc-levis-evaluation.json
 
-# 2. Complete 18/18 (6 x 3) Python / pure-Go (circl) / TypeScript (Node 24) wire & AEAD interop
+# 2. Complete 24/24 (8 x 3) Python / pure-Go (circl) / TypeScript (Node 24) wire, AEAD,
+#    and in-record signed batch_id + batch_length interop
 uv run python scripts/run_three_language_interop.py
 
-# 3. Physical NVIDIA Jetson Nano B01 (ARM Cortex-A57) + Linux VM tc netem (0-10% UDP loss)
-#    Cross-compiles a static 3.13 MiB linux/arm64 binary (CGO_ENABLED=0) and deploys via SSH
+# 3. Physical NVIDIA Jetson Nano B01 (ARM Cortex-A57) + Linux VM tc netem & two-way bursty UDP
 uv run python scripts/eval_physical_jetson_pqc.py \
   --jetson jetson@192.168.55.1 \
   --vm root@10.211.55.18 \
   --output results/physical-jetson-pqc-evaluation.json
 
-# 4. Legacy v1 demo, enrollment-delta lineage evidence, and 10-fixture corpus benchmark
+# 4. Physical Pycom LoPy4 (ESP32 @ 240 MHz) native C FIPS 204 ML-DSA-44 + Ed25519 + Levis v2
+uv run --with pyserial python scripts/eval_lopy4_native_c_pqc.py \
+  --output results/lopy4-esp32-evaluation.json
+
+# 5. Legacy v1 demo, enrollment-delta lineage evidence, and 10-fixture corpus benchmark
 uv run iot-integrity-demo
 uv run iot-integrity-enrollment-lineage \
   --output results/enrollment-delta-lineage-security.json \
@@ -216,9 +221,10 @@ with LevisIntegrityServer(
 
 | Artifact | Scope & Key Results |
 |---|---|
-| [`results/pqc-levis-evaluation.json`](results/pqc-levis-evaluation.json) | Host ARM64 OpenSSL 3.5.10 microbenchmarks (7 profiles, preloaded & cold DER), single-record MTU cliff (128–1,200 B), $N=50$ $K$-amortization ($R=30$, header-inclusive CBOR `1.42×–2.53×`), secret-free enrollment bundles/deltas (1–25 devices), 100-iter interleaved live TCP (`<= 1,200 B` AEAD), two-hop real AEAD TCP 32-batch Zipf `PoolGateway` CS sweep (`-38.7%` ML-DSA-44 latency, `84.5%` upstream offload) + live adaptive re-hashed poisoning (`signature_mismatch`), and 16/16 adversarial scenarios. |
-| [`results/physical-jetson-pqc-evaluation.json`](results/physical-jetson-pqc-evaluation.json) | Physical NVIDIA Jetson Nano B01 (4× ARM Cortex-A57 @ 1.479 GHz, 3.13 MiB static pure-Go binary, 11.4 MiB `VmHWM`): hedged FIPS 204 `ml-dsa-44` verifies in `230.8 µs` (`1.85×` faster than `ed25519`'s `427.6 µs`), cross-host TCP RTT drops `3.37×` at $K=10$ (`114.85 → 34.10 ms` plain, `37.61 ms` AEAD), and 100-trial real Linux kernel `tc netem` UDP loss (`0%–10%`, strict `<= 1,200 B` payloads) confirms `0.0%` $K=1$ collapse vs. `21.0%` $K=10$ single-shot and `100.0%` selective-ARQ verified completion (`14.38` vs. `70.98` TX, `61.2 ms` mean / `42.0 ms` p50 at 10% loss). |
-| [`results/three-language-pqc-interop.json`](results/three-language-pqc-interop.json) | Complete **18/18 ($6 \times 3$)** bidirectional verification matrix across Python (OpenSSL 3.5.10), pure-Go (`cloudflare/circl v1.6.5`, `CGO_ENABLED=0`), and TypeScript/Node 24 (`node:crypto`), including 5-fragment strict `<= 1,200 B` `BinarySecureChannel` AEAD frames and exact `5,398 B` Go/TS wire parity. |
+| [`results/pqc-levis-evaluation.json`](results/pqc-levis-evaluation.json) | Host ARM64 OpenSSL 3.5.10 microbenchmarks (7 profiles, preloaded & cold DER), multi-MTU ($128$–$1{,}200$ B) JSON + measured RFC 8949 CBOR (`cbor2`, `1.39×–1.90×` ML-DSA-44 compression), measured SHA-256 Merkle-tree vs. linear chaining, secret-free enrollment bundles/deltas (1–25 devices), 100-iter interleaved live TCP (`<= 1,200 B` AEAD), live progressive streaming checkpoints ($K \in \{1,5,10,20\}$), two-hop real AEAD TCP 32-batch Zipf `PoolGateway` CS sweep (`-54.3%` ML-DSA-44 latency, `84.5%` upstream offload) + adaptive re-hashed poisoning detection (`signature_mismatch`), and 17/17 adversarial scenarios (including checkpoint-boundary truncation). |
+| [`results/physical-jetson-pqc-evaluation.json`](results/physical-jetson-pqc-evaluation.json) | Physical NVIDIA Jetson Nano B01 (4× ARM Cortex-A57 @ 1.479 GHz): cross-library comparison of pure-Go (`cloudflare/circl v1.6.5`, `11.4 MiB` `VmHWM`: ML-DSA-44 `1,276 µs` sign / `231 µs` verify) vs. native OpenSSL 3.5.10 C/ASM (`3,496 µs` sign / `667 µs` verify vs. Ed25519 `154 / 340 µs`), cross-host TCP (`3.37×` faster at $K=10$), and 100-trial emulated UDP loss across 1-way `tc netem`, 2-way i.i.d., and 2-way Gilbert–Elliott bursty loss (`mean burst = 3.0`, strict `<= 1,200 B` chunked setup & data datagrams, `100.0%` verified selective-ARQ completion). |
+| [`results/lopy4-esp32-evaluation.json`](results/lopy4-esp32-evaluation.json) | Physical microcontroller-class Pycom LoPy4 (ESP32-D0WDQ6 @ 240 MHz, 520 KiB SRAM): native compiled C FIPS 204 ML-DSA-44 (`15.83 ms` keygen / `57.61 ms` sign / `16.75 ms` verify, verified live by host OpenSSL 3.5.10; exact FreeRTOS stacks `38.1 / 51.8 / 36.3 KiB`; $N=50$ $K=10$ cuts active CPU time and energy `10.0×` from `2.86 s / 472.3 mJ` to `286.3 ms / 47.2 mJ`), Monocypher RFC 8032 Ed25519 (`16.87 / 23.81 ms`), hardware SHA-256 (`70 µs`), native C Levis v2 fragmentation (`0.158–1.564 ms`), and MicroPython parsed-vs.-serialized verifier heap expansion (`1.72×–1.80×`). |
+| [`results/three-language-pqc-interop.json`](results/three-language-pqc-interop.json) | Complete **24/24 ($8 \times 3$)** bidirectional verification matrix across Python (OpenSSL 3.5.10), pure-Go (`cloudflare/circl v1.6.5`, `CGO_ENABLED=0`), and TypeScript/Node 24 (`node:crypto`), covering envelope-only and in-record signed `batch_id` + terminal `batch_length`, strict `<= 1,200 B` `BinarySecureChannel` AEAD frames, and exact `5,398 B` Go/TS wire parity. |
 | [`results/latest-corpus-benchmark.json`](results/latest-corpus-benchmark.json) | Deterministic backward-compatibility corpus spanning **ten deterministic fixtures** (2 positive controls and 8 negative controls across 2,500 replays, 100% expected-report agreement), including the **key-ID-mismatch** control (`results/key-id-mismatch-fixture.json`, `coap-udp-uplink`) and the **missing-signature** control (`results/missing-signature-fixture.json`, `ble-gatt-uplink`). |
 | [`results/enrollment-delta-lineage-security.json`](results/enrollment-delta-lineage-security.json) | Ordered enrollment-delta lineage artifact verifying sequential application, swapped-sequence rejection, and detached-`previous_delta_hash` rejection (human-readable summary in [`results/enrollment-delta-lineage-security.md`](results/enrollment-delta-lineage-security.md)). |
 
@@ -230,27 +236,33 @@ with LevisIntegrityServer(
 .
 ├── docs/
 │   └── SPEC-integrity-over-levis.md      # Two-layer Integrity-over-Levis v2 specification
+├── firmware/
+│   └── esp32_pqc_bench/                  # Native C FIPS 204 ML-DSA-44 + Ed25519 ESP32 sketch
 ├── interop/
+│   ├── c/
+│   │   └── jetson_openssl35_bench.c      # Static ARM64 OpenSSL 3.5.10 C/ASM Jetson benchmark
 │   ├── go/
-│   │   ├── cmd/jetson-pqc-bench/main.go  # Static ARM64 Jetson Nano + tc netem benchmark
+│   │   ├── cmd/jetson-pqc-bench/main.go  # Static ARM64 Jetson Nano + tc netem / bursty UDP bench
 │   │   ├── go.mod / go.sum               # Pure-Go cloudflare/circl + levis-go/v2
 │   │   └── main.go                       # Go interop producer & verifier (CGO_ENABLED=0)
 │   └── ts/
 │       └── verify_and_sign.mjs           # Node.js 24 native ML-DSA-44 + levis-ts-client
 ├── results/                              # Checked-in JSON/MD benchmarks & deterministic fixtures
 ├── scripts/
-│   ├── eval_physical_jetson_pqc.py       # Jetson Nano B01 + Parallels VM tc netem runner
+│   ├── eval_lopy4_esp32.py               # Physical Pycom LoPy4 MicroPython heap/framing bench
+│   ├── eval_lopy4_native_c_pqc.py        # Physical Pycom LoPy4 native C FIPS 204 ML-DSA-44 runner
+│   ├── eval_physical_jetson_pqc.py       # Jetson Nano B01 + Linux VM tc netem runner
 │   ├── generate_pqc_figures.py           # Publication vector chart generator
-│   └── run_three_language_interop.py     # 18/18 Python / Go / TypeScript interop runner
+│   └── run_three_language_interop.py     # 24/24 Python / Go / TypeScript interop runner
 ├── src/iot_data_integrity_protocol/
 │   ├── crypto.py                         # OpenSSL 3.5+ PQC engine & PreloadedKeyContext
 │   ├── integrity.py                      # Record chaining, K-checkpointing, v2 bundles/deltas
 │   ├── levis_bridge.py                   # Levis v2 wire bridge, AEAD MTU framing, PoolGateway
-│   ├── pqc_eval.py                       # Host 6-experiment evaluation suite CLI
+│   ├── pqc_eval.py                       # Host evaluation suite CLI (CBOR, Merkle, streaming)
 │   ├── benchmark.py                      # Legacy 10-fixture corpus benchmark & SVG figures
 │   ├── lineage.py                        # Enrollment-delta lineage artifact generator
 │   └── demo.py                           # Registry-backed demo CLI
-├── tests/                                # 74 pytest unit, PQC, Levis v2, & security tests
+├── tests/                                # 75 pytest unit, PQC, Levis v2, & security tests
 ├── pyproject.toml
 └── uv.lock
 ```

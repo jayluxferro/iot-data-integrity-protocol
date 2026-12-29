@@ -72,7 +72,14 @@ function verifySig(alg, pubKeyStr, msgBytes, sigStr) {
   return crypto.verify(null, msgBytes, keyObj, Buffer.from(sigStr, "base64"));
 }
 
-function verifyChainRecords(records, pubKeyStr, expectedAlg, maxCheckpointInterval) {
+function verifyChainRecords(
+  records,
+  pubKeyStr,
+  expectedAlg,
+  maxCheckpointInterval,
+  expectedBatchId = null,
+  requireBatchCompleteness = false
+) {
   if (!Array.isArray(records) || records.length === 0) {
     throw new Error("empty telemetry chain rejected");
   }
@@ -82,6 +89,21 @@ function verifyChainRecords(records, pubKeyStr, expectedAlg, maxCheckpointInterv
   let verifiedSigs = 0;
   for (let i = 0; i < records.length; i++) {
     const r = records[i];
+    const isTerminal = i === records.length - 1;
+    if (expectedBatchId !== null && expectedBatchId !== undefined && r.batch_id !== expectedBatchId) {
+      throw new Error(`record ${i} batch_id mismatch: got ${r.batch_id}, want ${expectedBatchId}`);
+    }
+    if (!isTerminal && r.batch_length !== undefined && r.batch_length !== null) {
+      throw new Error(`non-terminal record ${i} carries batch_length`);
+    }
+    if (isTerminal && (requireBatchCompleteness || (r.batch_length !== undefined && r.batch_length !== null))) {
+      if (r.batch_length === undefined || r.batch_length === null) {
+        throw new Error(`terminal record ${i} missing batch_length completeness commitment`);
+      }
+      if (!Number.isInteger(r.batch_length) || r.batch_length !== records.length) {
+        throw new Error(`record ${i} batch_length mismatch: got ${r.batch_length}, want ${records.length}`);
+      }
+    }
     if (unsignedOwner !== null && r.device_id !== unsignedOwner) {
       throw new Error(`record ${i} cross-device checkpoint attribution rejected`);
     }
@@ -91,6 +113,12 @@ function verifyChainRecords(records, pubKeyStr, expectedAlg, maxCheckpointInterv
       prev_record_hash: r.prev_record_hash,
       timestamp: r.timestamp,
     };
+    if (r.batch_id !== undefined && r.batch_id !== null) {
+      core.batch_id = r.batch_id;
+    }
+    if (r.batch_length !== undefined && r.batch_length !== null) {
+      core.batch_length = r.batch_length;
+    }
     const expectedHash = sha256Hex(canonicalJson(core));
     if (r.record_hash !== expectedHash) {
       throw new Error(`record ${i} hash mismatch`);
@@ -99,8 +127,6 @@ function verifyChainRecords(records, pubKeyStr, expectedAlg, maxCheckpointInterv
       throw new Error(`record ${i} prev_record_hash linkage mismatch`);
     }
     if (r.signature) {
-      unsignedRun = 0;
-      unsignedOwner = null;
       if (!r.signature_alg || r.signature_alg !== expectedAlg) {
         throw new Error(`record ${i} algorithm mismatch: got ${r.signature_alg}, want ${expectedAlg}`);
       }
@@ -119,6 +145,8 @@ function verifyChainRecords(records, pubKeyStr, expectedAlg, maxCheckpointInterv
       if (!ok) {
         throw new Error(`record ${i} ${r.signature_alg} signature verification failed`);
       }
+      unsignedRun = 0;
+      unsignedOwner = null;
       verifiedSigs++;
     } else {
       if (unsignedRun === 0) {
@@ -177,7 +205,9 @@ async function cmdVerify(manifestPath) {
         env.records,
         item.public_key,
         item.algorithm,
-        item.checkpoint_interval
+        item.checkpoint_interval,
+        item.expected_batch_id ?? null,
+        Boolean(item.require_batch_completeness)
       );
       results.push({
         case_id: item.case_id,

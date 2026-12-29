@@ -566,6 +566,7 @@ def fetch_and_verify_over_levis(
     seq: int = 0,
     expected_prev_record_hash: str | None = None,
     require_signed_batch_id: bool = False,
+    require_batch_completeness: bool = False,
 ) -> tuple[LiveExchangeResult, ChainVerificationReport]:
     """Execute a live Levis TCP Request -> Fragmented Response -> Verify -> Ack exchange."""
     name = telemetry_chain_name(device_id, batch_id)
@@ -642,6 +643,7 @@ def fetch_and_verify_over_levis(
             expected_device_id=device_id,
             expected_prev_record_hash=expected_prev_record_hash,
             expected_batch_id=enforce_batch_id,
+            require_batch_completeness=require_batch_completeness,
         )
         t_ver1 = time.perf_counter_ns()
 

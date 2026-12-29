@@ -1,6 +1,6 @@
 {
   "schema": "iot-pqc-three-language-interop/v2",
-  "generated_at": "2026-12-19T16:52:07.826274Z",
+  "generated_at": "2026-12-29T14:48:13.813820Z",
   "go_crypto_backend": "pure-go cloudflare/circl v1.6.5 (CGO_ENABLED=0)",
   "upstream_repos": [
     {
@@ -20,7 +20,7 @@
     }
   ],
   "all_directions_verified": true,
-  "matrix_checks": 18,
+  "matrix_checks": 24,
   "typescript_verifier_results": [
     {
       "case_id": "py_mldsa44_k5_chain",
@@ -103,6 +103,34 @@
       "hash_hex": "e35bf60bf2e3a4f32fadab96b726cbb710fba69deeb77c6045a9da31",
       "verified_records": 5,
       "verified_signatures": 1,
+      "ok": true
+    },
+    {
+      "case_id": "py_mldsa44_n20_k10_signed_batch_id_complete",
+      "producer": "python",
+      "verifier": "typescript",
+      "algorithm": "ml-dsa-44",
+      "aead_wrapped": false,
+      "fragments": 13,
+      "wire_bytes": 15370,
+      "max_wire_frame_bytes": 1200,
+      "hash_hex": "e6477cdfc9c7bc82a7d7bae15253d630d89492ca17fce6fd7a19de44",
+      "verified_records": 20,
+      "verified_signatures": 2,
+      "ok": true
+    },
+    {
+      "case_id": "py_hybrid_n20_k10_signed_batch_id_complete",
+      "producer": "python",
+      "verifier": "typescript",
+      "algorithm": "ed25519+ml-dsa-44",
+      "aead_wrapped": false,
+      "fragments": 14,
+      "wire_bytes": 15840,
+      "max_wire_frame_bytes": 1200,
+      "hash_hex": "61e5e0be2a4a0d9f9d9746e44ad99d6b9e0bd8f4ae55e5efd7885c33",
+      "verified_records": 20,
+      "verified_signatures": 2,
       "ok": true
     }
   ],
@@ -189,6 +217,34 @@
       "verified_signatures": 1,
       "verifier": "go",
       "wire_bytes": 5398
+    },
+    {
+      "aead_wrapped": false,
+      "algorithm": "ml-dsa-44",
+      "case_id": "py_mldsa44_n20_k10_signed_batch_id_complete",
+      "fragments": 13,
+      "hash_hex": "e6477cdfc9c7bc82a7d7bae15253d630d89492ca17fce6fd7a19de44",
+      "max_wire_frame_bytes": 1200,
+      "ok": true,
+      "producer": "python",
+      "verified_records": 20,
+      "verified_signatures": 2,
+      "verifier": "go",
+      "wire_bytes": 15370
+    },
+    {
+      "aead_wrapped": false,
+      "algorithm": "ed25519+ml-dsa-44",
+      "case_id": "py_hybrid_n20_k10_signed_batch_id_complete",
+      "fragments": 14,
+      "hash_hex": "61e5e0be2a4a0d9f9d9746e44ad99d6b9e0bd8f4ae55e5efd7885c33",
+      "max_wire_frame_bytes": 1200,
+      "ok": true,
+      "producer": "python",
+      "verified_records": 20,
+      "verified_signatures": 2,
+      "verifier": "go",
+      "wire_bytes": 15840
     }
   ],
   "python_verifier_results": [
@@ -268,6 +324,32 @@
       "max_wire_frame_bytes": 1200,
       "hash_hex": "e35bf60bf2e3a4f32fadab96b726cbb710fba69deeb77c6045a9da31",
       "verified_records": 5,
+      "ok": true
+    },
+    {
+      "case_id": "py_mldsa44_n20_k10_signed_batch_id_complete",
+      "producer": "python",
+      "verifier": "python",
+      "algorithm": "ml-dsa-44",
+      "aead_wrapped": false,
+      "fragments": 13,
+      "wire_bytes": 15370,
+      "max_wire_frame_bytes": 1200,
+      "hash_hex": "e6477cdfc9c7bc82a7d7bae15253d630d89492ca17fce6fd7a19de44",
+      "verified_records": 20,
+      "ok": true
+    },
+    {
+      "case_id": "py_hybrid_n20_k10_signed_batch_id_complete",
+      "producer": "python",
+      "verifier": "python",
+      "algorithm": "ed25519+ml-dsa-44",
+      "aead_wrapped": false,
+      "fragments": 14,
+      "wire_bytes": 15840,
+      "max_wire_frame_bytes": 1200,
+      "hash_hex": "61e5e0be2a4a0d9f9d9746e44ad99d6b9e0bd8f4ae55e5efd7885c33",
+      "verified_records": 20,
       "ok": true
     }
   ]

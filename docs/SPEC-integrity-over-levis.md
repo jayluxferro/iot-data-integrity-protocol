@@ -48,16 +48,17 @@ All signatures operate over the UTF-8 encoding of a deterministic ASCII + intege
 ## 3. Amortized Chain-Tip PQC Checkpointing
 
 1. A producer builds a SHA-256 hash chain over 0-based records $i \in \{0, \dots, N-1\}$:
-   `h_i = SHA-256(canon(device_id, timestamp_i, payload_i, h_{i-1}[, batch_id]))`, with `h_{-1} = prev_batch_hash` (or `null`).
+   `h_i = SHA-256(canon(device_id, timestamp_i, payload_i, h_{i-1}[, batch_id][, batch_length_i]))`, with `h_{-1} = prev_batch_hash` (or `null`), where optional `batch_id` (present on every record when in-record batch binding is enabled) and optional terminal `batch_length_i = N` (present only on the final record `i == N - 1` when batch-completeness commitment is enabled) are committed into both `core_fields()` and `signature_fields()` uniformly across Python, Go, and TypeScript.
 2. With checkpoint interval $K \ge 1$:
    - Intermediate records omit `signature` (`null`) and bind their payload into `h_i`.
    - Checkpoint records (`(i + 1) % K == 0` or `i == N - 1`) attach `signature` and `signature_alg` over `signature_fields()`.
 3. **Fail-Closed Verifier Invariants (`verify_chain_report`):**
    - Rejects empty chains by default (`empty_chain`, unless `allow_empty=True`).
-   - Enforces optional `expected_device_id` (`unexpected_device_id`), optional signed `expected_batch_id` (`batch_id_mismatch`, stopping compromised-`PoolGateway` cross-batch replay), and optional cross-batch `expected_prev_record_hash` (`broken_linkage`).
+   - Enforces optional `expected_device_id` (`unexpected_device_id`), optional signed `expected_batch_id` (`batch_id_mismatch`, stopping compromised-`PoolGateway` cross-batch replay), optional cross-batch `expected_prev_record_hash` (`broken_linkage`), and optional `require_batch_completeness` (`incomplete_batch_truncation`, `batch_length_mismatch`, `unexpected_batch_length`, closing checkpoint-boundary truncation).
    - Blocks mixed-device checkpoint hijacking (`cross_device_checkpoint_attribution`).
    - Executes cheap enrollment, hash, linkage, and timestamp/freshness checks *before* invoking expensive PQC signature verification.
-   - Enforces contiguous unsigned run $< K$ (`checkpoint_gap_exceeded`), mandatory signed terminal record (`unanchored_chain_tail`, catching intra-window truncation; checkpoint-boundary drops are guarded by cross-batch `expected_prev_record_hash`), exact enrolled algorithm match (`signature_algorithm_mismatch`), and `allowed_algorithms` downgrade defense (`disallowed_signature_algorithm`, failing closed even on an empty allowlist).
+   - Tracks `verified_records` strictly as cryptographically anchored records (updated only after a checkpoint signature passes verification), so failed chains never count unanchored trailing records.
+   - Enforces contiguous unsigned run $< K$ (`checkpoint_gap_exceeded`), mandatory signed terminal record (`unanchored_chain_tail`), exact enrolled algorithm match (`signature_algorithm_mismatch`), and `allowed_algorithms` downgrade defense (`disallowed_signature_algorithm`, failing closed even on an empty allowlist).
 
 ---
 

@@ -237,15 +237,17 @@ func verifySig(alg, pubKeyStr string, msg []byte, sigStr string) (bool, error) {
 }
 
 type manifestCase struct {
-	CaseID             string   `json:"case_id"`
-	Producer           string   `json:"producer"`
-	Algorithm          string   `json:"algorithm"`
-	CheckpointInterval int      `json:"checkpoint_interval"`
-	PublicKey          string   `json:"public_key"`
-	FragmentFiles      []string `json:"fragment_files"`
-	AEADFiles          []string `json:"aead_files,omitempty"`
-	AEADSecret         string   `json:"aead_secret,omitempty"`
-	AEADChannelID      string   `json:"aead_channel_id,omitempty"`
+	CaseID                   string   `json:"case_id"`
+	Producer                 string   `json:"producer"`
+	Algorithm                string   `json:"algorithm"`
+	CheckpointInterval       int      `json:"checkpoint_interval"`
+	PublicKey                string   `json:"public_key"`
+	ExpectedBatchID          string   `json:"expected_batch_id,omitempty"`
+	RequireBatchCompleteness bool     `json:"require_batch_completeness,omitempty"`
+	FragmentFiles            []string `json:"fragment_files"`
+	AEADFiles                []string `json:"aead_files,omitempty"`
+	AEADSecret               string   `json:"aead_secret,omitempty"`
+	AEADChannelID            string   `json:"aead_channel_id,omitempty"`
 }
 
 type manifestFile struct {
@@ -342,7 +344,30 @@ func cmdVerify(manifestPath string) error {
 			verifiedSigs := 0
 			for i, recAny := range recs {
 				r := recAny.(map[string]any)
+				isTerminal := i == len(recs)-1
 				devID, _ := r["device_id"].(string)
+				if c.ExpectedBatchID != "" {
+					bid, _ := r["batch_id"].(string)
+					if bid != c.ExpectedBatchID {
+						return fmt.Errorf("%s record %d batch_id mismatch (got %q want %q)", c.CaseID, i, bid, c.ExpectedBatchID)
+					}
+				}
+				if !isTerminal && r["batch_length"] != nil {
+					return fmt.Errorf("%s non-terminal record %d carries batch_length", c.CaseID, i)
+				}
+				if isTerminal && (c.RequireBatchCompleteness || r["batch_length"] != nil) {
+					if r["batch_length"] == nil {
+						return fmt.Errorf("%s terminal record %d missing batch_length completeness commitment", c.CaseID, i)
+					}
+					blNum, ok := r["batch_length"].(json.Number)
+					if !ok {
+						return fmt.Errorf("%s record %d batch_length not an integer", c.CaseID, i)
+					}
+					blVal, err := blNum.Int64()
+					if err != nil || int(blVal) != len(recs) {
+						return fmt.Errorf("%s record %d batch_length mismatch (got %v want %d)", c.CaseID, i, blNum, len(recs))
+					}
+				}
 				if unsignedRun > 0 && devID != unsignedOwner {
 					return fmt.Errorf("%s cross-device checkpoint attribution rejected at %d", c.CaseID, i)
 				}
@@ -352,6 +377,12 @@ func cmdVerify(manifestPath string) error {
 					"prev_record_hash": r["prev_record_hash"],
 					"timestamp":        r["timestamp"],
 				}
+				if r["batch_id"] != nil {
+					core["batch_id"] = r["batch_id"]
+				}
+				if r["batch_length"] != nil {
+					core["batch_length"] = r["batch_length"]
+				}
 				coreBytes, _ := canonicalJSON(core)
 				if r["record_hash"].(string) != sha256Hex(coreBytes) {
 					return fmt.Errorf("%s record %d hash mismatch", c.CaseID, i)
@@ -360,8 +391,6 @@ func cmdVerify(manifestPath string) error {
 					return fmt.Errorf("%s record %d linkage mismatch", c.CaseID, i)
 				}
 				if r["signature"] != nil {
-					unsignedRun = 0
-					unsignedOwner = ""
 					sigFields := map[string]any{
 						"device_id":        r["device_id"],
 						"payload":          r["payload"],
@@ -369,6 +398,12 @@ func cmdVerify(manifestPath string) error {
 						"timestamp":        r["timestamp"],
 						"record_hash":      r["record_hash"],
 						"key_id":           r["key_id"],
+					}
+					if r["batch_id"] != nil {
+						sigFields["batch_id"] = r["batch_id"]
+					}
+					if r["batch_length"] != nil {
+						sigFields["batch_length"] = r["batch_length"]
 					}
 					sa, hasSA := r["signature_alg"].(string)
 					if !hasSA || sa == "" || sa != c.Algorithm {
@@ -380,6 +415,8 @@ func cmdVerify(manifestPath string) error {
 					if err != nil || !ok {
 						return fmt.Errorf("%s record %d sig verify failed: %v", c.CaseID, i, err)
 					}
+					unsignedRun = 0
+					unsignedOwner = ""
 					verifiedSigs++
 				} else {
 					if unsignedRun == 0 {

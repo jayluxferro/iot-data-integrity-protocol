@@ -941,5 +941,504 @@
         }
       ]
     }
-  ]
+  ],
+  "jetson_cortex_a57_openssl35_c_microbench": {
+    "compiler": "gcc -O2 -march=armv8-a -static (Alpine 3.22 arm64 OpenSSL 3.5.10 libcrypto, executed natively on Jetson Nano Cortex-A57)",
+    "openssl_version": "OpenSSL 3.5.10 1 Dec 2026",
+    "primitives": [
+      {
+        "algorithm": "ed25519",
+        "iterations": 200,
+        "keygen": {
+          "mean_us": 152.73,
+          "stdev_us": 5.68,
+          "p50_us": 151.88,
+          "p95_us": 153.91
+        },
+        "sign": {
+          "mean_us": 154.44,
+          "stdev_us": 58.6,
+          "p50_us": 149.79,
+          "p95_us": 157.71
+        },
+        "verify": {
+          "mean_us": 340.14,
+          "stdev_us": 6.73,
+          "p50_us": 338.91,
+          "p95_us": 350.62
+        }
+      },
+      {
+        "algorithm": "ml-dsa-44",
+        "iterations": 200,
+        "keygen": {
+          "mean_us": 612.55,
+          "stdev_us": 7.34,
+          "p50_us": 610.57,
+          "p95_us": 629.32
+        },
+        "sign": {
+          "mean_us": 3495.72,
+          "stdev_us": 2247.89,
+          "p50_us": 3167.76,
+          "p95_us": 8706.14
+        },
+        "verify": {
+          "mean_us": 667.24,
+          "stdev_us": 5.9,
+          "p50_us": 664.84,
+          "p95_us": 679.22
+        }
+      },
+      {
+        "algorithm": "ml-dsa-65",
+        "iterations": 200,
+        "keygen": {
+          "mean_us": 971.73,
+          "stdev_us": 8.52,
+          "p50_us": 969.53,
+          "p95_us": 988.28
+        },
+        "sign": {
+          "mean_us": 5797.19,
+          "stdev_us": 4487.31,
+          "p50_us": 4513.65,
+          "p95_us": 14868.07
+        },
+        "verify": {
+          "mean_us": 1004.25,
+          "stdev_us": 7.26,
+          "p50_us": 1000.78,
+          "p95_us": 1017.45
+        }
+      },
+      {
+        "algorithm": "ml-dsa-87",
+        "iterations": 200,
+        "keygen": {
+          "mean_us": 1420.78,
+          "stdev_us": 21.88,
+          "p50_us": 1423.7,
+          "p95_us": 1440.26
+        },
+        "sign": {
+          "mean_us": 6687.32,
+          "stdev_us": 4582.77,
+          "p50_us": 5246.46,
+          "p95_us": 16778.07
+        },
+        "verify": {
+          "mean_us": 1531.54,
+          "stdev_us": 12.07,
+          "p50_us": 1526.46,
+          "p95_us": 1551.51
+        }
+      }
+    ]
+  },
+  "jetson_udp_twoway_and_bursty_loss_sweep": {
+    "topology": "Physical NVIDIA Jetson Nano B01 (ARM Cortex-A57) on-device UDP loopback (127.0.0.1) with deterministic two-way i.i.d. and two-way Gilbert-Elliott bursty Markov loss (mean burst = 3.0 packets, dropping both forward data/poll and reverse STATUS replies; chunked <=1,200 B PUBKEY setup and data datagrams; on-device Cortex-A57 ML-DSA-44/Ed25519 verification on every trial).",
+    "sweeps": [
+      {
+        "loss_model": "iid-2way",
+        "loss_pct": 5,
+        "max_udp_datagram_bytes": 1200,
+        "mean_burst_packets": 3,
+        "udp_results": [
+          {
+            "algorithm": "ed25519",
+            "arq_completion_latency": {
+              "mean_ms": 34.723,
+              "p50_ms": 23.741,
+              "p95_ms": 98.428,
+              "stdev_ms": 31.662
+            },
+            "arq_mean_retransmissions": 0.42,
+            "arq_mean_tx_fragments": 7.42,
+            "arq_verified_completion_pct": 100,
+            "checkpoint_interval": 10,
+            "fragments": 7,
+            "loss_model": "iid-2way",
+            "loss_pct": 5,
+            "max_udp_datagram_bytes": 1200,
+            "mean_burst_packets": 3,
+            "profile_id": "ed25519_k10",
+            "single_shot_success_pct": 67,
+            "theoretical_arq_tx": 7.37,
+            "theoretical_single_shot_pct": 69.83,
+            "trials": 100
+          },
+          {
+            "algorithm": "ml-dsa-44",
+            "arq_completion_latency": {
+              "mean_ms": 125.976,
+              "p50_ms": 112.483,
+              "p95_ms": 196.119,
+              "stdev_ms": 33.678
+            },
+            "arq_mean_retransmissions": 2.92,
+            "arq_mean_tx_fragments": 66.92,
+            "arq_verified_completion_pct": 100,
+            "checkpoint_interval": 1,
+            "fragments": 64,
+            "loss_model": "iid-2way",
+            "loss_pct": 5,
+            "max_udp_datagram_bytes": 1200,
+            "mean_burst_packets": 3,
+            "profile_id": "mldsa44_k1",
+            "single_shot_success_pct": 5,
+            "theoretical_arq_tx": 67.37,
+            "theoretical_single_shot_pct": 3.75,
+            "trials": 100
+          },
+          {
+            "algorithm": "ml-dsa-44",
+            "arq_completion_latency": {
+              "mean_ms": 40.252,
+              "p50_ms": 32.396,
+              "p95_ms": 101.359,
+              "stdev_ms": 25.367
+            },
+            "arq_mean_retransmissions": 0.8,
+            "arq_mean_tx_fragments": 13.8,
+            "arq_verified_completion_pct": 100,
+            "checkpoint_interval": 10,
+            "fragments": 13,
+            "loss_model": "iid-2way",
+            "loss_pct": 5,
+            "max_udp_datagram_bytes": 1200,
+            "mean_burst_packets": 3,
+            "profile_id": "mldsa44_k10",
+            "single_shot_success_pct": 49,
+            "theoretical_arq_tx": 13.68,
+            "theoretical_single_shot_pct": 51.33,
+            "trials": 100
+          },
+          {
+            "algorithm": "ed25519+ml-dsa-44",
+            "arq_completion_latency": {
+              "mean_ms": 43.032,
+              "p50_ms": 34.21,
+              "p95_ms": 105.374,
+              "stdev_ms": 24.6
+            },
+            "arq_mean_retransmissions": 0.67,
+            "arq_mean_tx_fragments": 13.67,
+            "arq_verified_completion_pct": 100,
+            "checkpoint_interval": 10,
+            "fragments": 13,
+            "loss_model": "iid-2way",
+            "loss_pct": 5,
+            "max_udp_datagram_bytes": 1200,
+            "mean_burst_packets": 3,
+            "profile_id": "hybrid_k10",
+            "single_shot_success_pct": 55,
+            "theoretical_arq_tx": 13.68,
+            "theoretical_single_shot_pct": 51.33,
+            "trials": 100
+          }
+        ]
+      },
+      {
+        "loss_model": "iid-2way",
+        "loss_pct": 10,
+        "max_udp_datagram_bytes": 1200,
+        "mean_burst_packets": 3,
+        "udp_results": [
+          {
+            "algorithm": "ed25519",
+            "arq_completion_latency": {
+              "mean_ms": 51.835,
+              "p50_ms": 28.712,
+              "p95_ms": 103.813,
+              "stdev_ms": 39.088
+            },
+            "arq_mean_retransmissions": 0.85,
+            "arq_mean_tx_fragments": 7.85,
+            "arq_verified_completion_pct": 100,
+            "checkpoint_interval": 10,
+            "fragments": 7,
+            "loss_model": "iid-2way",
+            "loss_pct": 10,
+            "max_udp_datagram_bytes": 1200,
+            "mean_burst_packets": 3,
+            "profile_id": "ed25519_k10",
+            "single_shot_success_pct": 40,
+            "theoretical_arq_tx": 7.78,
+            "theoretical_single_shot_pct": 47.83,
+            "trials": 100
+          },
+          {
+            "algorithm": "ml-dsa-44",
+            "arq_completion_latency": {
+              "mean_ms": 143.909,
+              "p50_ms": 118.416,
+              "p95_ms": 247.997,
+              "stdev_ms": 45.006
+            },
+            "arq_mean_retransmissions": 6.66,
+            "arq_mean_tx_fragments": 70.66,
+            "arq_verified_completion_pct": 100,
+            "checkpoint_interval": 1,
+            "fragments": 64,
+            "loss_model": "iid-2way",
+            "loss_pct": 10,
+            "max_udp_datagram_bytes": 1200,
+            "mean_burst_packets": 3,
+            "profile_id": "mldsa44_k1",
+            "single_shot_success_pct": 0,
+            "theoretical_arq_tx": 71.11,
+            "theoretical_single_shot_pct": 0.12,
+            "trials": 100
+          },
+          {
+            "algorithm": "ml-dsa-44",
+            "arq_completion_latency": {
+              "mean_ms": 65.853,
+              "p50_ms": 40.689,
+              "p95_ms": 154.211,
+              "stdev_ms": 42.176
+            },
+            "arq_mean_retransmissions": 1.57,
+            "arq_mean_tx_fragments": 14.57,
+            "arq_verified_completion_pct": 100,
+            "checkpoint_interval": 10,
+            "fragments": 13,
+            "loss_model": "iid-2way",
+            "loss_pct": 10,
+            "max_udp_datagram_bytes": 1200,
+            "mean_burst_packets": 3,
+            "profile_id": "mldsa44_k10",
+            "single_shot_success_pct": 21,
+            "theoretical_arq_tx": 14.44,
+            "theoretical_single_shot_pct": 25.42,
+            "trials": 100
+          },
+          {
+            "algorithm": "ed25519+ml-dsa-44",
+            "arq_completion_latency": {
+              "mean_ms": 63.546,
+              "p50_ms": 39.74,
+              "p95_ms": 176.15,
+              "stdev_ms": 46.551
+            },
+            "arq_mean_retransmissions": 1.59,
+            "arq_mean_tx_fragments": 14.59,
+            "arq_verified_completion_pct": 100,
+            "checkpoint_interval": 10,
+            "fragments": 13,
+            "loss_model": "iid-2way",
+            "loss_pct": 10,
+            "max_udp_datagram_bytes": 1200,
+            "mean_burst_packets": 3,
+            "profile_id": "hybrid_k10",
+            "single_shot_success_pct": 21,
+            "theoretical_arq_tx": 14.44,
+            "theoretical_single_shot_pct": 25.42,
+            "trials": 100
+          }
+        ]
+      },
+      {
+        "loss_model": "ge-burst-2way",
+        "loss_pct": 5,
+        "max_udp_datagram_bytes": 1200,
+        "mean_burst_packets": 3,
+        "udp_results": [
+          {
+            "algorithm": "ed25519",
+            "arq_completion_latency": {
+              "mean_ms": 43.721,
+              "p50_ms": 21.998,
+              "p95_ms": 230.297,
+              "stdev_ms": 73.345
+            },
+            "arq_mean_retransmissions": 0.36,
+            "arq_mean_tx_fragments": 7.36,
+            "arq_verified_completion_pct": 100,
+            "checkpoint_interval": 10,
+            "fragments": 7,
+            "loss_model": "ge-burst-2way",
+            "loss_pct": 5,
+            "max_udp_datagram_bytes": 1200,
+            "mean_burst_packets": 3,
+            "profile_id": "ed25519_k10",
+            "single_shot_success_pct": 86,
+            "theoretical_arq_tx": 7.37,
+            "theoretical_single_shot_pct": 69.83,
+            "trials": 100
+          },
+          {
+            "algorithm": "ml-dsa-44",
+            "arq_completion_latency": {
+              "mean_ms": 139.998,
+              "p50_ms": 110.437,
+              "p95_ms": 326.623,
+              "stdev_ms": 94.455
+            },
+            "arq_mean_retransmissions": 3.18,
+            "arq_mean_tx_fragments": 67.18,
+            "arq_verified_completion_pct": 100,
+            "checkpoint_interval": 1,
+            "fragments": 64,
+            "loss_model": "ge-burst-2way",
+            "loss_pct": 5,
+            "max_udp_datagram_bytes": 1200,
+            "mean_burst_packets": 3,
+            "profile_id": "mldsa44_k1",
+            "single_shot_success_pct": 36,
+            "theoretical_arq_tx": 67.37,
+            "theoretical_single_shot_pct": 3.75,
+            "trials": 100
+          },
+          {
+            "algorithm": "ml-dsa-44",
+            "arq_completion_latency": {
+              "mean_ms": 47.524,
+              "p50_ms": 30.197,
+              "p95_ms": 223.495,
+              "stdev_ms": 57.813
+            },
+            "arq_mean_retransmissions": 0.8,
+            "arq_mean_tx_fragments": 13.8,
+            "arq_verified_completion_pct": 100,
+            "checkpoint_interval": 10,
+            "fragments": 13,
+            "loss_model": "ge-burst-2way",
+            "loss_pct": 5,
+            "max_udp_datagram_bytes": 1200,
+            "mean_burst_packets": 3,
+            "profile_id": "mldsa44_k10",
+            "single_shot_success_pct": 78,
+            "theoretical_arq_tx": 13.68,
+            "theoretical_single_shot_pct": 51.33,
+            "trials": 100
+          },
+          {
+            "algorithm": "ed25519+ml-dsa-44",
+            "arq_completion_latency": {
+              "mean_ms": 45.732,
+              "p50_ms": 32.255,
+              "p95_ms": 106.972,
+              "stdev_ms": 59.767
+            },
+            "arq_mean_retransmissions": 0.92,
+            "arq_mean_tx_fragments": 13.92,
+            "arq_verified_completion_pct": 100,
+            "checkpoint_interval": 10,
+            "fragments": 13,
+            "loss_model": "ge-burst-2way",
+            "loss_pct": 5,
+            "max_udp_datagram_bytes": 1200,
+            "mean_burst_packets": 3,
+            "profile_id": "hybrid_k10",
+            "single_shot_success_pct": 71,
+            "theoretical_arq_tx": 13.68,
+            "theoretical_single_shot_pct": 51.33,
+            "trials": 100
+          }
+        ]
+      },
+      {
+        "loss_model": "ge-burst-2way",
+        "loss_pct": 10,
+        "max_udp_datagram_bytes": 1200,
+        "mean_burst_packets": 3,
+        "udp_results": [
+          {
+            "algorithm": "ed25519",
+            "arq_completion_latency": {
+              "mean_ms": 80.464,
+              "p50_ms": 25.176,
+              "p95_ms": 430.779,
+              "stdev_ms": 138.342
+            },
+            "arq_mean_retransmissions": 0.9,
+            "arq_mean_tx_fragments": 7.9,
+            "arq_verified_completion_pct": 100,
+            "checkpoint_interval": 10,
+            "fragments": 7,
+            "loss_model": "ge-burst-2way",
+            "loss_pct": 10,
+            "max_udp_datagram_bytes": 1200,
+            "mean_burst_packets": 3,
+            "profile_id": "ed25519_k10",
+            "single_shot_success_pct": 72,
+            "theoretical_arq_tx": 7.78,
+            "theoretical_single_shot_pct": 47.83,
+            "trials": 100
+          },
+          {
+            "algorithm": "ml-dsa-44",
+            "arq_completion_latency": {
+              "mean_ms": 190.17,
+              "p50_ms": 118.291,
+              "p95_ms": 584.795,
+              "stdev_ms": 202.226
+            },
+            "arq_mean_retransmissions": 6.08,
+            "arq_mean_tx_fragments": 70.08,
+            "arq_verified_completion_pct": 100,
+            "checkpoint_interval": 1,
+            "fragments": 64,
+            "loss_model": "ge-burst-2way",
+            "loss_pct": 10,
+            "max_udp_datagram_bytes": 1200,
+            "mean_burst_packets": 3,
+            "profile_id": "mldsa44_k1",
+            "single_shot_success_pct": 7,
+            "theoretical_arq_tx": 71.11,
+            "theoretical_single_shot_pct": 0.12,
+            "trials": 100
+          },
+          {
+            "algorithm": "ml-dsa-44",
+            "arq_completion_latency": {
+              "mean_ms": 73.734,
+              "p50_ms": 32.125,
+              "p95_ms": 376.892,
+              "stdev_ms": 153.108
+            },
+            "arq_mean_retransmissions": 1.24,
+            "arq_mean_tx_fragments": 14.24,
+            "arq_verified_completion_pct": 100,
+            "checkpoint_interval": 10,
+            "fragments": 13,
+            "loss_model": "ge-burst-2way",
+            "loss_pct": 10,
+            "max_udp_datagram_bytes": 1200,
+            "mean_burst_packets": 3,
+            "profile_id": "mldsa44_k10",
+            "single_shot_success_pct": 68,
+            "theoretical_arq_tx": 14.44,
+            "theoretical_single_shot_pct": 25.42,
+            "trials": 100
+          },
+          {
+            "algorithm": "ed25519+ml-dsa-44",
+            "arq_completion_latency": {
+              "mean_ms": 94.887,
+              "p50_ms": 37.637,
+              "p95_ms": 376.66,
+              "stdev_ms": 141.455
+            },
+            "arq_mean_retransmissions": 1.23,
+            "arq_mean_tx_fragments": 14.23,
+            "arq_verified_completion_pct": 100,
+            "checkpoint_interval": 10,
+            "fragments": 13,
+            "loss_model": "ge-burst-2way",
+            "loss_pct": 10,
+            "max_udp_datagram_bytes": 1200,
+            "mean_burst_packets": 3,
+            "profile_id": "hybrid_k10",
+            "single_shot_success_pct": 53,
+            "theoretical_arq_tx": 14.44,
+            "theoretical_single_shot_pct": 25.42,
+            "trials": 100
+          }
+        ]
+      }
+    ]
+  }
 }

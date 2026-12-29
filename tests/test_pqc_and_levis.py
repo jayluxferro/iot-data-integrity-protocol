@@ -821,3 +821,84 @@ def test_r1_m1_m4_m7_signed_batch_id_nested_injection_and_finalize_guard() -> No
             private_key=dev_kp.private_key,
             signature_alg=ALGORITHM_HMAC_SHA256,
         )
+
+
+def test_round1_batch_completeness_and_anchor_only_verified_records() -> None:
+    """Regression tests for R1-M8(b) checkpoint-boundary truncation and R1-M8(c) verified_records."""
+    dev_kp = generate_keypair(ALGORITHM_ML_DSA_44)
+    reg = {
+        "sensor-r1": enroll_device(
+            "sensor-r1",
+            key_id="r1-v1",
+            public_key=dev_kp.public_key,
+            algorithm=ALGORITHM_ML_DSA_44,
+            trust_anchor="ca-r1",
+        )
+    }
+    samples = [
+        (f"2026-12-19T09:00:{i * 2:02d}Z", {"seq": i + 1, "v": 20.0 + i * 0.5})
+        for i in range(10)
+    ]
+    chain = build_checkpointed_chain(
+        "sensor-r1",
+        samples,
+        checkpoint_interval=5,
+        key_id="r1-v1",
+        private_key=dev_kp.private_key,
+        signature_alg=ALGORITHM_ML_DSA_44,
+        batch_id="batch-r1-10",
+        include_batch_completeness=True,
+    )
+    ok_rep = verify_chain_report(
+        chain,
+        device_registry=reg,
+        require_signatures=True,
+        max_checkpoint_interval=5,
+        expected_batch_id="batch-r1-10",
+        require_batch_completeness=True,
+    )
+    assert ok_rep.ok and ok_rep.verified_records == 10
+
+    # R1-M8(b): Truncating exactly on checkpoint boundary (first 5 records, record 4 is signed!)
+    # must fail closed with incomplete_batch_truncation when require_batch_completeness=True.
+    boundary_truncated = chain[:5]
+    trunc_rep = verify_chain_report(
+        boundary_truncated,
+        device_registry=reg,
+        require_signatures=True,
+        max_checkpoint_interval=5,
+        expected_batch_id="batch-r1-10",
+        require_batch_completeness=True,
+    )
+    assert trunc_rep.ok is False
+    assert trunc_rep.issues[0].code == "incomplete_batch_truncation"
+    # Record 4 had not yet completed signature verification when completeness failed, so 0 anchored
+    assert trunc_rep.verified_records == 0
+
+    # R1-M8(c): Intra-window truncation at record 7 (records 0..4 anchored by checkpoint 4;
+    # records 5..7 unsigned) must report verified_records == 5, NOT 7.
+    intra_truncated = chain[:8]
+    intra_rep = verify_chain_report(
+        intra_truncated,
+        device_registry=reg,
+        require_signatures=True,
+        max_checkpoint_interval=5,
+        expected_batch_id="batch-r1-10",
+    )
+    assert intra_rep.ok is False
+    assert intra_rep.issues[0].code == "unanchored_chain_tail"
+    assert intra_rep.verified_records == 5
+
+    # R1-M8(c): Forged checkpoint at index 4 (before any checkpoint verified) must report 0 verified_records.
+    bad_cp = list(chain)
+    bad_cp[4] = type(chain[0])(**{**bad_cp[4].to_dict(), "signature": "AAAA" * 800})
+    bad_rep = verify_chain_report(
+        bad_cp,
+        device_registry=reg,
+        require_signatures=True,
+        max_checkpoint_interval=5,
+        expected_batch_id="batch-r1-10",
+    )
+    assert bad_rep.ok is False
+    assert bad_rep.issues[0].code == "signature_mismatch"
+    assert bad_rep.verified_records == 0

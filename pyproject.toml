@@ -5,6 +5,7 @@ description = "Post-quantum crypto-agile data integrity and enrollment governanc
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
+    "cbor2>=6.3.0",
     "cryptography>=42.0",
 ]
 

@@ -968,13 +968,62 @@ func runTCPClient(addr string, iters int, warmup int) {
 	fmt.Println(string(b))
 }
 
+// --- Two-State Gilbert-Elliott & Two-Way Loss Channel ---
+type lossChannel struct {
+	model string // "none", "iid-2way", "ge-burst-2way"
+	pLoss float64
+	pG2B  float64
+	pB2G  float64
+	inBad bool
+	rng   *mrand.Rand
+}
+
+func newLossChannel(model string, lossPct float64, meanBurst float64, seed uint64) *lossChannel {
+	p := lossPct / 100.0
+	if meanBurst < 1.0 {
+		meanBurst = 1.0
+	}
+	lc := &lossChannel{
+		model: model,
+		pLoss: p,
+		rng:   mrand.New(mrand.NewPCG(seed, seed^0x9e3779b97f4a7c15)),
+	}
+	if p > 0 && p < 1 {
+		lc.pB2G = 1.0 / meanBurst
+		// Steady-state P(Bad) = pG2B / (pG2B + pB2G) = p  =>  pG2B = p * pB2G / (1 - p)
+		lc.pG2B = (p * lc.pB2G) / (1.0 - p)
+	}
+	return lc
+}
+
+func (lc *lossChannel) drop() bool {
+	if lc == nil || lc.model == "none" || lc.pLoss <= 0 {
+		return false
+	}
+	if lc.model == "iid-2way" {
+		return lc.rng.Float64() < lc.pLoss
+	}
+	// Gilbert-Elliott two-state Markov chain (Good: 0% loss, Bad: 100% loss)
+	if lc.inBad {
+		if lc.rng.Float64() < lc.pB2G {
+			lc.inBad = false
+		}
+	} else {
+		if lc.rng.Float64() < lc.pG2B {
+			lc.inBad = true
+		}
+	}
+	return lc.inBad
+}
+
 // --- UDP Lossy-Link Protocol ---
-// Packet layout:
-// Type 0x01 (DATA): [0x01][u32 trialID][u16 fragIdx][u16 totalFrags][levis fragment bytes...]
-// Type 0x02 (POLL): [0x02][u32 trialID][u16 totalFrags][u8 verifyFlag][u8 algCode][u8 kInt]
+// Packet layout (EVERY setup, data, poll, and status UDP datagram strictly <= 1,200 B):
+// Type 0x01 (DATA):   [0x01][u32 trialID][u16 fragIdx][u16 totalFrags][levis fragment bytes <= 1191 B]
+// Type 0x02 (POLL):   [0x02][u32 trialID][u16 totalFrags][u8 verifyFlag][u8 algCode][u8 kInt]
 // Type 0x03 (STATUS): [0x03][u32 trialID][u8 verifiedOK][u16 missingCount][u16 missingIdx...]
-// Type 0x04 (PUBKEY): [0x04][u8 algCode][pubKeyBytes...] -> replies [0x05][u8 algCode]
-func runUDPVerifier(addr string) {
+// Type 0x04 (PUBKEY): [0x04][u8 algCode][u8 chunkIdx][u8 totalChunks][chunkBytes <= 1196 B]
+// Type 0x05 (PUBACK): [0x05][u8 algCode][u8 chunkIdx]
+func runUDPVerifier(addr string, lossModel string, lossPct float64, meanBurst float64) {
 	pc, err := net.ListenPacket("udp4", addr)
 	if err != nil {
 		panic(err)
@@ -982,6 +1031,9 @@ func runUDPVerifier(addr string) {
 	defer pc.Close()
 	fmt.Fprintf(os.Stderr, "UDP_VERIFIER_READY %s\n", addr)
 
+	revLoss := newLossChannel(lossModel, lossPct, meanBurst, 2026122902)
+	pubChunks := make(map[byte]map[byte][]byte)
+	pubTotals := make(map[byte]byte)
 	pubKeys := make(map[byte]string)
 	trials := make(map[uint32]map[uint16][]byte)
 	completedTrials := make(map[uint32]bool)
@@ -995,9 +1047,27 @@ func runUDPVerifier(addr string) {
 		pktType := buf[0]
 		switch pktType {
 		case 0x04:
+			if n < 4 {
+				continue
+			}
 			algCode := buf[1]
-			pubKeys[algCode] = string(buf[2:n])
-			_, _ = pc.WriteTo([]byte{0x05, algCode}, remote)
+			cIdx := buf[2]
+			cTot := buf[3]
+			if pubChunks[algCode] == nil || pubTotals[algCode] != cTot {
+				pubChunks[algCode] = make(map[byte][]byte)
+				pubTotals[algCode] = cTot
+			}
+			chunk := make([]byte, n-4)
+			copy(chunk, buf[4:n])
+			pubChunks[algCode][cIdx] = chunk
+			if byte(len(pubChunks[algCode])) == cTot {
+				var full []byte
+				for ci := byte(0); ci < cTot; ci++ {
+					full = append(full, pubChunks[algCode][ci]...)
+				}
+				pubKeys[algCode] = string(full)
+			}
+			_, _ = pc.WriteTo([]byte{0x05, algCode, cIdx}, remote)
 		case 0x01:
 			if n < 9 {
 				continue
@@ -1022,6 +1092,9 @@ func runUDPVerifier(addr string) {
 			algCode := buf[8]
 			kInt := int(buf[9])
 			if completedTrials[tid] {
+				if revLoss.drop() {
+					continue
+				}
 				reply := make([]byte, 8)
 				reply[0] = 0x03
 				binary.BigEndian.PutUint32(reply[1:5], tid)
@@ -1069,6 +1142,9 @@ func runUDPVerifier(addr string) {
 				// Clean up trial state in zero-ARQ mode
 				delete(trials, tid)
 			}
+			if revLoss.drop() {
+				continue
+			}
 			reply := make([]byte, 8+2*len(missing))
 			reply[0] = 0x03
 			binary.BigEndian.PutUint32(reply[1:5], tid)
@@ -1082,7 +1158,7 @@ func runUDPVerifier(addr string) {
 	}
 }
 
-func runUDPSender(addr string, trials int, lossPct float64) {
+func runUDPSender(addr string, trials int, lossPct float64, lossModel string, meanBurst float64) {
 	raddr, err := net.ResolveUDPAddr("udp4", addr)
 	if err != nil {
 		panic(err)
@@ -1092,6 +1168,9 @@ func runUDPSender(addr string, trials int, lossPct float64) {
 		panic(err)
 	}
 	defer conn.Close()
+
+	fwdLoss := newLossChannel(lossModel, lossPct, meanBurst, 2026122901)
+	maxUDPObserved := 0
 
 	type udpProfile struct {
 		id      string
@@ -1106,9 +1185,10 @@ func runUDPSender(addr string, trials int, lossPct float64) {
 		{"hybrid_k10", "ed25519+ml-dsa-44", 3, 10},
 	}
 
-	// Build batches and register public keys reliably (retry up to 10x because tc netem is active)
+	// Build batches and register public keys using chunked <= 1,200 B UDP datagrams (R2-C3b)
 	kbs := make(map[byte]*keyBundle)
 	fragsByProf := make(map[string][][]byte)
+	const maxPubChunk = defaultMTU - 4 // 1,196 B payload + 4 B header = 1,200 B exact cap
 	for _, p := range profiles {
 		kb, ok := kbs[p.algCode]
 		if !ok {
@@ -1118,20 +1198,42 @@ func runUDPSender(addr string, trials int, lossPct float64) {
 			}
 			kbs[p.algCode] = kb
 			pub := []byte(kb.publicKeyString())
-			msg := append([]byte{0x04, p.algCode}, pub...)
-			ackBuf := make([]byte, 16)
-			registered := false
-			for attempt := 0; attempt < 20; attempt++ {
-				_, _ = conn.Write(msg)
-				_ = conn.SetReadDeadline(time.Now().Add(150 * time.Millisecond))
-				n, err := conn.Read(ackBuf)
-				if err == nil && n >= 2 && ackBuf[0] == 0x05 && ackBuf[1] == p.algCode {
-					registered = true
-					break
-				}
+			totalChunks := (len(pub) + maxPubChunk - 1) / maxPubChunk
+			if totalChunks < 1 {
+				totalChunks = 1
 			}
-			if !registered {
-				panic("failed to register pubkey over UDP for " + p.id)
+			ackBuf := make([]byte, 16)
+			for ci := 0; ci < totalChunks; ci++ {
+				start := ci * maxPubChunk
+				end := start + maxPubChunk
+				if end > len(pub) {
+					end = len(pub)
+				}
+				msg := make([]byte, 4+(end-start))
+				msg[0] = 0x04
+				msg[1] = p.algCode
+				msg[2] = byte(ci)
+				msg[3] = byte(totalChunks)
+				copy(msg[4:], pub[start:end])
+				if len(msg) > defaultMTU {
+					panic(fmt.Sprintf("PUBKEY setup UDP datagram exceeded %d B MTU: %d", defaultMTU, len(msg)))
+				}
+				if len(msg) > maxUDPObserved {
+					maxUDPObserved = len(msg)
+				}
+				registered := false
+				for attempt := 0; attempt < 25; attempt++ {
+					_, _ = conn.Write(msg)
+					_ = conn.SetReadDeadline(time.Now().Add(150 * time.Millisecond))
+					n, err := conn.Read(ackBuf)
+					if err == nil && n >= 3 && ackBuf[0] == 0x05 && ackBuf[1] == p.algCode && ackBuf[2] == byte(ci) {
+						registered = true
+						break
+					}
+				}
+				if !registered {
+					panic(fmt.Sprintf("failed to register pubkey chunk %d/%d over UDP for %s", ci, totalChunks, p.id))
+				}
 			}
 		}
 		recs := buildCheckpointedChain("jetson-01", "udp-"+p.id, 20, p.k, kb)
@@ -1163,6 +1265,12 @@ func runUDPSender(addr string, trials int, lossPct float64) {
 		if len(pkt) > defaultMTU {
 			panic(fmt.Sprintf("UDP datagram exceeded %d B MTU: %d", defaultMTU, len(pkt)))
 		}
+		if len(pkt) > maxUDPObserved {
+			maxUDPObserved = len(pkt)
+		}
+		if fwdLoss.drop() {
+			return
+		}
 		_, _ = conn.Write(pkt)
 	}
 
@@ -1175,8 +1283,10 @@ func runUDPSender(addr string, trials int, lossPct float64) {
 		poll[8] = algCode
 		poll[9] = kInt
 		reply := make([]byte, 2048)
-		for attempt := 0; attempt < 20; attempt++ {
-			_, _ = conn.Write(poll)
+		for attempt := 0; attempt < 25; attempt++ {
+			if !fwdLoss.drop() {
+				_, _ = conn.Write(poll)
+			}
 			_ = conn.SetReadDeadline(time.Now().Add(65 * time.Millisecond))
 			n, err := conn.Read(reply)
 			if err == nil && n >= 8 && reply[0] == 0x03 && binary.BigEndian.Uint32(reply[1:5]) == tid {
@@ -1224,7 +1334,7 @@ func runUDPSender(addr string, trials int, lossPct float64) {
 				continue
 			}
 			// Selective-ARQ retransmit missing fragments until complete & verified on Jetson Nano
-			for round := 0; round < 16 && gotReply && len(missing) > 0; round++ {
+			for round := 0; round < 20 && gotReply && len(missing) > 0; round++ {
 				for _, idx := range missing {
 					sendFrag(tid, idx, total, frags[idx])
 					sent++
@@ -1253,18 +1363,28 @@ func runUDPSender(addr string, trials int, lossPct float64) {
 			"profile_id":                  prof.id,
 			"algorithm":                   prof.alg,
 			"checkpoint_interval":         prof.k,
+			"loss_model":                  lossModel,
 			"loss_pct":                    lossPct,
+			"mean_burst_packets":          meanBurst,
 			"fragments":                   total,
+			"max_udp_datagram_bytes":      maxUDPObserved,
 			"trials":                      trials,
 			"single_shot_success_pct":     math.Round((float64(singleShotOK)/float64(trials))*10000) / 100,
 			"theoretical_single_shot_pct": math.Round(theoSingleShot*100) / 100,
 			"arq_verified_completion_pct": math.Round((float64(arqCompleted)/float64(trials))*10000) / 100,
 			"arq_mean_tx_fragments":       math.Round(meanARQTx*100) / 100,
+			"arq_mean_retransmissions":    math.Round((meanARQTx-float64(total))*100) / 100,
 			"theoretical_arq_tx":          math.Round(theoARQTx*100) / 100,
 			"arq_completion_latency":      statsMS(arqLatMS),
 		})
 	}
-	b, _ := json.MarshalIndent(map[string]any{"loss_pct": lossPct, "udp_results": results}, "", "  ")
+	b, _ := json.MarshalIndent(map[string]any{
+		"loss_model":             lossModel,
+		"loss_pct":               lossPct,
+		"mean_burst_packets":     meanBurst,
+		"max_udp_datagram_bytes": maxUDPObserved,
+		"udp_results":            results,
+	}, "", "  ")
 	fmt.Println(string(b))
 }
 
@@ -1274,8 +1394,10 @@ func main() {
 	iters := flag.Int("iters", 200, "benchmark iterations")
 	warmup := flag.Int("warmup", 10, "warmup iterations")
 	chainReps := flag.Int("chain-reps", 15, "N=50 chain repetitions")
-	trials := flag.Int("trials", 40, "UDP lossy-link trials per profile")
-	lossPct := flag.Float64("loss-pct", 0.0, "configured tc netem loss percentage")
+	trials := flag.Int("trials", 100, "UDP lossy-link trials per profile")
+	lossPct := flag.Float64("loss-pct", 0.0, "configured loss percentage")
+	lossModel := flag.String("loss-model", "none", "none | iid-2way | ge-burst-2way")
+	meanBurst := flag.Float64("burst-len", 3.0, "mean burst length in packets for ge-burst-2way")
 	flag.Parse()
 
 	switch *mode {
@@ -1286,9 +1408,9 @@ func main() {
 	case "tcp-client":
 		runTCPClient(*addr, *iters, *warmup)
 	case "udp-verifier":
-		runUDPVerifier(*addr)
+		runUDPVerifier(*addr, *lossModel, *lossPct, *meanBurst)
 	case "udp-sender":
-		runUDPSender(*addr, *trials, *lossPct)
+		runUDPSender(*addr, *trials, *lossPct, *lossModel, *meanBurst)
 	default:
 		fmt.Fprintf(os.Stderr, "unknown mode: %s\n", *mode)
 		os.Exit(2)

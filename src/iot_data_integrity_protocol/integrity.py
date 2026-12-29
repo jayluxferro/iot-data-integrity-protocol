@@ -161,6 +161,7 @@ class IntegrityRecord:
     signature: str | None = None
     signature_alg: str | None = None
     batch_id: str | None = None
+    batch_length: int | None = None
 
     def core_fields(self) -> dict[str, Any]:
         fields: dict[str, Any] = {
@@ -171,6 +172,8 @@ class IntegrityRecord:
         }
         if self.batch_id is not None:
             fields["batch_id"] = self.batch_id
+        if self.batch_length is not None:
+            fields["batch_length"] = self.batch_length
         return fields
 
     def signature_fields(self) -> dict[str, Any]:
@@ -279,6 +282,8 @@ class IntegrityRecord:
             data["signature_alg"] = self.signature_alg
         if self.batch_id is not None:
             data["batch_id"] = self.batch_id
+        if self.batch_length is not None:
+            data["batch_length"] = self.batch_length
         return data
 
 
@@ -344,6 +349,7 @@ def build_record(
     private_key: str | None = None,
     signature_alg: str | None = None,
     batch_id: str | None = None,
+    batch_length: int | None = None,
 ) -> IntegrityRecord:
     return IntegrityRecord(
         device_id=device_id,
@@ -355,6 +361,7 @@ def build_record(
             normalize_algorithm(signature_alg) if signature_alg is not None else None
         ),
         batch_id=batch_id,
+        batch_length=_optional_int(batch_length, field_name="batch_length"),
     ).finalize(signing_key=signing_key, private_key=private_key)
 
 
@@ -369,12 +376,15 @@ def build_checkpointed_chain(
     signature_alg: str | None = None,
     prev_record_hash: str | None = None,
     batch_id: str | None = None,
+    include_batch_completeness: bool = False,
 ) -> list[IntegrityRecord]:
     """Build a SHA-256 chained telemetry sequence with amortized chain-tip checkpoint signing.
 
     Every K-th record (plus the terminal chain tip) carries a cryptographic signature under
     ``signature_alg``; intermediate records bind their payloads via quantum-resistant SHA-256
-    chaining while omitting per-record signatures to avoid PQC MTU fragmentation.
+    chaining while omitting per-record signatures to avoid PQC MTU fragmentation. When
+    ``include_batch_completeness=True``, the signed terminal checkpoint additionally commits to
+    ``batch_length = len(samples)`` to prevent checkpoint-boundary suffix truncation.
     """
     if checkpoint_interval < 1:
         raise ValueError("checkpoint_interval must be >= 1")
@@ -382,7 +392,8 @@ def build_checkpointed_chain(
     prev_hash = prev_record_hash
     total = len(samples)
     for idx, (timestamp, payload) in enumerate(samples):
-        is_checkpoint = ((idx + 1) % checkpoint_interval == 0) or (idx == total - 1)
+        is_terminal = idx == total - 1
+        is_checkpoint = ((idx + 1) % checkpoint_interval == 0) or is_terminal
         record = build_record(
             device_id=device_id,
             timestamp=timestamp,
@@ -393,6 +404,9 @@ def build_checkpointed_chain(
             key_id=key_id,
             signature_alg=signature_alg if is_checkpoint else None,
             batch_id=batch_id,
+            batch_length=(
+                total if (include_batch_completeness and is_terminal) else None
+            ),
         )
         records.append(record)
         prev_hash = record.record_hash
@@ -859,6 +873,9 @@ def _integrity_record_from_dict(payload: dict[str, Any]) -> IntegrityRecord:
             if payload.get("batch_id") is None
             else str(payload.get("batch_id"))
         ),
+        batch_length=_optional_int(
+            payload.get("batch_length"), field_name="batch_length"
+        ),
     )
 
 
@@ -1307,6 +1324,8 @@ def verify_chain(
     allowed_algorithms: set[str] | None = None,
     expected_device_id: str | None = None,
     expected_prev_record_hash: str | None = None,
+    expected_batch_id: str | None = None,
+    require_batch_completeness: bool = False,
     allow_empty: bool = False,
 ) -> bool:
     return verify_chain_report(
@@ -1324,6 +1343,8 @@ def verify_chain(
         allowed_algorithms=allowed_algorithms,
         expected_device_id=expected_device_id,
         expected_prev_record_hash=expected_prev_record_hash,
+        expected_batch_id=expected_batch_id,
+        require_batch_completeness=require_batch_completeness,
         allow_empty=allow_empty,
     ).ok
 
@@ -1345,6 +1366,7 @@ def verify_chain_report(
     expected_device_id: str | None = None,
     expected_prev_record_hash: str | None = None,
     expected_batch_id: str | None = None,
+    require_batch_completeness: bool = False,
     allow_empty: bool = False,
 ) -> ChainVerificationReport:
     if max_checkpoint_interval is not None and max_checkpoint_interval < 1:
@@ -1377,14 +1399,65 @@ def verify_chain_report(
     normalized_reference_time = _normalize_reference_time(reference_time)
     unsigned_run = 0
     unsigned_owner_device_id: str | None = None
+    anchored_records = 0
     total_records = len(records)
 
     for record_index, record in enumerate(records):
-        # 1. Expected device, batch binding & registry/enrollment checks
+        # R1-M8(c): when signatures are enforced, never count unsigned trailing records
+        # after the last verified checkpoint as verified on failure.
+        verified_so_far = anchored_records if enforce_signatures else record_index
+        is_terminal = record_index == total_records - 1
+        # 1. Expected device, batch binding, batch completeness & registry/enrollment checks
+        if not is_terminal and record.batch_length is not None:
+            return ChainVerificationReport(
+                ok=False,
+                verified_records=verified_so_far,
+                issues=(
+                    VerificationIssue(
+                        code="unexpected_batch_length",
+                        record_index=record_index,
+                        device_id=record.device_id,
+                        message="Only the terminal checkpoint record may carry a signed batch_length commitment.",
+                        details={"observed_batch_length": record.batch_length},
+                    ),
+                ),
+            )
+        if is_terminal and (require_batch_completeness or record.batch_length is not None):
+            if record.batch_length is None:
+                return ChainVerificationReport(
+                    ok=False,
+                    verified_records=verified_so_far,
+                    issues=(
+                        VerificationIssue(
+                            code="incomplete_batch_truncation",
+                            record_index=record_index,
+                            device_id=record.device_id,
+                            message="Terminal record lacks a signed batch_length completeness commitment.",
+                            details={"observed_records": total_records},
+                        ),
+                    ),
+                )
+            if record.batch_length != total_records:
+                return ChainVerificationReport(
+                    ok=False,
+                    verified_records=verified_so_far,
+                    issues=(
+                        VerificationIssue(
+                            code="batch_length_mismatch",
+                            record_index=record_index,
+                            device_id=record.device_id,
+                            message="Signed batch_length does not match the number of received records.",
+                            details={
+                                "expected_batch_length": record.batch_length,
+                                "observed_records": total_records,
+                            },
+                        ),
+                    ),
+                )
         if expected_batch_id is not None and record.batch_id != expected_batch_id:
             return ChainVerificationReport(
                 ok=False,
-                verified_records=record_index,
+                verified_records=verified_so_far,
                 issues=(
                     VerificationIssue(
                         code="batch_id_mismatch",
@@ -1401,7 +1474,7 @@ def verify_chain_report(
         if expected_device_id is not None and record.device_id != expected_device_id:
             return ChainVerificationReport(
                 ok=False,
-                verified_records=record_index,
+                verified_records=verified_so_far,
                 issues=(
                     VerificationIssue(
                         code="unexpected_device_id",
@@ -1424,7 +1497,7 @@ def verify_chain_report(
         ):
             return ChainVerificationReport(
                 ok=False,
-                verified_records=record_index,
+                verified_records=verified_so_far,
                 issues=(
                     VerificationIssue(
                         code="cross_device_checkpoint_attribution",
@@ -1450,7 +1523,7 @@ def verify_chain_report(
                 if require_registered_devices:
                     return ChainVerificationReport(
                         ok=False,
-                        verified_records=record_index,
+                        verified_records=verified_so_far,
                         issues=(
                             VerificationIssue(
                                 code="unknown_device",
@@ -1464,7 +1537,7 @@ def verify_chain_report(
                 if not enrollment.is_active():
                     return ChainVerificationReport(
                         ok=False,
-                        verified_records=record_index,
+                        verified_records=verified_so_far,
                         issues=(
                             VerificationIssue(
                                 code="inactive_device",
@@ -1478,7 +1551,7 @@ def verify_chain_report(
                 if record.key_id != enrollment.key_id:
                     return ChainVerificationReport(
                         ok=False,
-                        verified_records=record_index,
+                        verified_records=verified_so_far,
                         issues=(
                             VerificationIssue(
                                 code="key_id_mismatch",
@@ -1498,7 +1571,7 @@ def verify_chain_report(
                 ):
                     return ChainVerificationReport(
                         ok=False,
-                        verified_records=record_index,
+                        verified_records=verified_so_far,
                         issues=(
                             VerificationIssue(
                                 code="untrusted_anchor",
@@ -1520,7 +1593,7 @@ def verify_chain_report(
         if not record.record_hash:
             return ChainVerificationReport(
                 ok=False,
-                verified_records=record_index,
+                verified_records=verified_so_far,
                 issues=(
                     VerificationIssue(
                         code="missing_record_hash",
@@ -1534,7 +1607,7 @@ def verify_chain_report(
         if record.record_hash != expected_record_hash:
             return ChainVerificationReport(
                 ok=False,
-                verified_records=record_index,
+                verified_records=verified_so_far,
                 issues=(
                     VerificationIssue(
                         code="record_hash_mismatch",
@@ -1551,7 +1624,7 @@ def verify_chain_report(
         if record.prev_record_hash != previous_hash:
             return ChainVerificationReport(
                 ok=False,
-                verified_records=record_index,
+                verified_records=verified_so_far,
                 issues=(
                     VerificationIssue(
                         code="broken_linkage",
@@ -1572,7 +1645,7 @@ def verify_chain_report(
         except ValueError:
             return ChainVerificationReport(
                 ok=False,
-                verified_records=record_index,
+                verified_records=verified_so_far,
                 issues=(
                     VerificationIssue(
                         code="invalid_timestamp",
@@ -1588,7 +1661,7 @@ def verify_chain_report(
             if parsed_timestamp < not_before:
                 return ChainVerificationReport(
                     ok=False,
-                    verified_records=record_index,
+                    verified_records=verified_so_far,
                     issues=(
                         VerificationIssue(
                             code="device_enrollment_not_yet_valid",
@@ -1609,7 +1682,7 @@ def verify_chain_report(
             if parsed_timestamp > not_after:
                 return ChainVerificationReport(
                     ok=False,
-                    verified_records=record_index,
+                    verified_records=verified_so_far,
                     issues=(
                         VerificationIssue(
                             code="device_enrollment_expired",
@@ -1632,7 +1705,7 @@ def verify_chain_report(
         ):
             return ChainVerificationReport(
                 ok=False,
-                verified_records=record_index,
+                verified_records=verified_so_far,
                 issues=(
                     VerificationIssue(
                         code="non_monotonic_timestamp",
@@ -1655,7 +1728,7 @@ def verify_chain_report(
             if age_seconds > max_record_age_seconds:
                 return ChainVerificationReport(
                     ok=False,
-                    verified_records=record_index,
+                    verified_records=verified_so_far,
                     issues=(
                         VerificationIssue(
                             code="stale_timestamp",
@@ -1685,7 +1758,7 @@ def verify_chain_report(
             if future_seconds > max_future_skew_seconds:
                 return ChainVerificationReport(
                     ok=False,
-                    verified_records=record_index,
+                    verified_records=verified_so_far,
                     issues=(
                         VerificationIssue(
                             code="future_timestamp",
@@ -1711,7 +1784,7 @@ def verify_chain_report(
             if max_checkpoint_interval is None:
                 return ChainVerificationReport(
                     ok=False,
-                    verified_records=record_index,
+                    verified_records=verified_so_far,
                     issues=(
                         VerificationIssue(
                             code="missing_signature",
@@ -1727,7 +1800,7 @@ def verify_chain_report(
             if unsigned_run >= max_checkpoint_interval:
                 return ChainVerificationReport(
                     ok=False,
-                    verified_records=record_index,
+                    verified_records=verified_so_far,
                     issues=(
                         VerificationIssue(
                             code="checkpoint_gap_exceeded",
@@ -1747,7 +1820,7 @@ def verify_chain_report(
             if record_index == total_records - 1:
                 return ChainVerificationReport(
                     ok=False,
-                    verified_records=record_index,
+                    verified_records=verified_so_far,
                     issues=(
                         VerificationIssue(
                             code="unanchored_chain_tail",
@@ -1768,7 +1841,7 @@ def verify_chain_report(
             if verification_key is None:
                 return ChainVerificationReport(
                     ok=False,
-                    verified_records=record_index,
+                    verified_records=verified_so_far,
                     issues=(
                         VerificationIssue(
                             code="missing_signing_key",
@@ -1782,7 +1855,7 @@ def verify_chain_report(
             if record.signature_alg == "":
                 return ChainVerificationReport(
                     ok=False,
-                    verified_records=record_index,
+                    verified_records=verified_so_far,
                     issues=(
                         VerificationIssue(
                             code="disallowed_signature_algorithm",
@@ -1803,7 +1876,7 @@ def verify_chain_report(
             except ValueError:
                 return ChainVerificationReport(
                     ok=False,
-                    verified_records=record_index,
+                    verified_records=verified_so_far,
                     issues=(
                         VerificationIssue(
                             code="disallowed_signature_algorithm",
@@ -1817,7 +1890,7 @@ def verify_chain_report(
             if enrollment is not None and effective_alg != enrollment.algorithm:
                 return ChainVerificationReport(
                     ok=False,
-                    verified_records=record_index,
+                    verified_records=verified_so_far,
                     issues=(
                         VerificationIssue(
                             code="signature_algorithm_mismatch",
@@ -1838,7 +1911,7 @@ def verify_chain_report(
             if enrollment is None and is_asymmetric_algorithm(effective_alg):
                 return ChainVerificationReport(
                     ok=False,
-                    verified_records=record_index,
+                    verified_records=verified_so_far,
                     issues=(
                         VerificationIssue(
                             code="disallowed_signature_algorithm",
@@ -1855,7 +1928,7 @@ def verify_chain_report(
             ):
                 return ChainVerificationReport(
                     ok=False,
-                    verified_records=record_index,
+                    verified_records=verified_so_far,
                     issues=(
                         VerificationIssue(
                             code="disallowed_signature_algorithm",
@@ -1880,7 +1953,7 @@ def verify_chain_report(
             if not sig_ok:
                 return ChainVerificationReport(
                     ok=False,
-                    verified_records=record_index,
+                    verified_records=verified_so_far,
                     issues=(
                         VerificationIssue(
                             code="signature_mismatch",
@@ -1898,6 +1971,7 @@ def verify_chain_report(
                 )
             unsigned_run = 0
             unsigned_owner_device_id = None
+            anchored_records = record_index + 1
 
         previous_hash = record.record_hash
         previous_timestamp = parsed_timestamp

@@ -215,18 +215,74 @@ def run_primitive_microbenchmarks(
     return results
 
 
-def _estimate_cbor_binary_batch_bytes(
-    *, record_count: int, signed_checkpoints: int, alg: str, mtu: int = 1200
-) -> int:
-    """Analytical lower-bound Levis wire size (including 39 B fragment headers) using CBOR raw binary."""
-    import math
+def _raw_sig_bytes_for_cbor(alg: str, sig: str) -> bytes | dict[str, bytes]:
+    import base64
 
-    per_record_binary = 129
-    raw_sig = raw_signature_size(alg)
-    payload_bytes = record_count * per_record_binary + signed_checkpoints * (raw_sig + 16) + 48
-    max_frag_payload = max(1, mtu - 39)
-    frags = max(1, math.ceil(payload_bytes / max_frag_payload))
-    return payload_bytes + frags * 39
+    if alg == ALGORITHM_HMAC_SHA256:
+        return bytes.fromhex(sig)
+    if alg == ALGORITHM_HYBRID_ED25519_ML_DSA_44:
+        obj = json.loads(sig)
+        return {
+            "ed25519": base64.b64decode(obj["ed25519"]),
+            "ml-dsa-44": base64.b64decode(obj["ml-dsa-44"]),
+        }
+    return base64.b64decode(sig)
+
+
+def _record_to_cbor_obj(rec: Any) -> dict[str, Any]:
+    obj: dict[str, Any] = {
+        "d": rec.device_id,
+        "t": rec.timestamp,
+        "p": rec.payload,
+        "pr": bytes.fromhex(rec.prev_record_hash) if rec.prev_record_hash else None,
+        "rh": bytes.fromhex(rec.record_hash) if rec.record_hash else None,
+        "k": rec.key_id,
+    }
+    if rec.batch_id is not None:
+        obj["b"] = rec.batch_id
+    if rec.batch_length is not None:
+        obj["bl"] = rec.batch_length
+    if rec.signature is not None and rec.signature_alg is not None:
+        obj["sa"] = rec.signature_alg
+        obj["s"] = _raw_sig_bytes_for_cbor(rec.signature_alg, rec.signature)
+    return obj
+
+
+def _pack_cbor_levis_fragments(
+    device_id: str,
+    records: list[Any],
+    *,
+    batch_id: str,
+    mtu: int = 1200,
+) -> tuple[bytes, list[bytes]]:
+    import struct
+    import cbor2
+    from p2p_icn_protocol import LEVIS_HEADER_SIZE, content_hash
+    from p2p_icn_protocol.hash import internet_checksum16
+
+    cbor_payload = cbor2.dumps(
+        {
+            "k": "tc",
+            "d": device_id,
+            "b": batch_id,
+            "r": [_record_to_cbor_obj(r) for r in records],
+        },
+        canonical=True,
+    )
+    name_digest = content_hash(f"iot/integrity/{device_id}/chain/{batch_id}")
+    chunk_size = max(1, mtu - LEVIS_HEADER_SIZE)
+    total = max(1, (len(cbor_payload) + chunk_size - 1) // chunk_size)
+    frags: list[bytes] = []
+    for i in range(total):
+        chunk = cbor_payload[i * chunk_size : (i + 1) * chunk_size]
+        header = bytearray(LEVIS_HEADER_SIZE)
+        header[:28] = name_digest
+        header[28] = 3  # Response msgType
+        struct.pack_into(">I", header, 29, i)
+        struct.pack_into(">I", header, 33, total)
+        struct.pack_into(">H", header, 37, internet_checksum16(bytes(header[:37])))
+        frags.append(bytes(header) + chunk)
+    return cbor_payload, frags
 
 
 def run_fragmentation_and_amortization_sweep(
@@ -375,7 +431,6 @@ def run_fragmentation_and_amortization_sweep(
             # Per-record streaming mode (sending each record individually as a Levis packet)
             per_rec_frags = 0
             per_rec_wire = 0
-            unsigned_record_bytes = 0
             for idx, r in enumerate(chain):
                 _, r_frags = pack_telemetry_chain_response(
                     "sensor-01",
@@ -387,14 +442,76 @@ def run_fragmentation_and_amortization_sweep(
                 )
                 per_rec_frags += len(r_frags)
                 per_rec_wire += sum(len(f) for f in r_frags)
-                if r.signature is None and unsigned_record_bytes == 0:
-                    unsigned_record_bytes = len(
-                        json.dumps(r.to_dict(), sort_keys=True, separators=(",", ":")).encode("utf-8")
-                    )
 
-            cbor_est_bytes = _estimate_cbor_binary_batch_bytes(
-                record_count=chain_length, signed_checkpoints=signed_count, alg=alg
+            # R2-C2(b): Exact worst-case steady-state serialized buffer for (K-1) consecutive
+            # unsigned records (where EVERY record carries a full 64-hex-char prev_record_hash,
+            # unlike chain[0] whose prev_record_hash is null).
+            import cbor2
+
+            if k > 1:
+                steady_chain = build_checkpointed_chain(
+                    "sensor-01",
+                    samples[:k],
+                    checkpoint_interval=k,
+                    key_id=enrollment.key_id,
+                    signing_key=kp.private_key if not is_asymmetric_algorithm(alg) else None,
+                    private_key=kp.private_key if is_asymmetric_algorithm(alg) else None,
+                    signature_alg=alg,
+                    prev_record_hash=chain[-1].record_hash,
+                )
+                unverified_buffer_bytes = sum(
+                    len(
+                        json.dumps(
+                            r.to_dict(), sort_keys=True, separators=(",", ":")
+                        ).encode("utf-8")
+                    )
+                    for r in steady_chain[:-1]
+                )
+                first_window_buffer_bytes = sum(
+                    len(
+                        json.dumps(
+                            r.to_dict(), sort_keys=True, separators=(",", ":")
+                        ).encode("utf-8")
+                    )
+                    for r in chain[: k - 1]
+                )
+                cbor_unverified_buffer_bytes = sum(
+                    len(cbor2.dumps(_record_to_cbor_obj(r), canonical=True))
+                    for r in steady_chain[:-1]
+                )
+            else:
+                unverified_buffer_bytes = 0
+                first_window_buffer_bytes = 0
+                cbor_unverified_buffer_bytes = 0
+
+            # R1-M7(c): Real measured RFC 8949 CBOR encoding/decoding + Levis fragmentation
+            cbor_enc_ns: list[int] = []
+            cbor_dec_ns: list[int] = []
+            cbor_payload, cbor_frags = _pack_cbor_levis_fragments(
+                "sensor-01", chain, batch_id=f"batch-k{k}", mtu=mtu
             )
+            for _ in range(repetitions):
+                tc0 = time.perf_counter_ns()
+                raw_cb = cbor2.dumps(
+                    {
+                        "k": "tc",
+                        "d": "sensor-01",
+                        "b": f"batch-k{k}",
+                        "r": [_record_to_cbor_obj(r) for r in chain],
+                    },
+                    canonical=True,
+                )
+                tc1 = time.perf_counter_ns()
+                dec_cb = cbor2.loads(raw_cb)
+                tc2 = time.perf_counter_ns()
+                assert len(dec_cb["r"]) == chain_length
+                cbor_enc_ns.append(tc1 - tc0)
+                cbor_dec_ns.append(tc2 - tc1)
+            cbor_frag_stats = analyze_levis_fragmentation(
+                cbor_frags, record_count=chain_length, mtu=mtu
+            )
+            cbor_wire_bytes = cbor_frag_stats["total_wire_bytes"]
+
             f_cnt = frag_stats["fragment_count"]
             selective_arq_5pct = round(f_cnt / (1.0 - 0.05), 3)
             # In streaming mode, a single dropped packet in a K-window voids up to K unverified records
@@ -414,13 +531,22 @@ def run_fragmentation_and_amortization_sweep(
                     "verify_total_stdev_ms": round(verify_stats["stdev_ms"], 3),
                     "verify_us_per_record": round((verify_stats["mean_ms"] * 1000.0) / chain_length, 2),
                     "max_auth_delay_intervals": k - 1,
-                    "unverified_buffer_bytes": (k - 1) * (unsigned_record_bytes or 360),
+                    "batch_accumulation_intervals": chain_length - 1,
+                    "unverified_buffer_bytes": unverified_buffer_bytes,
+                    "first_window_unverified_buffer_bytes": first_window_buffer_bytes,
+                    "cbor_unverified_buffer_bytes": cbor_unverified_buffer_bytes,
                     "batch_levis_mtu1200": frag_stats,
                     "selective_arq_expected_tx_5pct": selective_arq_5pct,
                     "streaming_window_delivery_5pct": streaming_window_loss_yield_5pct,
-                    "cbor_binary_estimated_bytes": cbor_est_bytes,
+                    "cbor_measured_payload_bytes": len(cbor_payload),
+                    "cbor_measured_wire_bytes": cbor_wire_bytes,
+                    "cbor_measured_fragments": cbor_frag_stats["fragment_count"],
+                    "cbor_measured_wire_bytes_per_record": cbor_frag_stats["wire_bytes_per_record"],
+                    "cbor_encode_us": round(statistics.mean(cbor_enc_ns) / 1000.0, 2),
+                    "cbor_decode_us": round(statistics.mean(cbor_dec_ns) / 1000.0, 2),
+                    "cbor_binary_estimated_bytes": cbor_wire_bytes,
                     "json_base64_vs_cbor_ratio": round(
-                        frag_stats["total_wire_bytes"] / cbor_est_bytes, 2
+                        frag_stats["total_wire_bytes"] / cbor_wire_bytes, 2
                     ),
                     "streaming_total_fragments": per_rec_frags,
                     "streaming_fragments_per_record": round(
@@ -433,12 +559,69 @@ def run_fragmentation_and_amortization_sweep(
                 }
             )
 
+    # R1-M5: Multi-MTU (128, 256, 512, 1200 B) K-amortization sweep (JSON vs real CBOR)
+    multi_mtu_amortization: list[dict[str, Any]] = []
+    for alg in (ALGORITHM_ED25519, ALGORITHM_ML_DSA_44):
+        kp = generate_keypair(alg)
+        for k in (1, 5, 10, 50):
+            chain = build_checkpointed_chain(
+                "sensor-01",
+                samples,
+                checkpoint_interval=k,
+                key_id=f"key-{alg}-v1",
+                private_key=kp.private_key,
+                signature_alg=alg,
+            )
+            by_mtu: dict[str, Any] = {}
+            for m in single_record_mtus:
+                _, j_frags = pack_telemetry_chain_response(
+                    "sensor-01",
+                    chain,
+                    batch_id=f"batch-k{k}",
+                    checkpoint_interval=k,
+                    signature_alg=alg,
+                    mtu=m,
+                )
+                _, c_frags = _pack_cbor_levis_fragments(
+                    "sensor-01", chain, batch_id=f"batch-k{k}", mtu=m
+                )
+                _, cp_json_frags = pack_telemetry_chain_response(
+                    "sensor-01",
+                    [chain[-1]],
+                    batch_id="cp-single",
+                    checkpoint_interval=k,
+                    signature_alg=alg,
+                    mtu=m,
+                )
+                _, cp_cbor_frags = _pack_cbor_levis_fragments(
+                    "sensor-01", [chain[-1]], batch_id="cp-single", mtu=m
+                )
+                j_wire = sum(len(f) for f in j_frags)
+                c_wire = sum(len(f) for f in c_frags)
+                by_mtu[str(m)] = {
+                    "json_batch_fragments": len(j_frags),
+                    "json_wire_bytes_per_record": round(j_wire / chain_length, 2),
+                    "cbor_batch_fragments": len(c_frags),
+                    "cbor_wire_bytes_per_record": round(c_wire / chain_length, 2),
+                    "single_checkpoint_json_fragments": len(cp_json_frags),
+                    "single_checkpoint_cbor_fragments": len(cp_cbor_frags),
+                }
+            multi_mtu_amortization.append(
+                {
+                    "algorithm": alg,
+                    "chain_length": chain_length,
+                    "checkpoint_interval_k": k,
+                    "by_mtu": by_mtu,
+                }
+            )
+
     return {
         "chain_length": chain_length,
         "default_mtu": mtu,
         "repetitions": repetitions,
         "single_record_cliff": single_record_cliff,
         "amortization_sweep": amortization_rows,
+        "multi_mtu_amortization": multi_mtu_amortization,
     }
 
 
@@ -1291,6 +1474,33 @@ def run_adversarial_policy_matrix() -> list[dict[str, Any]]:
         )
     )
 
+    # 17. Checkpoint-boundary suffix truncation rejected via signed terminal batch_length (R1-M8b)
+    complete_chain = build_checkpointed_chain(
+        "sensor-pqc",
+        samples10,
+        checkpoint_interval=5,
+        key_id="s-pqc-v1",
+        private_key=ml_kp.private_key,
+        signature_alg=ALGORITHM_ML_DSA_44,
+        batch_id="batch-complete-10",
+        include_batch_completeness=True,
+    )
+    scenarios.append(
+        (
+            "checkpoint_boundary_truncation_rejected",
+            "incomplete_batch_truncation",
+            verify_chain_report(
+                complete_chain[:5],
+                require_signatures=True,
+                device_registry=reg,
+                trusted_anchors={"pqc-ca-2026"},
+                max_checkpoint_interval=5,
+                expected_batch_id="batch-complete-10",
+                require_batch_completeness=True,
+            ),
+        )
+    )
+
     out: list[dict[str, Any]] = []
     for name, expected, report in scenarios:
         observed = "ok" if report.ok else report.issues[0].code
@@ -1305,6 +1515,314 @@ def run_adversarial_policy_matrix() -> list[dict[str, Any]]:
             }
         )
     return out
+
+
+def _merkle_root_and_levels(leaves: list[bytes]) -> tuple[bytes, list[list[bytes]]]:
+    import hashlib
+
+    level = [hashlib.sha256(b"\x00" + leaf).digest() for leaf in leaves]
+    levels = [level]
+    while len(level) > 1:
+        nxt: list[bytes] = []
+        for i in range(0, len(level), 2):
+            left = level[i]
+            right = level[i + 1] if i + 1 < len(level) else left
+            nxt.append(hashlib.sha256(b"\x01" + left + right).digest())
+        level = nxt
+        levels.append(level)
+    return level[0], levels
+
+
+def _merkle_proof_for_index(levels: list[list[bytes]], index: int) -> list[bytes]:
+    proof: list[bytes] = []
+    idx = index
+    for lvl in levels[:-1]:
+        sib = idx ^ 1
+        proof.append(lvl[sib] if sib < len(lvl) else lvl[idx])
+        idx //= 2
+    return proof
+
+
+def run_merkle_vs_chain_benchmark(
+    *,
+    chain_length: int = 50,
+    ks: tuple[int, ...] = (10, 50),
+    repetitions: int = 30,
+    mtu: int = 1200,
+) -> list[dict[str, Any]]:
+    """Experiment 2B (R1-M7b): Real SHA-256 Merkle-tree batch signing vs. linear SHA-256 chaining."""
+    import hashlib
+    from p2p_icn_protocol import build_response, fragment_packet
+
+    samples = _make_samples(chain_length)
+    rows: list[dict[str, Any]] = []
+    for alg in (ALGORITHM_ML_DSA_44, ALGORITHM_HYBRID_ED25519_ML_DSA_44):
+        kp = generate_keypair(alg)
+        for k in ks:
+            num_windows = (chain_length + k - 1) // k
+            # Build canonical JSON leaves for each window
+            windows = [samples[i : i + k] for i in range(0, chain_length, k)]
+
+            build_ms: list[float] = []
+            verify_ms: list[float] = []
+            bundle_objs: list[dict[str, Any]] = []
+            for rep in range(repetitions + 3):
+                tb0 = time.perf_counter_ns()
+                win_objs: list[dict[str, Any]] = []
+                for w_idx, w_samples in enumerate(windows):
+                    recs_raw = [
+                        json.dumps(
+                            {
+                                "device_id": "sensor-01",
+                                "timestamp": ts,
+                                "payload": pl,
+                                "seq": w_idx * k + j,
+                            },
+                            sort_keys=True,
+                            separators=(",", ":"),
+                        ).encode("utf-8")
+                        for j, (ts, pl) in enumerate(w_samples)
+                    ]
+                    root, levels = _merkle_root_and_levels(recs_raw)
+                    sig_msg = json.dumps(
+                        {
+                            "device_id": "sensor-01",
+                            "key_id": f"key-{alg}-v1",
+                            "merkle_root": root.hex(),
+                            "signature_alg": alg,
+                            "window_size": len(w_samples),
+                        },
+                        sort_keys=True,
+                        separators=(",", ":"),
+                    ).encode("utf-8")
+                    sig = sign_bytes(alg, kp.private_key, sig_msg)
+                    win_objs.append(
+                        {
+                            "merkle_root": root.hex(),
+                            "signature_alg": alg,
+                            "key_id": f"key-{alg}-v1",
+                            "signature": sig,
+                            "records": [json.loads(b.decode("utf-8")) for b in recs_raw],
+                            "_levels": levels,
+                        }
+                    )
+                tb1 = time.perf_counter_ns()
+
+                tv0 = time.perf_counter_ns()
+                for wo in win_objs:
+                    recs_raw = [
+                        json.dumps(r, sort_keys=True, separators=(",", ":")).encode("utf-8")
+                        for r in wo["records"]
+                    ]
+                    root, _ = _merkle_root_and_levels(recs_raw)
+                    assert root.hex() == wo["merkle_root"]
+                    sig_msg = json.dumps(
+                        {
+                            "device_id": "sensor-01",
+                            "key_id": wo["key_id"],
+                            "merkle_root": root.hex(),
+                            "signature_alg": wo["signature_alg"],
+                            "window_size": len(wo["records"]),
+                        },
+                        sort_keys=True,
+                        separators=(",", ":"),
+                    ).encode("utf-8")
+                    assert verify_bytes(alg, kp.public_key, sig_msg, wo["signature"])
+                tv1 = time.perf_counter_ns()
+                if rep >= 3:
+                    build_ms.append((tb1 - tb0) / 1_000_000.0)
+                    verify_ms.append((tv1 - tv0) / 1_000_000.0)
+                bundle_objs = win_objs
+
+            wire_objs = [
+                {kk: vv for kk, vv in wo.items() if kk != "_levels"}
+                for wo in bundle_objs
+            ]
+            merkle_payload_str = json.dumps(
+                {"kind": "merkle_batch", "windows": wire_objs},
+                sort_keys=True,
+                separators=(",", ":"),
+            )
+            pkt = build_response(
+                f"iot/integrity/sensor-01/merkle/k{k}",
+                seq=1,
+                data=merkle_payload_str,
+                flow_id=f"merkle-k{k}",
+            )
+            frags = fragment_packet(pkt, mtu=mtu)
+            wire_bytes = sum(len(f) for f in frags)
+
+            # Single-record inclusion proof size (1 record + ceil(log2 K) sibling hashes + root sig)
+            proof_sibs = _merkle_proof_for_index(bundle_objs[0]["_levels"], 0)
+            # Verify single-record proof works
+            leaf0 = json.dumps(
+                bundle_objs[0]["records"][0], sort_keys=True, separators=(",", ":")
+            ).encode("utf-8")
+            cur = hashlib.sha256(b"\x00" + leaf0).digest()
+            for sib in proof_sibs:
+                cur = hashlib.sha256(b"\x01" + cur + sib).digest()
+            assert cur.hex() == bundle_objs[0]["merkle_root"]
+
+            single_proof_json = json.dumps(
+                {
+                    "record": bundle_objs[0]["records"][0],
+                    "siblings": [s.hex() for s in proof_sibs],
+                    "merkle_root": bundle_objs[0]["merkle_root"],
+                    "signature": bundle_objs[0]["signature"],
+                    "signature_alg": alg,
+                },
+                sort_keys=True,
+                separators=(",", ":"),
+            ).encode("utf-8")
+            b_stats = _stats_ms(build_ms)
+            v_stats = _stats_ms(verify_ms)
+            rows.append(
+                {
+                    "algorithm": alg,
+                    "chain_length": chain_length,
+                    "window_k": k,
+                    "signed_roots": num_windows,
+                    "merkle_build_us_per_record": round((b_stats["mean_ms"] * 1000.0) / chain_length, 2),
+                    "merkle_verify_us_per_record": round((v_stats["mean_ms"] * 1000.0) / chain_length, 2),
+                    "merkle_batch_fragments": len(frags),
+                    "merkle_wire_bytes_per_record": round(wire_bytes / chain_length, 2),
+                    "merkle_sibling_hashes_per_proof": len(proof_sibs),
+                    "merkle_single_record_proof_bytes": len(single_proof_json),
+                    "merkle_producer_buffer_records": k,
+                    "linear_chain_producer_buffer_records": 1,
+                }
+            )
+    return rows
+
+
+def run_live_streaming_checkpoint_eval(
+    *,
+    chain_length: int = 20,
+    ks: tuple[int, ...] = (1, 5, 10, 20),
+    iterations: int = 20,
+    mtu: int = 1200,
+) -> list[dict[str, Any]]:
+    """Experiment 4C (R1-M4): Live loopback TCP record-by-record streaming with progressive K-window verification."""
+    import socket
+    import threading
+    from iot_data_integrity_protocol.levis_bridge import (
+        _recv_framed_batch,
+        _send_framed_batch,
+        unpack_telemetry_chain_fragments,
+    )
+
+    kp = generate_keypair(ALGORITHM_ML_DSA_44)
+    enrollment = enroll_device(
+        "sensor-stream-01",
+        key_id="stream-mldsa-v1",
+        public_key=kp.public_key,
+        algorithm=ALGORITHM_ML_DSA_44,
+        trust_anchor="pqc-ca-2026",
+    )
+    registry = {"sensor-stream-01": enrollment}
+    samples = _make_samples(chain_length, start="2026-12-19T08:00:00Z", step_seconds=5)
+    rows: list[dict[str, Any]] = []
+
+    for k in ks:
+        chain = build_checkpointed_chain(
+            "sensor-stream-01",
+            samples,
+            checkpoint_interval=k,
+            key_id=enrollment.key_id,
+            private_key=kp.private_key,
+            signature_alg=ALGORITHM_ML_DSA_44,
+            batch_id=f"stream-k{k}",
+            include_batch_completeness=False,
+        )
+        per_rec_frags = [
+            pack_telemetry_chain_response(
+                "sensor-stream-01",
+                [rec],
+                batch_id=f"stream-k{k}-r{idx}",
+                checkpoint_interval=k,
+                signature_alg=ALGORITHM_ML_DSA_44,
+                mtu=mtu,
+            )[1]
+            for idx, rec in enumerate(chain)
+        ]
+
+        total_ms_samples: list[float] = []
+        first_win_ms_samples: list[float] = []
+        total_frags = sum(len(fl) for fl in per_rec_frags)
+        total_wire = sum(len(f) for fl in per_rec_frags for f in fl)
+
+        for it in range(iterations + 3):
+            srv_sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+            srv_sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+            srv_sock.bind(("127.0.0.1", 0))
+            srv_sock.listen(1)
+            port = srv_sock.getsockname()[1]
+
+            def _producer(sock_listen: socket.socket) -> None:
+                conn, _ = sock_listen.accept()
+                try:
+                    conn.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
+                    for fl in per_rec_frags:
+                        _send_framed_batch(conn, fl)
+                finally:
+                    conn.close()
+                    sock_listen.close()
+
+            t = threading.Thread(target=_producer, args=(srv_sock,), daemon=True)
+            t.start()
+
+            t0 = time.perf_counter_ns()
+            first_win_ns: int | None = None
+            buf: list[Any] = []
+            prev_anchor_hash: str | None = None
+            windows_verified = 0
+            with socket.create_connection(("127.0.0.1", port), timeout=5.0) as cli:
+                cli.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
+                for _ in range(chain_length):
+                    raw_frags = _recv_framed_batch(cli)
+                    _, recs, _ = unpack_telemetry_chain_fragments(raw_frags, seq=0)
+                    rec = recs[0]
+                    buf.append(rec)
+                    if rec.signature is not None:
+                        rep = verify_chain_report(
+                            buf,
+                            require_signatures=True,
+                            device_registry=registry,
+                            require_registered_devices=True,
+                            trusted_anchors={"pqc-ca-2026"},
+                            require_monotonic_timestamps=True,
+                            max_checkpoint_interval=k,
+                            allowed_algorithms={ALGORITHM_ML_DSA_44},
+                            expected_device_id="sensor-stream-01",
+                            expected_prev_record_hash=prev_anchor_hash,
+                        )
+                        assert rep.ok, f"streaming window verify failed: {rep}"
+                        prev_anchor_hash = buf[-1].record_hash
+                        buf.clear()
+                        windows_verified += 1
+                        if first_win_ns is None:
+                            first_win_ns = time.perf_counter_ns() - t0
+            t1 = time.perf_counter_ns()
+            t.join(timeout=2.0)
+            if it >= 3:
+                total_ms_samples.append((t1 - t0) / 1_000_000.0)
+                assert first_win_ns is not None
+                first_win_ms_samples.append(first_win_ns / 1_000_000.0)
+
+        rows.append(
+            {
+                "algorithm": ALGORITHM_ML_DSA_44,
+                "chain_length": chain_length,
+                "checkpoint_interval_k": k,
+                "windows_verified": (chain_length + k - 1) // k,
+                "max_unverified_records_buffered": k - 1,
+                "total_fragments": total_frags,
+                "total_wire_bytes": total_wire,
+                "time_to_first_verified_window": _stats_ms(first_win_ms_samples),
+                "full_stream_completion": _stats_ms(total_ms_samples),
+            }
+        )
+    return rows
 
 
 def run_full_pqc_evaluation(
@@ -1323,11 +1841,15 @@ def run_full_pqc_evaluation(
         "experiment_2_fragmentation_and_amortization": run_fragmentation_and_amortization_sweep(
             repetitions=amortization_reps
         ),
+        "experiment_2b_merkle_vs_chain": run_merkle_vs_chain_benchmark(
+            repetitions=amortization_reps
+        ),
         "experiment_3_pqc_enrollment_and_lineage": run_pqc_enrollment_and_lineage_eval(),
         "experiment_4_live_levis_tcp": run_live_levis_tcp_benchmarks(
             iterations=live_iterations
         ),
         "experiment_4b_pool_gateway_cs_and_poisoning": run_pool_gateway_eval(),
+        "experiment_4c_live_streaming_checkpoints": run_live_streaming_checkpoint_eval(),
         "experiment_5_adversarial_policy_matrix": run_adversarial_policy_matrix(),
     }
 

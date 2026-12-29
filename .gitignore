@@ -12,8 +12,9 @@ tmp/
 .resilient_write/
 .DS_Store
 
-# Unpublished manuscript directory (kept local, excluded from public repo)
+# Unpublished manuscript & peer-review directories (kept local, excluded from public repo)
 paper/
+review/
 
 # Interop build artifacts
 interop/ts/node_modules/

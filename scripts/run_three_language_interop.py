@@ -166,6 +166,63 @@ def run_three_language_interop(output_path: Path) -> dict[str, Any]:
             fp.write_bytes(aead_wire)
             py_aead_files.append(str(fp))
 
+        # 1c. Reviewer 2 C1 + R1-M8(b): N=20, K=10 chains WITH in-record signed batch_id
+        #     AND terminal signed batch_length=20 for both ML-DSA-44 and hybrid Ed25519+ML-DSA-44.
+        samples_20 = [
+            (
+                f"2026-12-19T08:{(i * 5) // 60:02d}:{(i * 5) % 60:02d}Z",
+                {"seq": i + 1, "temperature_c_centi": 2225 + i * 25, "humidity_pct": 48 + i},
+            )
+            for i in range(20)
+        ]
+        py_ml_bound_chain = build_checkpointed_chain(
+            "py-sensor-bound",
+            samples_20,
+            checkpoint_interval=10,
+            key_id="py-mldsa-v1",
+            private_key=ml_kp.private_key,
+            signature_alg=ALGORITHM_ML_DSA_44,
+            batch_id="interop-signed-ml-20",
+            include_batch_completeness=True,
+        )
+        _, py_ml_bound_frags = pack_telemetry_chain_response(
+            "py-sensor-bound",
+            py_ml_bound_chain,
+            batch_id="interop-signed-ml-20",
+            checkpoint_interval=10,
+            signature_alg=ALGORITHM_ML_DSA_44,
+            mtu=1200,
+        )
+        py_ml_bound_files: list[str] = []
+        for idx, f in enumerate(py_ml_bound_frags):
+            fp = work / f"py-mldsa-bound-frag-{idx}.bin"
+            fp.write_bytes(f)
+            py_ml_bound_files.append(str(fp))
+
+        py_hyb_bound_chain = build_checkpointed_chain(
+            "py-sensor-hyb-bound",
+            samples_20,
+            checkpoint_interval=10,
+            key_id="py-hybrid-v1",
+            private_key=hyb_kp.private_key,
+            signature_alg=ALGORITHM_HYBRID_ED25519_ML_DSA_44,
+            batch_id="interop-signed-hyb-20",
+            include_batch_completeness=True,
+        )
+        _, py_hyb_bound_frags = pack_telemetry_chain_response(
+            "py-sensor-hyb-bound",
+            py_hyb_bound_chain,
+            batch_id="interop-signed-hyb-20",
+            checkpoint_interval=10,
+            signature_alg=ALGORITHM_HYBRID_ED25519_ML_DSA_44,
+            mtu=1200,
+        )
+        py_hyb_bound_files: list[str] = []
+        for idx, f in enumerate(py_hyb_bound_frags):
+            fp = work / f"py-hyb-bound-frag-{idx}.bin"
+            fp.write_bytes(f)
+            py_hyb_bound_files.append(str(fp))
+
         # 2. TypeScript produces ML-DSA-44 K=5 chain via levis-ts-client + Node 24 crypto
         ts_prod = json.loads(
             subprocess.check_output(
@@ -227,6 +284,30 @@ def run_three_language_interop(output_path: Path) -> dict[str, Any]:
             },
             ts_prod,
             go_prod,
+            {
+                "case_id": "py_mldsa44_n20_k10_signed_batch_id_complete",
+                "producer": "python",
+                "device_id": "py-sensor-bound",
+                "key_id": "py-mldsa-v1",
+                "algorithm": ALGORITHM_ML_DSA_44,
+                "checkpoint_interval": 10,
+                "public_key": ml_kp.public_key,
+                "expected_batch_id": "interop-signed-ml-20",
+                "require_batch_completeness": True,
+                "fragment_files": py_ml_bound_files,
+            },
+            {
+                "case_id": "py_hybrid_n20_k10_signed_batch_id_complete",
+                "producer": "python",
+                "device_id": "py-sensor-hyb-bound",
+                "key_id": "py-hybrid-v1",
+                "algorithm": ALGORITHM_HYBRID_ED25519_ML_DSA_44,
+                "checkpoint_interval": 10,
+                "public_key": hyb_kp.public_key,
+                "expected_batch_id": "interop-signed-hyb-20",
+                "require_batch_completeness": True,
+                "fragment_files": py_hyb_bound_files,
+            },
         ]
         manifest_path = work / "manifest.json"
         manifest_path.write_text(json.dumps({"cases": all_cases}), encoding="utf-8")
@@ -310,6 +391,10 @@ def run_three_language_interop(output_path: Path) -> dict[str, Any]:
                     max_checkpoint_interval=item["checkpoint_interval"],
                     allowed_algorithms={item["algorithm"]},
                     expected_device_id=item["device_id"],
+                    expected_batch_id=item.get("expected_batch_id"),
+                    require_batch_completeness=bool(
+                        item.get("require_batch_completeness", False)
+                    ),
                 )
                 assert rep.ok, f"Python verification failed for {item['case_id']}: {rep}"
                 py_ver_results.append(

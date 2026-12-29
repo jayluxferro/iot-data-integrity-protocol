@@ -47,39 +47,58 @@ def _compile_tikz_to_pdf(tikz_body: str, output_pdf: Path) -> None:
 
 
 def build_architecture_diagram() -> None:
-    # Authored via diagram-compiler block_diagram layout with wide label gutters (zero overlap)
+    # Compact two-tier layout (~17.6 cm wide) so text scales legibly in MDPI print width (R1-A9)
     tikz = r"""
 \begin{tikzpicture}[>=Stealth]
-    \node[draw=qteal, fill=qcard, text=qfg, minimum width=5.1cm, minimum height=2.2cm,
-          rounded corners=4pt, font=\footnotesize, align=center, line width=0.9pt] (prod) at (0,5.2)
-          {\textbf{Layer 2: IoT Producer}\\SHA-256 Record Chain\\Crypto-Agile Signer (HMAC / Ed25519\\ML-DSA-44 / Hybrid) + $K$-Checkpointing};
+    % Layer 2 (top tier): Application Integrity & Enrollment Plane
+    \node[draw=qteal, fill=qcard, text=qfg, minimum width=5.0cm, minimum height=2.55cm,
+          rounded corners=4pt, font=\footnotesize, align=center, line width=1.0pt, inner sep=5pt] (prod) at (0,4.6)
+          {\small\textbf{Layer 2: IoT Producer}\\[3pt]
+           SHA-256 Record Chain +\\
+           Crypto-Agile Signer (HMAC / Ed25519 /\\
+           ML-DSA-44 / Hybrid) + $K$-Checkpointing};
 
-    \node[draw=qteal, fill=qcard, text=qfg, minimum width=5.1cm, minimum height=2.2cm,
-          rounded corners=4pt, font=\footnotesize, align=center, line width=0.9pt] (ca) at (0,1.2)
-          {\textbf{Layer 2: Enrollment Authority}\\Public-Key Registry (Zero Secrets)\\ML-DSA-44 Bundles (v2) \&\\Ordered Delta Lineage};
+    \node[draw=qteal, fill=qcard, text=qfg, minimum width=4.8cm, minimum height=2.55cm,
+          rounded corners=4pt, font=\footnotesize, align=center, line width=1.0pt, inner sep=5pt] (ca) at (6.3,4.6)
+          {\small\textbf{Layer 2: Enrollment CA}\\[3pt]
+           Public-Key Registry (0 Secrets)\\
+           ML-DSA-44/65/87 Bundles (v2)\\
+           \& Ordered Delta Lineage};
 
-    \node[draw=qorangeborder, fill=qorange, text=qfg, minimum width=4.9cm, minimum height=2.7cm,
-          rounded corners=4pt, font=\footnotesize, align=center, line width=0.9pt] (levis_tx) at (8.8,3.2)
-          {\textbf{Layer 1: Levis v2 Sender}\\BLAKE2b-224 Content Naming\\39\,B Binary Header + RFC~1071\\Strict MTU Frag. ($\le$1200\,B)\\BinarySecureChannel (+33\,B AEAD)};
+    \node[draw=qgreenborder, fill=qgreen, text=qfg, minimum width=5.2cm, minimum height=2.55cm,
+          rounded corners=4pt, font=\footnotesize, align=center, line width=1.0pt, inner sep=5pt] (verifier) at (12.7,4.6)
+          {\small\textbf{Layer 2: Integrity Verifier}\\[3pt]
+           Hash Linkage, $K$-Gap \& Batch Completeness\\
+           Algorithm Downgrade Guard\\
+           Trust Anchor / Validity / Freshness};
 
-    \node[draw=qorangeborder, fill=qorange, text=qfg, minimum width=4.9cm, minimum height=2.7cm,
-          rounded corners=4pt, font=\footnotesize, align=center, line width=0.9pt] (levis_rx) at (17.6,3.2)
-          {\textbf{Layer 1: Levis v2 Receiver / CS}\\PoolGateway FIB \& ContentStore\\Reassembly + 18-Rule FlowState\\64-bit RFC~6479 Replay Window\\Go / Python / TypeScript Parity};
+    % Layer 1 (bottom tier): Converged Levis v2 P2P-ICN Transport
+    \node[draw=qorangeborder, fill=qorange, text=qfg, minimum width=6.4cm, minimum height=2.55cm,
+          rounded corners=4pt, font=\footnotesize, align=center, line width=1.0pt, inner sep=5pt] (levis_tx) at (2.4,0)
+          {\small\textbf{Layer 1: Levis v2 Sender}\\[3pt]
+           BLAKE2b-224 Content-Name Hash (28\,B)\\
+           39\,B Binary Header + RFC~1071 Checksum\\
+           Strict $\le$1200\,B MTU Frag.\ + Binary AEAD (+33\,B)};
 
-    \node[draw=qgreenborder, fill=qgreen, text=qfg, minimum width=5.1cm, minimum height=2.7cm,
-          rounded corners=4pt, font=\footnotesize, align=center, line width=0.9pt] (verifier) at (26.4,3.2)
-          {\textbf{Layer 2: Integrity Verifier}\\Hash Linkage \& $K$-Gap Policy\\Algorithm Downgrade Guard\\Anchor / Validity / Freshness\\Structured VerificationReport};
+    \node[draw=qorangeborder, fill=qorange, text=qfg, minimum width=6.6cm, minimum height=2.55cm,
+          rounded corners=4pt, font=\footnotesize, align=center, line width=1.0pt, inner sep=5pt] (levis_rx) at (12.1,0)
+          {\small\textbf{Layer 1: Levis v2 Receiver / PoolGateway}\\[3pt]
+           FIB Routing \& Bounded LRU ContentStore (CS)\\
+           Reassembly + 18-Rule FlowState + 64-bit Replay\\
+           Go / Python / TypeScript Wire Parity};
 
-    \draw[->, qfg, thick] (prod.east) -- ++(0.7,0) |- ([yshift=0.6cm]levis_tx.west)
-          node[pos=0.75, above=3pt, font=\scriptsize, qmuted, align=center] {SHA-256 chain\\+ $K$-tip sig};
-    \draw[->, qfg, thick] (ca.east) -- ++(0.7,0) |- ([yshift=-0.6cm]levis_tx.west)
-          node[pos=0.75, below=3pt, font=\scriptsize, qmuted, align=center] {Public-key v2\\bundle / delta};
+    % Vertical & horizontal protocol flows with clean label spacing
+    \draw[->, qfg, thick] (prod.south) -- ([xshift=-2.4cm]levis_tx.north)
+          node[midway, left=4pt, font=\footnotesize, qmuted, align=right] {SHA-256 chain\\+ $K$-tip sig};
+    \draw[->, qfg, thick] (ca.south) -- ([xshift=1.8cm]levis_tx.north)
+          node[midway, right=4pt, font=\footnotesize, qmuted, align=left] {Public-key v2\\bundle / delta};
     \draw[->, qfg, thick] (levis_tx.east) -- (levis_rx.west)
-          node[midway, above=3pt, font=\scriptsize, qmuted, align=center] {39\,B hdr + MTU frags\\(TCP / UDP / WS)};
-    \draw[->, qfg, thick] ([yshift=0.55cm]levis_rx.east) -- ([yshift=0.55cm]verifier.west)
-          node[midway, above=3pt, font=\scriptsize, qmuted, align=center] {Reassembled\\Response};
-    \draw[->, qgreenborder, thick, dashed] ([yshift=-0.55cm]verifier.west) -- ([yshift=-0.55cm]levis_rx.east)
-          node[midway, below=3pt, font=\scriptsize, qgreenborder, align=center] {Levis Ack iff\\\texttt{report.ok}};
+          node[midway, above=5pt, font=\footnotesize, qmuted, align=center] {39\,B hdr +\\MTU frags}
+          node[midway, below=5pt, font=\footnotesize, qmuted, align=center] {TCP / UDP};
+    \draw[->, qfg, thick] ([xshift=-0.4cm]levis_rx.north) -- ([xshift=-1.0cm]verifier.south)
+          node[midway, left=4pt, font=\footnotesize, qmuted, align=right] {Reassembled\\Response};
+    \draw[->, qgreenborder, thick, dashed] ([xshift=0.9cm]verifier.south) -- ([xshift=1.5cm]levis_rx.north)
+          node[midway, right=4pt, font=\footnotesize, qgreenborder, align=left] {Levis Ack iff\\\texttt{report.ok}};
 \end{tikzpicture}
 """
     _compile_tikz_to_pdf(tikz, IMAGES_DIR / "pqc-integrity-architecture.pdf")
@@ -138,7 +157,7 @@ def build_fragmentation_and_amortization_figure(data: dict[str, Any]) -> None:
     cliff = exp2["single_record_cliff"]
     sweep = exp2["amortization_sweep"]
 
-    W, H = 980, 410
+    W, H = 980, 445
     parts: list[str] = [
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}">',
         "<style>",
@@ -153,7 +172,7 @@ def build_fragmentation_and_amortization_figure(data: dict[str, Any]) -> None:
 
     # Colors
     alg_colors = {
-        "hmac-sha256": "#64748b",
+        "hmac-sha256": "#0f766e",
         "ed25519": "#2563eb",
         "ml-dsa-44": "#dc2626",
         "ed25519+ml-dsa-44": "#7c3aed",
@@ -167,18 +186,39 @@ def build_fragmentation_and_amortization_figure(data: dict[str, Any]) -> None:
         "slh-dsa-sha2-128s": "SLH-DSA-128s",
     }
 
-    # --- Panel (a): Single-Record Fragmentation Cliff (log scale Y: 1..150) ---
-    ax0, ay0, aw, ah = 62, 52, 400, 275
+    # --- Panel (a): Single-Record Fragmentation Cliff (log scale Y: 1..160) ---
+    ax0, ay0, aw, ah = 62, 84, 405, 278
     parts.append(
-        f'<text x="{ax0 + aw / 2:.1f}" y="26" text-anchor="middle" class="title">'
+        f'<text x="{ax0 + aw / 2:.1f}" y="24" text-anchor="middle" class="title">'
         "(a) Single-Record Levis Fragmentation Cliff by MTU</text>"
     )
+
+    algs_a = ["hmac-sha256", "ed25519", "ml-dsa-44", "ed25519+ml-dsa-44", "slh-dsa-sha2-128s"]
+    # Dedicated horizontal legend strip above Panel (a) -> ZERO overlap with bars/labels (R1-A9)
+    parts.append(
+        f'<rect x="{ax0}" y="35" width="{aw}" height="38" rx="4" fill="#f9fafb" stroke="#e5e7eb"/>'
+    )
+    leg_coords = [
+        (ax0 + 10, 49, "hmac-sha256"),
+        (ax0 + 128, 49, "ed25519"),
+        (ax0 + 226, 49, "ml-dsa-44"),
+        (ax0 + 10, 65, "ed25519+ml-dsa-44"),
+        (ax0 + 160, 65, "slh-dsa-sha2-128s"),
+    ]
+    for lx, ly, alg in leg_coords:
+        parts.append(
+            f'<rect x="{lx}" y="{ly - 8}" width="10" height="10" rx="1.5" fill="{alg_colors[alg]}"/>'
+        )
+        parts.append(
+            f'<text x="{lx + 15}" y="{ly + 1}" class="legend">{alg_labels[alg]}</text>'
+        )
+
     parts.append(
         f'<rect x="{ax0}" y="{ay0}" width="{aw}" height="{ah}" fill="#f9fafb" stroke="#d1d5db" stroke-width="1"/>'
     )
 
     y_ticks_a = [1, 2, 5, 10, 25, 50, 125]
-    max_log = math.log10(160.0)
+    max_log = math.log10(180.0)
 
     def y_log(v: float) -> float:
         return ay0 + ah - (math.log10(max(1.0, v)) / max_log) * ah
@@ -198,13 +238,13 @@ def build_fragmentation_and_amortization_figure(data: dict[str, Any]) -> None:
         f'<line x1="{ax0}" y1="{y1:.1f}" x2="{ax0 + aw}" y2="{y1:.1f}" stroke="#059669" stroke-width="1.2"/>'
     )
 
+    # Accurate link-layer / transport-MTU labels (R1-A5)
     mtus = ["128", "256", "512", "1200"]
-    mtu_labels = ["128 B\n(BLE/Zigbee)", "256 B\n(Thread)", "512 B\n(CoAP/MQTT)", "1200 B\n(Levis MTU)"]
-    algs_a = ["hmac-sha256", "ed25519", "ml-dsa-44", "ed25519+ml-dsa-44", "slh-dsa-sha2-128s"]
+    mtu_labels = ["128 B\n(802.15.4)", "256 B\n(BLE 5 DLE)", "512 B\n(Constr. UDP)", "1200 B\n(Levis MTU)"]
     cliff_map = {r["algorithm"]: r for r in cliff}
 
     group_w = aw / len(mtus)
-    bar_w = 13.0
+    bar_w = 13.5
     gap = 2.5
     for mi, m in enumerate(mtus):
         gx = ax0 + mi * group_w + (group_w - (len(algs_a) * bar_w + (len(algs_a) - 1) * gap)) / 2
@@ -221,15 +261,15 @@ def build_fragmentation_and_amortization_figure(data: dict[str, Any]) -> None:
                 f'rx="1.5" fill="{alg_colors[alg]}"/>'
             )
             parts.append(
-                f'<text x="{bx + bar_w / 2:.1f}" y="{by - 3:.1f}" text-anchor="middle" class="val">{fcount}</text>'
+                f'<text x="{bx + bar_w / 2:.1f}" y="{by - 3.5:.1f}" text-anchor="middle" class="val">{fcount}</text>'
             )
         cx = ax0 + (mi + 0.5) * group_w
         lines = mtu_labels[mi].split("\n")
         parts.append(
-            f'<text x="{cx:.1f}" y="{ay0 + ah + 15}" text-anchor="middle" class="axis" font-weight="600">{lines[0]}</text>'
+            f'<text x="{cx:.1f}" y="{ay0 + ah + 16}" text-anchor="middle" class="axis" font-weight="600">{lines[0]}</text>'
         )
         parts.append(
-            f'<text x="{cx:.1f}" y="{ay0 + ah + 28}" text-anchor="middle" class="axis" font-size="9">{lines[1]}</text>'
+            f'<text x="{cx:.1f}" y="{ay0 + ah + 29}" text-anchor="middle" class="axis" font-size="9">{lines[1]}</text>'
         )
 
     parts.append(
@@ -237,24 +277,10 @@ def build_fragmentation_and_amortization_figure(data: dict[str, Any]) -> None:
         f'transform="rotate(-90 16 {ay0 + ah / 2:.1f})">Levis Fragments per Record (log scale)</text>'
     )
 
-    # Legend for Panel (a) in open top-right area above 512B/1200B bars
-    lx, ly = ax0 + 215, ay0 + 18
-    parts.append(
-        f'<rect x="{lx - 8}" y="{ly - 12}" width="184" height="86" rx="4" fill="#ffffff" fill-opacity="0.94" stroke="#e5e7eb"/>'
-    )
-    for idx, alg in enumerate(algs_a):
-        y_item = ly + idx * 15.5
-        parts.append(
-            f'<rect x="{lx}" y="{y_item - 7}" width="9" height="9" rx="1.5" fill="{alg_colors[alg]}"/>'
-        )
-        parts.append(
-            f'<text x="{lx + 14}" y="{y_item + 1}" class="legend">{alg_labels[alg]}</text>'
-        )
-
     # --- Panel (b): Amortization Sweep (N=50, MTU=1200) ---
-    bx0, by0, bw, bh_box = 545, 52, 410, 275
+    bx0, by0, bw, bh_box = 550, 84, 405, 278
     parts.append(
-        f'<text x="{bx0 + bw / 2:.1f}" y="26" text-anchor="middle" class="title">'
+        f'<text x="{bx0 + bw / 2:.1f}" y="24" text-anchor="middle" class="title">'
         "(b) Chain-Tip Checkpointing Amortization (N = 50, MTU = 1200 B)</text>"
     )
     parts.append(
@@ -281,11 +307,11 @@ def build_fragmentation_and_amortization_figure(data: dict[str, Any]) -> None:
     y_ed = by0 + bh_box - (ed_k1 / y_max_b) * bh_box
     parts.append(
         f'<line x1="{bx0}" y1="{y_ed:.1f}" x2="{bx0 + bw}" y2="{y_ed:.1f}" '
-        'stroke="#2563eb" stroke-width="1.2" stroke-dasharray="5,3"/>'
+        'stroke="#2563eb" stroke-width="1.1" stroke-dasharray="5,3" opacity="0.7"/>'
     )
     parts.append(
-        f'<text x="{bx0 + 16}" y="{y_ed - 7:.1f}" text-anchor="start" font-size="8.8" fill="#1d4ed8" font-weight="600">'
-        f"Ed25519 K=1 baseline ({ed_k1:.1f} B/rec)</text>"
+        f'<text x="{bx0 + 14}" y="{y_ed - 9:.1f}" text-anchor="start" font-size="8.6" fill="#1d4ed8" font-weight="600">'
+        f"Ed25519 K=1 ({ed_k1:.1f} B/rec)</text>"
     )
 
     def x_k(idx: int) -> float:
@@ -300,7 +326,8 @@ def build_fragmentation_and_amortization_figure(data: dict[str, Any]) -> None:
             f'<text x="{xx:.1f}" y="{by0 + bh_box + 18}" text-anchor="middle" class="axis" font-weight="600">K={k}</text>'
         )
 
-    algs_b = ["hmac-sha256", "ed25519", "ml-dsa-44", "ed25519+ml-dsa-44"]
+    # Draw Ed25519 first, then HMAC on top with hollow diamond + dashed teal line so both are unmistakable (R1-A9)
+    algs_b = ["ed25519", "hmac-sha256", "ml-dsa-44", "ed25519+ml-dsa-44"]
     for alg in algs_b:
         pts: list[tuple[float, float, float, int]] = []
         for idx, k in enumerate(ks):
@@ -318,19 +345,35 @@ def build_fragmentation_and_amortization_figure(data: dict[str, Any]) -> None:
             f"{'M' if i == 0 else 'L'}{px:.1f},{py:.1f}"
             for i, (px, py, _, _) in enumerate(pts)
         )
-        dash = ' stroke-dasharray="4,2"' if alg == "ed25519+ml-dsa-44" else ""
+        if alg == "ed25519+ml-dsa-44":
+            dash = ' stroke-dasharray="4,2"'
+        elif alg == "hmac-sha256":
+            dash = ' stroke-dasharray="2,2"'
+        else:
+            dash = ""
         parts.append(
-            f'<path d="{path_d}" fill="none" stroke="{alg_colors[alg]}" stroke-width="2.2"{dash}/>'
+            f'<path d="{path_d}" fill="none" stroke="{alg_colors[alg]}" stroke-width="2.1"{dash}/>'
         )
         for px, py, val, frags in pts:
-            parts.append(
-                f'<circle cx="{px:.1f}" cy="{py:.1f}" r="3.6" fill="{alg_colors[alg]}" stroke="#ffffff" stroke-width="1"/>'
-            )
-        # Annotate ML-DSA-44 key points cleanly without overlap
+            if alg == "hmac-sha256":
+                # Open diamond marker slightly below line center so Ed25519 circle remains visible too
+                parts.append(
+                    f'<polygon points="{px:.1f},{py-4.5:.1f} {px+4.5:.1f},{py:.1f} {px:.1f},{py+4.5:.1f} {px-4.5:.1f},{py:.1f}" '
+                    f'fill="#ffffff" stroke="{alg_colors[alg]}" stroke-width="1.8"/>'
+                )
+            elif alg == "ed25519+ml-dsa-44":
+                parts.append(
+                    f'<rect x="{px - 3.3:.1f}" y="{py - 3.3:.1f}" width="6.6" height="6.6" '
+                    f'fill="{alg_colors[alg]}" stroke="#ffffff" stroke-width="0.9"/>'
+                )
+            else:
+                parts.append(
+                    f'<circle cx="{px:.1f}" cy="{py:.1f}" r="3.6" fill="{alg_colors[alg]}" stroke="#ffffff" stroke-width="1"/>'
+                )
         if alg == "ml-dsa-44":
             px0, py0, v0, f0 = pts[0]
             parts.append(
-                f'<text x="{px0 + 8:.1f}" y="{py0 + 11:.1f}" text-anchor="start" font-size="8.8" '
+                f'<text x="{px0 + 16:.1f}" y="{py0 + 14:.1f}" text-anchor="start" font-size="8.8" '
                 f'font-weight="700" fill="#b91c1c">{v0:.0f} B ({f0}f)</text>'
             )
             px3, py3, v3, f3 = pts[3]
@@ -340,36 +383,46 @@ def build_fragmentation_and_amortization_figure(data: dict[str, Any]) -> None:
             )
             px5, py5, v5, f5 = pts[5]
             parts.append(
-                f'<text x="{px5 - 2:.1f}" y="{py5 + 15:.1f}" text-anchor="end" font-size="8.8" '
+                f'<text x="{px5 - 2:.1f}" y="{py5 - 10:.1f}" text-anchor="end" font-size="8.8" '
                 f'font-weight="700" fill="#b91c1c">{v5:.0f} B ({f5}f)</text>'
             )
 
+    # Clear callout noting HMAC & Ed25519 overlap near bottom (399-400 B/rec at K=50)
     parts.append(
-        f'<text x="{bx0 + bw / 2:.1f}" y="{by0 + bh_box + 36}" text-anchor="middle" class="axis">'
+        f'<text x="{bx0 + bw - 8:.1f}" y="{by0 + bh_box - 7:.1f}" text-anchor="end" font-size="8.4" fill="#0f766e" font-weight="600">'
+        "HMAC-SHA256 &amp; Ed25519: 399–400 B/r (K=50)</text>"
+    )
+
+    parts.append(
+        f'<text x="{bx0 + bw / 2:.1f}" y="{by0 + bh_box + 38}" text-anchor="middle" class="axis">'
         "Checkpoint Interval K (records per signature)</text>"
     )
     parts.append(
-        f'<text x="498" y="{by0 + bh_box / 2:.1f}" text-anchor="middle" class="axis" '
-        f'transform="rotate(-90 498 {by0 + bh_box / 2:.1f})">Levis Wire Bytes per Record</text>'
+        f'<text x="503" y="{by0 + bh_box / 2:.1f}" text-anchor="middle" class="axis" '
+        f'transform="rotate(-90 503 {by0 + bh_box / 2:.1f})">Levis Wire Bytes per Record</text>'
     )
 
-    # Legend for Panel (b)
-    lbx, lby = bx0 + 235, by0 + 18
+    # Dedicated top legend strip above Panel (b) matching Panel (a)
     parts.append(
-        f'<rect x="{lbx - 8}" y="{lby - 12}" width="170" height="72" rx="4" fill="#ffffff" fill-opacity="0.92" stroke="#e5e7eb"/>'
+        f'<rect x="{bx0}" y="35" width="{bw}" height="38" rx="4" fill="#f9fafb" stroke="#e5e7eb"/>'
     )
-    for idx, alg in enumerate(algs_b):
-        yy = lby + idx * 16
-        dash = ' stroke-dasharray="4,2"' if alg == "ed25519+ml-dsa-44" else ""
-        parts.append(
-            f'<line x1="{lbx}" y1="{yy}" x2="{lbx + 18}" y2="{yy}" stroke="{alg_colors[alg]}" stroke-width="2.2"{dash}/>'
-        )
-        parts.append(
-            f'<circle cx="{lbx + 9}" cy="{yy}" r="3" fill="{alg_colors[alg]}"/>'
-        )
-        parts.append(
-            f'<text x="{lbx + 24}" y="{yy + 3.5}" class="legend">{alg_labels[alg]}</text>'
-        )
+    leg_b = [
+        (bx0 + 12, 49, "hmac-sha256", "diamond"),
+        (bx0 + 150, 49, "ed25519", "circle"),
+        (bx0 + 12, 65, "ml-dsa-44", "circle"),
+        (bx0 + 150, 65, "ed25519+ml-dsa-44", "square"),
+    ]
+    for lx, ly, alg, shape in leg_b:
+        dash = ' stroke-dasharray="4,2"' if alg == "ed25519+ml-dsa-44" else (' stroke-dasharray="2,2"' if alg == "hmac-sha256" else "")
+        parts.append(f'<line x1="{lx}" y1="{ly - 2}" x2="{lx + 20}" y2="{ly - 2}" stroke="{alg_colors[alg]}" stroke-width="2.1"{dash}/>')
+        mx, my = lx + 10, ly - 2
+        if shape == "diamond":
+            parts.append(f'<polygon points="{mx},{my-4} {mx+4},{my} {mx},{my+4} {mx-4},{my}" fill="#ffffff" stroke="{alg_colors[alg]}" stroke-width="1.6"/>')
+        elif shape == "square":
+            parts.append(f'<rect x="{mx-3}" y="{my-3}" width="6" height="6" fill="{alg_colors[alg]}"/>')
+        else:
+            parts.append(f'<circle cx="{mx}" cy="{my}" r="3.2" fill="{alg_colors[alg]}"/>')
+        parts.append(f'<text x="{lx + 26}" y="{ly + 1.5}" class="legend">{alg_labels[alg]}</text>')
 
     parts.append("</svg>")
     _svg_to_pdf(
@@ -411,8 +464,8 @@ def build_latency_and_live_tcp_figure(data: dict[str, Any]) -> None:
     )
 
     ks = [1, 2, 5, 10, 25, 50]
-    y_max_a = 450.0
-    for yt in (0, 50, 100, 150, 200, 250, 300, 350, 400, 450):
+    y_max_a = 500.0
+    for yt in (0, 50, 100, 150, 200, 250, 300, 350, 400, 450, 500):
         yy = ay0 + ah - (yt / y_max_a) * ah
         parts.append(
             f'<line x1="{ax0}" y1="{yy:.1f}" x2="{ax0 + aw}" y2="{yy:.1f}" stroke="#e5e7eb" stroke-dasharray="3,3"/>'
@@ -468,25 +521,31 @@ def build_latency_and_live_tcp_figure(data: dict[str, Any]) -> None:
         parts.append(f'<line x1="{lx}" y1="{yy}" x2="{lx + 18}" y2="{yy}" stroke="{color}" stroke-width="2.1"{dash}/>')
         parts.append(f'<text x="{lx + 24}" y="{yy + 3.5}" class="legend">{label}</text>')
 
-    # --- Panel (b): Interleaved Live Loopback Levis TCP RTT (horizontal bars) ---
+    # --- Panel (b): Interleaved Live Loopback Levis TCP Exchange Completion Time (horizontal bars) ---
     bx0, by0, bw, bh_box = 615, 52, 345, 300
     parts.append(
         f'<text x="{bx0 + bw / 2 - 20:.1f}" y="26" text-anchor="middle" class="title">'
-        "(b) Interleaved Live Levis TCP RTT (N = 20, 100 iters)</text>"
+        "(b) Interleaved Live Levis TCP Exchange Time (N = 20, 100 iters)</text>"
     )
     parts.append(
         f'<rect x="{bx0}" y="{by0}" width="{bw}" height="{bh_box}" fill="#f9fafb" stroke="#d1d5db" stroke-width="1"/>'
     )
 
-    max_rtt = 5.5
-    for xt in (0, 1, 2, 3, 4, 5):
+    max_p95 = max(r["p95_rtt_ms"] for r in live)
+    max_rtt = float(math.ceil(max_p95 * 1.28))
+    if max_rtt < 6.0:
+        max_rtt = 6.0
+    step = 2.0 if max_rtt > 7.5 else 1.0
+    xt = 0.0
+    while xt <= max_rtt + 1e-6:
         xx = bx0 + (xt / max_rtt) * bw
         parts.append(
             f'<line x1="{xx:.1f}" y1="{by0}" x2="{xx:.1f}" y2="{by0 + bh_box}" stroke="#e5e7eb" stroke-dasharray="3,3"/>'
         )
         parts.append(
-            f'<text x="{xx:.1f}" y="{by0 + bh_box + 16}" text-anchor="middle" class="axis">{xt}.0</text>'
+            f'<text x="{xx:.1f}" y="{by0 + bh_box + 16}" text-anchor="middle" class="axis">{xt:.0f}</text>'
         )
+        xt += step
 
     bar_colors = {
         ("hmac-sha256", 1, "none"): "#64748b",
@@ -547,7 +606,7 @@ def build_latency_and_live_tcp_figure(data: dict[str, Any]) -> None:
 
     parts.append(
         f'<text x="{bx0 + bw / 2:.1f}" y="{by0 + bh_box + 36}" text-anchor="middle" class="axis">'
-        "End-to-End Loopback RTT (ms, bars = mean, whiskers = p95)</text>"
+        "Exchange Completion Time (ms, bars = mean, whiskers = p95)</text>"
     )
 
     parts.append("</svg>")
@@ -555,36 +614,63 @@ def build_latency_and_live_tcp_figure(data: dict[str, Any]) -> None:
 
 
 def build_physical_jetson_and_netem_figure(jetson: dict[str, Any]) -> None:
-    """Two-panel figure: (a) Physical Jetson Nano Cortex-A57 Sign/Verify, (b) Real tc netem UDP Lossy-Link."""
-    prims = {r["algorithm"]: r for r in jetson["jetson_cortex_a57_microbench"]["primitives"]}
+    """Two-panel figure: (a) Physical Jetson Nano Cortex-A57 Pure-Go vs. OpenSSL 3.5.10, (b) tc netem i.i.d. + GE bursty UDP."""
+    go_prims = {r["algorithm"]: r for r in jetson["jetson_cortex_a57_microbench"]["primitives"]}
+    ossl_prims = {
+        r["algorithm"]: r
+        for r in jetson.get("jetson_cortex_a57_openssl35_c_microbench", {}).get("primitives", [])
+    }
     netem = jetson["cross_host_udp_tc_netem_loss_sweep"]
+    twoway = jetson.get("jetson_udp_twoway_and_bursty_loss_sweep", {}).get("sweeps", [])
+    ge_by_loss: dict[float, dict[str, Any]] = {}
+    for sw in twoway:
+        if sw.get("loss_model") == "ge-burst-2way":
+            ge_by_loss[float(sw["loss_pct"])] = {r["profile_id"]: r for r in sw["udp_results"]}
 
-    W, H = 980, 415
+    W, H = 980, 445
     parts: list[str] = [
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}">',
         "<style>",
         'text { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; fill: #1f2937; }',
-        ".title { font-size: 13.0px; font-weight: 700; }",
+        ".title { font-size: 12.8px; font-weight: 700; }",
         ".axis { font-size: 10.2px; fill: #4b5563; }",
-        ".val { font-size: 8.6px; font-weight: 600; fill: #111827; }",
-        ".legend { font-size: 9.8px; }",
+        ".val { font-size: 8.1px; font-weight: 600; fill: #111827; }",
+        ".legend { font-size: 9.5px; }",
         "</style>",
         f'<rect width="{W}" height="{H}" fill="#ffffff"/>',
     ]
 
-    # --- Panel (a): Physical Jetson Nano B01 (ARM Cortex-A57 @ 1.48 GHz) Sign vs. Verify (µs) ---
-    ax0, ay0, aw, ah = 66, 52, 395, 280
+    # --- Panel (a): Physical Jetson Nano B01 Pure-Go (circl) vs. OpenSSL 3.5.10 C/ASM (log scale 100..10000 us) ---
+    ax0, ay0, aw, ah = 66, 84, 405, 278
     parts.append(
-        f'<text x="{ax0 + aw / 2:.1f}" y="26" text-anchor="middle" class="title">'
-        "(a) Physical Jetson Nano (ARM Cortex-A57) Sign vs. Verify</text>"
+        f'<text x="{ax0 + aw / 2:.1f}" y="24" text-anchor="middle" class="title">'
+        "(a) Physical Jetson Nano (Cortex-A57): Pure-Go vs. OpenSSL 3.5</text>"
     )
+    # Dedicated legend strip above Panel (a)
+    parts.append(
+        f'<rect x="{ax0}" y="35" width="{aw}" height="38" rx="4" fill="#f9fafb" stroke="#e5e7eb"/>'
+    )
+    leg_a = [
+        (ax0 + 12, 49, "#dc2626", "Pure-Go Sign"),
+        (ax0 + 195, 49, "#991b1b", "OpenSSL 3.5 Sign"),
+        (ax0 + 12, 65, "#059669", "Pure-Go Verify"),
+        (ax0 + 195, 65, "#0f766e", "OpenSSL 3.5 Verify"),
+    ]
+    for lx, ly, col, lbl in leg_a:
+        parts.append(f'<rect x="{lx}" y="{ly - 8}" width="10" height="10" rx="1.5" fill="{col}"/>')
+        parts.append(f'<text x="{lx + 15}" y="{ly + 1}" class="legend">{lbl}</text>')
+
     parts.append(
         f'<rect x="{ax0}" y="{ay0}" width="{aw}" height="{ah}" fill="#f9fafb" stroke="#d1d5db" stroke-width="1"/>'
     )
 
-    y_max_a = 2650.0
-    for yt in (0, 500, 1000, 1500, 2000, 2500):
-        yy = ay0 + ah - (yt / y_max_a) * ah
+    min_log, max_log = math.log10(80.0), math.log10(11000.0)
+
+    def y_log_a(v: float) -> float:
+        return ay0 + ah - ((math.log10(max(80.0, v)) - min_log) / (max_log - min_log)) * ah
+
+    for yt in (100, 250, 500, 1000, 2500, 5000, 10000):
+        yy = y_log_a(yt)
         parts.append(
             f'<line x1="{ax0}" y1="{yy:.1f}" x2="{ax0 + aw}" y2="{yy:.1f}" stroke="#e5e7eb" stroke-dasharray="3,3"/>'
         )
@@ -597,54 +683,48 @@ def build_physical_jetson_and_netem_figure(jetson: dict[str, Any]) -> None:
         ("ml-dsa-44", "ML-DSA-44"),
         ("ml-dsa-65", "ML-DSA-65"),
         ("ml-dsa-87", "ML-DSA-87"),
-        ("ed25519+ml-dsa-44", "Hybrid"),
     ]
     group_w = aw / len(algs_a)
-    bar_w = 24.0
-    gap = 5.0
+    bar_w = 18.0
+    gap = 3.0
     for idx, (alg, label) in enumerate(algs_a):
-        gx = ax0 + idx * group_w + (group_w - (2 * bar_w + gap)) / 2
-        s_us = prims[alg]["sign"]["mean_us"]
-        v_us = prims[alg]["verify"]["mean_us"]
-        for bi, (val, col) in enumerate(((s_us, "#dc2626"), (v_us, "#059669"))):
+        gx = ax0 + idx * group_w + (group_w - (4 * bar_w + 3 * gap)) / 2
+        vals = [
+            (go_prims[alg]["sign"]["mean_us"], "#dc2626"),
+            (ossl_prims[alg]["sign"]["mean_us"], "#991b1b"),
+            (go_prims[alg]["verify"]["mean_us"], "#059669"),
+            (ossl_prims[alg]["verify"]["mean_us"], "#0f766e"),
+        ]
+        for bi, (val, col) in enumerate(vals):
             bx = gx + bi * (bar_w + gap)
-            by = ay0 + ah - (val / y_max_a) * ah
+            by = y_log_a(val)
             bh = (ay0 + ah) - by
             parts.append(
-                f'<rect x="{bx:.1f}" y="{by:.1f}" width="{bar_w:.1f}" height="{bh:.1f}" rx="2" fill="{col}"/>'
+                f'<rect x="{bx:.1f}" y="{by:.1f}" width="{bar_w:.1f}" height="{bh:.1f}" rx="1.5" fill="{col}"/>'
             )
+            lbl_v = f"{val/1000:.1f}k" if val >= 1000 else f"{val:.0f}"
             parts.append(
-                f'<text x="{bx + bar_w / 2:.1f}" y="{by - 4:.1f}" text-anchor="middle" class="val">{val:.0f}</text>'
+                f'<text x="{bx + bar_w / 2:.1f}" y="{by - 3.5:.1f}" text-anchor="middle" class="val">{lbl_v}</text>'
             )
         cx = ax0 + (idx + 0.5) * group_w
         parts.append(
             f'<text x="{cx:.1f}" y="{ay0 + ah + 17}" text-anchor="middle" class="axis" font-weight="600">{label}</text>'
         )
 
-    rss_mib = jetson["jetson_cortex_a57_microbench"]["vm_hwm_kib"] / 1024.0
     parts.append(
-        f'<text x="{ax0 + aw / 2:.1f}" y="{ay0 + ah + 36}" text-anchor="middle" class="axis">'
-        f"Pure-Go cloudflare/circl v1.6.5 on ARM Cortex-A57 (Peak RSS {rss_mib:.1f} MiB)</text>"
+        f'<text x="{ax0 + aw / 2:.1f}" y="{ay0 + ah + 38}" text-anchor="middle" class="axis">'
+        "Library-dependent verify order; signing 7.4×–22.6× slower for ML-DSA-44</text>"
     )
     parts.append(
-        f'<text x="17" y="{ay0 + ah / 2:.1f}" text-anchor="middle" class="axis" '
-        f'transform="rotate(-90 17 {ay0 + ah / 2:.1f})">Mean Execution Latency (µs)</text>'
+        f'<text x="16" y="{ay0 + ah / 2:.1f}" text-anchor="middle" class="axis" '
+        f'transform="rotate(-90 16 {ay0 + ah / 2:.1f})">Mean Execution Latency (µs, log scale)</text>'
     )
-    # Legend (a)
-    lx, ly = ax0 + 14, ay0 + 16
-    parts.append(
-        f'<rect x="{lx - 6}" y="{ly - 11}" width="128" height="40" rx="4" fill="#ffffff" fill-opacity="0.94" stroke="#e5e7eb"/>'
-    )
-    parts.append(f'<rect x="{lx}" y="{ly - 5}" width="10" height="10" rx="1.5" fill="#dc2626"/>')
-    parts.append(f'<text x="{lx + 15}" y="{ly + 3.5}" class="legend">Sign (µs)</text>')
-    parts.append(f'<rect x="{lx}" y="{ly + 11}" width="10" height="10" rx="1.5" fill="#059669"/>')
-    parts.append(f'<text x="{lx + 15}" y="{ly + 19.5}" class="legend">Verify (µs)</text>')
 
-    # --- Panel (b): Real Kernel tc netem UDP Lossy-Link Delivery (Empirical vs Theory) ---
-    bx0, by0, bw, bh_box = 548, 52, 405, 280
+    # --- Panel (b): Real tc netem i.i.d. + Two-Way Gilbert-Elliott Bursty UDP Delivery (N=20) ---
+    bx0, by0, bw, bh_box = 550, 84, 405, 278
     parts.append(
-        f'<text x="{bx0 + bw / 2:.1f}" y="26" text-anchor="middle" class="title">'
-        "(b) Real tc netem UDP Loss: Single-Shot Delivery (N = 20)</text>"
+        f'<text x="{bx0 + bw / 2:.1f}" y="24" text-anchor="middle" class="title">'
+        "(b) UDP Lossy-Link Delivery: tc netem i.i.d. vs. GE Bursty (N = 20)</text>"
     )
     parts.append(
         f'<rect x="{bx0}" y="{by0}" width="{bw}" height="{bh_box}" fill="#f9fafb" stroke="#d1d5db" stroke-width="1"/>'
@@ -694,57 +774,74 @@ def build_physical_jetson_and_netem_figure(jetson: dict[str, Any]) -> None:
             tv = ((1.0 - lp / 100.0) ** f_cnt) * 100.0
             theo_pts.append((x_loss(lp), by0 + bh_box - (tv / 100.0) * bh_box))
         td = " ".join(f"{'M' if i == 0 else 'L'}{x:.1f},{y:.1f}" for i, (x, y) in enumerate(theo_pts))
-        parts.append(f'<path d="{td}" fill="none" stroke="{col}" stroke-width="1.3" stroke-dasharray="4,3" opacity="0.65"/>')
+        parts.append(f'<path d="{td}" fill="none" stroke="{col}" stroke-width="1.2" stroke-dasharray="4,3" opacity="0.55"/>')
 
-        # Empirical solid curve + markers
+        # Empirical tc netem i.i.d. solid curve + circles
         emp_pts = []
         for lv in losses:
             ev = by_loss[lv][pid]["single_shot_success_pct"]
             emp_pts.append((x_loss(lv), by0 + bh_box - (ev / 100.0) * bh_box, ev))
         ed = " ".join(f"{'M' if i == 0 else 'L'}{x:.1f},{y:.1f}" for i, (x, y, _) in enumerate(emp_pts))
-        parts.append(f'<path d="{ed}" fill="none" stroke="{col}" stroke-width="2.2"/>')
+        parts.append(f'<path d="{ed}" fill="none" stroke="{col}" stroke-width="2.1"/>')
         for x, y, _ in emp_pts:
-            parts.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="3.6" fill="{col}" stroke="#ffffff" stroke-width="1"/>')
+            parts.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="3.4" fill="{col}" stroke="#ffffff" stroke-width="1"/>')
 
-    # Annotate 10% endpoints cleanly with white halo pills
+        # Overlay hollow diamond markers for 2-way Gilbert-Elliott bursty loss (5% and 10%) for key curves
+        if pid in ("mldsa44_k10", "mldsa44_k1") and ge_by_loss:
+            for lv in (5.0, 10.0):
+                if lv in ge_by_loss:
+                    gv = ge_by_loss[lv][pid]["single_shot_success_pct"]
+                    gx = x_loss(lv)
+                    gy = by0 + bh_box - (gv / 100.0) * bh_box
+                    parts.append(
+                        f'<polygon points="{gx:.1f},{gy-5.2:.1f} {gx+5.2:.1f},{gy:.1f} {gx:.1f},{gy+5.2:.1f} {gx-5.2:.1f},{gy:.1f}" '
+                        f'fill="#ffffff" stroke="{col}" stroke-width="2.0"/>'
+                    )
+
+    # Crisp non-overlapping endpoint annotations at 10%
     p_k1 = by_loss[10.0]["mldsa44_k1"]["single_shot_success_pct"]
     p_k10 = by_loss[10.0]["mldsa44_k10"]["single_shot_success_pct"]
-    yk1 = by0 + bh_box - (p_k1 / 100.0) * bh_box - 14
-    yk10 = by0 + bh_box - (p_k10 / 100.0) * bh_box + 20
+    yk1 = by0 + bh_box - (p_k1 / 100.0) * bh_box - 10
+    yk10 = by0 + bh_box - (p_k10 / 100.0) * bh_box + 17
     parts.append(
-        f'<rect x="{x_loss(10.0) - 94:.1f}" y="{yk1 - 10:.1f}" width="90" height="13" rx="2" fill="#ffffff" fill-opacity="0.90"/>'
+        f'<text x="{x_loss(10.0) - 10:.1f}" y="{yk1 - 12:.1f}" text-anchor="end" font-size="8.4" font-weight="700" fill="#b91c1c">'
+        f"i.i.d. K=1: {p_k1:.0f}% (GE: 7%)</text>"
     )
     parts.append(
-        f'<text x="{x_loss(10.0) - 8:.1f}" y="{yk1:.1f}" '
-        f'text-anchor="end" font-size="8.5" font-weight="700" fill="#b91c1c">K=1: {p_k1:.1f}% ({f_ml1}f)</text>'
+        f'<text x="{x_loss(10.0) - 8:.1f}" y="{yk10:.1f}" text-anchor="end" font-size="8.4" font-weight="700" fill="#047857">'
+        f"i.i.d. K=10: {p_k10:.0f}%</text>"
     )
-    parts.append(
-        f'<rect x="{x_loss(10.0) - 108:.1f}" y="{yk10 - 10:.1f}" width="104" height="13" rx="2" fill="#ffffff" fill-opacity="0.90"/>'
-    )
-    parts.append(
-        f'<text x="{x_loss(10.0) - 8:.1f}" y="{yk10:.1f}" '
-        f'text-anchor="end" font-size="8.5" font-weight="700" fill="#047857">K=10: {p_k10:.1f}% ({f_ml10}f)</text>'
-    )
+    if 10.0 in ge_by_loss:
+        g_k10 = ge_by_loss[10.0]["mldsa44_k10"]["single_shot_success_pct"]
+        yg10 = by0 + bh_box - (g_k10 / 100.0) * bh_box - 8
+        parts.append(
+            f'<text x="{x_loss(10.0) - 6:.1f}" y="{yg10:.1f}" text-anchor="end" font-size="8.4" font-weight="700" fill="#047857">'
+            f"GE bursty K=10: {g_k10:.0f}%</text>"
+        )
 
     parts.append(
-        f'<text x="{bx0 + bw / 2:.1f}" y="{by0 + bh_box + 36}" text-anchor="middle" class="axis">'
-        "Configured Linux tc netem Packet Loss Rate (solid = empirical, dashed = (1-p)^F)</text>"
+        f'<text x="{bx0 + bw / 2:.1f}" y="{by0 + bh_box + 38}" text-anchor="middle" class="axis">'
+        "Packet Loss Rate (solid = tc netem i.i.d., dashed = (1-p)^F, ◇ = 2-way GE burst=3)</text>"
     )
     parts.append(
-        f'<text x="500" y="{by0 + bh_box / 2:.1f}" text-anchor="middle" class="axis" '
-        f'transform="rotate(-90 500 {by0 + bh_box / 2:.1f})">Single-Shot Batch Delivery (%)</text>'
+        f'<text x="503" y="{by0 + bh_box / 2:.1f}" text-anchor="middle" class="axis" '
+        f'transform="rotate(-90 503 {by0 + bh_box / 2:.1f})">Single-Shot Batch Delivery (%)</text>'
     )
 
-    # Legend (b) top-right
-    lbx, lby = bx0 + 215, by0 + 16
+    # Dedicated top legend strip above Panel (b)
     parts.append(
-        f'<rect x="{lbx - 8}" y="{lby - 11}" width="188" height="72" rx="4" fill="#ffffff" fill-opacity="0.94" stroke="#e5e7eb"/>'
+        f'<rect x="{bx0}" y="35" width="{bw}" height="38" rx="4" fill="#f9fafb" stroke="#e5e7eb"/>'
     )
-    for idx, (_pid, col, label) in enumerate(prof_specs):
-        yy = lby + idx * 16
-        parts.append(f'<line x1="{lbx}" y1="{yy}" x2="{lbx + 18}" y2="{yy}" stroke="{col}" stroke-width="2.2"/>')
-        parts.append(f'<circle cx="{lbx + 9}" cy="{yy}" r="3" fill="{col}"/>')
-        parts.append(f'<text x="{lbx + 24}" y="{yy + 3.5}" class="legend">{label}</text>')
+    leg_b = [
+        (bx0 + 10, 49, "#2563eb", f"Ed25519 K=10 ({f_ed10}f)"),
+        (bx0 + 195, 49, "#059669", f"ML-DSA-44 K=10 ({f_ml10}f)"),
+        (bx0 + 10, 65, "#7c3aed", f"Hybrid K=10 ({f_hy10}f)"),
+        (bx0 + 195, 65, "#dc2626", f"ML-DSA-44 K=1 ({f_ml1}f)"),
+    ]
+    for lx, ly, col, lbl in leg_b:
+        parts.append(f'<line x1="{lx}" y1="{ly - 2}" x2="{lx + 18}" y2="{ly - 2}" stroke="{col}" stroke-width="2.1"/>')
+        parts.append(f'<circle cx="{lx + 9}" cy="{ly - 2}" r="3" fill="{col}"/>')
+        parts.append(f'<text x="{lx + 24}" y="{ly + 1.5}" class="legend">{lbl}</text>')
 
     parts.append("</svg>")
     _svg_to_pdf("\n".join(parts), IMAGES_DIR / "pqc-jetson-hardware-netem.pdf")
